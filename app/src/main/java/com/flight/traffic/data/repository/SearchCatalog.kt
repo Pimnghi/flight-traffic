@@ -18,14 +18,11 @@ class SearchCatalog(
         }
         return when (kind) {
             SearchKind.ROUTE -> repository.searchRoutes(network, keyword).map { route ->
-                SearchResult(
-                    route.name,
-                    listOfNotNull(route.origin, route.destination).joinToString(" → ")
-                        .ifBlank { route.key.direction },
-                )
+                SearchResult(route.name, route.directionLabel(), route.key)
             }
             SearchKind.STOP -> repository.searchStops(network, keyword).map { stop ->
-                SearchResult(stop.name, repository.routesAt(stop.key).map { it.name }.distinct().joinToString("、"))
+                val lines = repository.routesAt(stop.key).map { it.name }.distinct()
+                SearchResult(stop.name, lines.joinToString("、"), stop.key)
             }
         }
     }
@@ -41,11 +38,14 @@ class SearchCatalog(
                 number = "1",
                 origin = ordered.first().name,
                 destination = ordered.last().name,
-                updatedAt = 1,
+                firstBus = if (direction == "out") "06:00" else "06:30",
+                lastBus = if (direction == "out") "22:00" else "22:30",
+                fare = "2 元",
+                updatedAt = 2,
             )
             repository.saveRoute(RouteDetail(route, ordered))
         }
     }
 }
 
-data class SearchResult(val title: String, val subtitle: String)
+data class SearchResult(val title: String, val subtitle: String, val key: TransitKey)

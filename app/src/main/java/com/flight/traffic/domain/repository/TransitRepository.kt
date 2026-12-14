@@ -6,6 +6,7 @@ interface TransitRepository {
     suspend fun saveRoute(detail: RouteDetail)
     suspend fun saveStop(stop: BusStop)
     suspend fun route(key: RouteKey): RouteDetail?
+    suspend fun directions(key: RouteKey): List<BusRoute>
     suspend fun stop(key: StopKey): BusStop?
     suspend fun routesAt(key: StopKey): List<BusRoute>
     suspend fun searchRoutes(network: Network, keyword: String): List<BusRoute>

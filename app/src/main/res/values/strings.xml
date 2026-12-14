@@ -38,4 +38,24 @@
     <string name="favorites_empty">暂无收藏线路</string>
     <string name="recent">最近搜索</string>
     <string name="recent_empty">暂无搜索记录</string>
+    <string name="detail_back">返回</string>
+    <string name="line_detail">线路详情</string>
+    <string name="station_detail">站点详情</string>
+    <string name="direction_switch">切换方向</string>
+    <string name="route_number">线路编号 %1$s</string>
+    <string name="first_bus">首班</string>
+    <string name="last_bus">末班</string>
+    <string name="fare">票价</string>
+    <string name="unknown_value">暂无</string>
+    <string name="stops_count">沿途站点（%1$d）</string>
+    <string name="routes_count">途经线路（%1$d 个方向）</string>
+    <string name="no_stops">暂无站序信息</string>
+    <string name="no_routes">暂无途经线路</string>
+    <string name="origin">起点</string>
+    <string name="destination">终点</string>
+    <string name="map_pending">地图暂未接入</string>
+    <string name="coordinates">纬度 %1$.5f · 经度 %2$.5f</string>
+    <string name="no_coordinates">暂无站点坐标</string>
+    <string name="missing_detail">本地未找到该记录</string>
+    <string name="failed_detail">详情加载失败</string>
 </resources>

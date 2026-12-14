@@ -118,6 +118,11 @@ internal class TransitDao(private val db: SQLiteDatabase) {
         readStop()
     }.singleOrNull()
 
+    fun directions(key: RouteKey) = rows(
+        "SELECT * FROM bus_routes WHERE $scope AND route_id=? ORDER BY direction",
+        key.network.args() + key.id,
+    ) { readRoute() }
+
     fun routesAt(key: StopKey) = rows(
         """SELECT DISTINCT r.* FROM route_stops JOIN bus_routes r USING(city,source,route_id,direction)
            WHERE $stopWhere ORDER BY name,route_id,direction""",

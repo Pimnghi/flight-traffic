@@ -29,6 +29,9 @@ class SQLiteTransitRepository internal constructor(
     override suspend fun stop(key: StopKey): BusStop? =
         access { stop(key) }
 
+    override suspend fun directions(key: RouteKey): List<BusRoute> =
+        access { directions(key) }
+
     override suspend fun routesAt(key: StopKey): List<BusRoute> =
         access { routesAt(key) }
 

@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.domain.model.SearchKind
+import com.flight.traffic.domain.model.TransitKey
 import com.flight.traffic.feature.home.HomeUiState
 import com.flight.traffic.feature.home.QueryCard
 
@@ -29,6 +30,7 @@ internal fun SearchScreen(
     onMode: (SearchKind) -> Unit,
     onEdit: (String) -> Unit,
     onSubmit: () -> Unit,
+    onDetail: (TransitKey) -> Unit,
     onRepeat: (HistoryEntry) -> Unit,
     onDelete: (Long) -> Unit,
     onClear: () -> Unit,
@@ -37,7 +39,7 @@ internal fun SearchScreen(
     var confirming by rememberSaveable { mutableStateOf(false) }
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(state.results) {
-        if (state.results is Results.Loading || state.results is Results.Ready) scroll.scrollToItem(0)
+        if (state.results is Results.Loading) scroll.scrollToItem(0)
     }
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
@@ -70,7 +72,11 @@ internal fun SearchScreen(
                         )
                     }
                     items(results.items) { result ->
-                        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+                        Surface(
+                            onClick = { onDetail(result.key) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                        ) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(result.title, style = MaterialTheme.typography.titleMedium)
                                 if (result.subtitle.isNotBlank()) {

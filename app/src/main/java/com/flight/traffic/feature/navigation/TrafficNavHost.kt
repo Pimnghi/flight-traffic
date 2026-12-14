@@ -1,5 +1,11 @@
 package com.flight.traffic.feature.navigation
 
+import android.net.Uri
+import com.flight.traffic.domain.model.*
+import com.flight.traffic.domain.repository.TransitRepository
+import com.flight.traffic.feature.detail.DetailScreen
+import com.flight.traffic.feature.detail.DetailViewModel
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,7 +26,6 @@ import androidx.navigation.compose.composable
 import androidx.compose.ui.platform.LocalContext
 import com.flight.traffic.FLightTrafficApplication
 import com.flight.traffic.data.repository.SearchCatalog
-import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.feature.search.SearchScreen
 import com.flight.traffic.feature.search.SearchViewModel
 import androidx.navigation.compose.rememberNavController
@@ -42,11 +47,11 @@ fun TrafficNavHost() {
     val search = viewModel {
         SearchViewModel(app.searchRepository, SearchCatalog(app.searchRepository, app.searchNetwork, app.demoMode))
     }
-    TrafficNavHost(search)
+    TrafficNavHost(search, app.searchRepository)
 }
 
 @Composable
-internal fun TrafficNavHost(search: SearchViewModel) {
+internal fun TrafficNavHost(search: SearchViewModel, repository: TransitRepository) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val focus = LocalFocusManager.current
@@ -55,6 +60,19 @@ internal fun TrafficNavHost(search: SearchViewModel) {
     val input by home.uiState.collectAsStateWithLifecycle()
     val state by search.state.collectAsStateWithLifecycle()
     val searching = entry?.destination?.route == "search"
+
+    fun openDetail(key: TransitKey, replace: Boolean = false) {
+        focus.clearFocus()
+        val path = when (key) {
+            is RouteKey -> listOf("line", key.network.city, key.network.source, key.id, key.direction)
+            is StopKey -> listOf("stop", key.network.city, key.network.source, key.id)
+        }
+        val current = nav.currentDestination ?: return
+        nav.navigate(path.joinToString("/") { Uri.encode(it) }) {
+            if (replace) popUpTo(current.id) { inclusive = true }
+            launchSingleTop = !replace
+        }
+    }
 
     fun openSearch() {
         focus.clearFocus()
@@ -76,7 +94,7 @@ internal fun TrafficNavHost(search: SearchViewModel) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (!searching) NavigationBar {
+            if (Tab.entries.any { it.route == entry?.destination?.route }) NavigationBar {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = selected == tab,
@@ -136,11 +154,32 @@ internal fun TrafficNavHost(search: SearchViewModel) {
                         home.editQuery(it)
                     },
                     onSubmit = ::submit,
+                    onDetail = { openDetail(it) },
                     onRepeat = ::repeatSearch,
                     onDelete = search::delete,
                     onClear = search::clear,
                     onReload = search::refresh,
                 )
+            }
+            for (pattern in listOf("line/{city}/{source}/{id}/{direction}", "stop/{city}/{source}/{id}")) {
+                composable(pattern) { page ->
+                    val args = checkNotNull(page.arguments)
+                    fun arg(name: String) = checkNotNull(args.getString(name))
+                    val network = Network(arg("city"), arg("source"))
+                    val key = args.getString("direction")?.let { RouteKey(network, arg("id"), it) }
+                        ?: StopKey(network, arg("id"))
+                    val model = viewModel { DetailViewModel(repository, key) }
+                    val detail by model.state.collectAsStateWithLifecycle()
+                    DetailScreen(
+                        state = detail,
+                        line = key is RouteKey,
+                        demo = state.demo,
+                        onBack = { nav.popBackStack() },
+                        onRetry = model::load,
+                        onOpen = { openDetail(it) },
+                        onSwitch = { openDetail(it, replace = true) },
+                    )
+                }
             }
         }
     }

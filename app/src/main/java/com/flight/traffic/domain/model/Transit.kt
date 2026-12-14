@@ -6,13 +6,15 @@ data class Network(val city: String, val source: String) {
     }
 }
 
-data class RouteKey(val network: Network, val id: String, val direction: String) {
+sealed interface TransitKey
+
+data class RouteKey(val network: Network, val id: String, val direction: String) : TransitKey {
     init {
         require(id.isNotBlank() && direction.isNotBlank())
     }
 }
 
-data class StopKey(val network: Network, val id: String) {
+data class StopKey(val network: Network, val id: String) : TransitKey {
     init {
         require(id.isNotBlank())
     }
@@ -51,5 +53,8 @@ data class RouteDetail(val route: BusRoute, val stops: List<BusStop>) {
 }
 
 enum class SearchKind { ROUTE, STOP }
+
+fun BusRoute.directionLabel(): String =
+    listOfNotNull(origin, destination).joinToString(" → ").ifBlank { key.direction }
 
 data class HistoryEntry(val id: Long, val kind: SearchKind, val keyword: String, val searchedAt: Long)

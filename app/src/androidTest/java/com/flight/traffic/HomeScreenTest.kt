@@ -41,7 +41,7 @@ class HomeScreenTest {
                 val search = viewModel(key = "test-search") {
                     SearchViewModel(repo, SearchCatalog(repo, Network("test", "demo"), true))
                 }
-                FLightTrafficTheme { TrafficNavHost(search) }
+                FLightTrafficTheme { TrafficNavHost(search, repo) }
             }
         }
         compose.waitForIdle()
@@ -91,7 +91,11 @@ class HomeScreenTest {
         compose.onNode(hasSetTextAction()).performTextInput("测试站")
         compose.onNodeWithText("查询").performClick()
         awaitText("查询结果（1）")
-        compose.onNodeWithText("示例 1 路").assertIsDisplayed()
+        compose.onNodeWithText("示例 1 路").assertIsDisplayed().performClick()
+        awaitText("途经线路（2 个方向）")
+        compose.onNodeWithText("暂无站点坐标").assertIsDisplayed()
+        compose.onNodeWithText("返回").performClick()
+        awaitText("查询结果（1）")
         compose.onNodeWithText("返回首页").performClick()
         compose.onNode(hasSetTextAction()).assertTextContains("测试站")
     }
@@ -100,6 +104,32 @@ class HomeScreenTest {
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    @Test
+    fun switchDirectionOpenStopAndReturnToSearch() {
+        useTestDatabase()
+        compose.onNode(hasSetTextAction()).performTextInput("1")
+        compose.onNodeWithText("查询").performClick()
+        awaitText("示例广场 → 示例公园")
+        compose.onNodeWithText("示例广场 → 示例公园").performClick()
+        awaitText("06:00")
+        compose.onNodeWithText("切换方向").performClick()
+        awaitText("06:30")
+        compose.onNodeWithText("22:30").assertIsDisplayed()
+        compose.onNodeWithText("2 元").assertIsDisplayed()
+        compose.onNode(hasText("示例公园") and hasText("起点")).assertIsDisplayed()
+        compose.onNodeWithText("测试站").performScrollTo().performClick()
+        awaitText("途经线路（2 个方向）")
+        compose.onNodeWithText("示例广场 → 示例公园").performClick()
+        awaitText("06:00")
+        compose.onNodeWithText("返回").performClick()
+        awaitText("途经线路（2 个方向）")
+        compose.onNodeWithText("返回").performClick()
+        awaitText("06:30")
+        compose.onNodeWithText("返回").performClick()
+        awaitText("查询结果（2）")
+        compose.onNode(hasSetTextAction()).assertTextContains("1")
     }
 
     @Test
