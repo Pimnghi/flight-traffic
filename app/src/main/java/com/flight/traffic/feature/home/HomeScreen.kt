@@ -36,6 +36,7 @@ import com.flight.traffic.feature.search.SearchState
 fun HomeScreen(
     state: HomeUiState,
     search: SearchState,
+    showRecent: Boolean,
     nearby: NearbyStatus,
     onNearby: () -> Unit,
     favorites: FavoriteState,
@@ -106,7 +107,13 @@ fun HomeScreen(
                     Text(stringResource(R.string.recent), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     TextButton(onClick = onHistory) { Text(stringResource(R.string.all_history)) }
                 }
-                if (search.historyFailed || search.history.isEmpty()) {
+                if (!showRecent) {
+                    Text(
+                        stringResource(R.string.history_hidden),
+                        Modifier.padding(bottom = 16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else if (search.historyFailed || search.history.isEmpty()) {
                     Text(
                         stringResource(if (search.historyFailed) R.string.history_failed else R.string.recent_empty),
                         Modifier.padding(bottom = 16.dp),

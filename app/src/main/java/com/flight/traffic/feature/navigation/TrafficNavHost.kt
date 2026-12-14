@@ -13,17 +13,14 @@ import com.flight.traffic.feature.transfer.TransferScreen
 import com.flight.traffic.feature.transfer.TransferViewModel
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.flight.traffic.feature.settings.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -66,7 +63,9 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
     val entry by nav.currentBackStackEntryAsState()
     val focus = LocalFocusManager.current
     val selected = Tab.entries.find { it.route == entry?.destination?.route } ?: Tab.HOME
-    val home = viewModel { HomeViewModel(DefaultCityRepository()) }
+    val settings = settingsViewModel()
+    val preferences by settings.state.collectAsStateWithLifecycle()
+    val home = viewModel { HomeViewModel(DefaultCityRepository(preferences.values.city)) }
     val input by home.uiState.collectAsStateWithLifecycle()
     val state by search.state.collectAsStateWithLifecycle()
     val searching = entry?.destination?.route == "search"
@@ -157,11 +156,21 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
                     onReload = favorites::reload,
                 )
             }
-            composable(Tab.SETTINGS.route) { SectionIntro(Tab.SETTINGS, R.string.settings_note) }
+            composable(Tab.SETTINGS.route) {
+                SettingsScreen(
+                    state = preferences,
+                    model = settings,
+                    onPrivacy = { nav.navigate("privacy") },
+                    onAbout = { nav.navigate("about") },
+                )
+            }
+            composable("privacy") { InfoScreen(privacy = true, demo = state.demo) { nav.popBackStack() } }
+            composable("about") { InfoScreen(privacy = false, demo = state.demo) { nav.popBackStack() } }
             composable(Tab.HOME.route) {
                 HomeScreen(
                     state = input,
                     search = state,
+                    showRecent = preferences.values.showRecent,
                     nearby = nearbyState,
                     onNearby = {
                         focus.clearFocus()
@@ -226,18 +235,5 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SectionIntro(tab: Tab, message: Int) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-    ) {
-        Icon(painterResource(tab.icon), null, Modifier.size(44.dp), MaterialTheme.colorScheme.primary)
-        Text(stringResource(tab.label), style = MaterialTheme.typography.headlineLarge)
-        Text(stringResource(message), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

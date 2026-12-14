@@ -53,6 +53,21 @@ class HomeScreenTest {
     }
 
     @Test
+    fun settingsOpensPrivacyAndInstalledVersion() {
+        compose.onNodeWithText("设置").performClick()
+        compose.onNodeWithText("隐私政策").performScrollTo().performClick()
+        compose.onNodeWithText("本地存储").assertIsDisplayed()
+        compose.onNodeWithText("返回").performClick()
+        compose.onNodeWithText("关于应用").performScrollTo().performClick()
+        val context = compose.activity
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        awaitText(context.getString(R.string.version_label, info.versionName,
+            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)))
+        compose.onNodeWithText("返回").performClick()
+        compose.onNode(hasText("设置") and hasClickAction()).assertIsSelected()
+    }
+
+    @Test
     fun darkThemeShowsHomeAndNavigation() {
         compose.runOnUiThread {
             compose.activity.setContent {
@@ -73,7 +88,7 @@ class HomeScreenTest {
         compose.onNodeWithText("收藏").performClick()
         compose.onNodeWithText("我的收藏").assertIsDisplayed()
         compose.onNodeWithText("设置").performClick()
-        compose.onNodeWithText("主题跟随系统，暂不支持手动切换").assertIsDisplayed()
+        compose.onNodeWithText("主题模式").assertIsDisplayed()
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText("首页").assertIsSelected()
         compose.onNodeWithText("查站点").assertIsSelected()
@@ -236,6 +251,8 @@ class HomeScreenTest {
         compose.onNodeWithText("示例广场 → 示例公园").assertIsDisplayed()
         compose.onNodeWithText("返回首页").performClick()
         compose.onNodeWithText("查站点").performClick()
+        compose.onNodeWithText("全部记录").performScrollTo().performClick()
+        awaitText("删除")
         compose.onNode(hasText("1") and hasClickAction()).performScrollTo().performClick()
         awaitText("查询结果（2）")
         compose.onNodeWithText("查线路").assertIsSelected()
