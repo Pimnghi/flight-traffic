@@ -1,7 +1,7 @@
 package com.flight.traffic.feature.home
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
+import com.flight.traffic.domain.repository.NearbyStatus
+import com.flight.traffic.feature.nearby.NearbyMessage
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -36,6 +36,8 @@ import com.flight.traffic.feature.search.SearchState
 fun HomeScreen(
     state: HomeUiState,
     search: SearchState,
+    nearby: NearbyStatus,
+    onNearby: () -> Unit,
     favorites: FavoriteState,
     onSaved: () -> Unit,
     onRoute: (RouteKey) -> Unit,
@@ -56,7 +58,25 @@ fun HomeScreen(
         Box(section) { QueryCard(state, search.demo, onModeChange, onQueryChange, onSearch) }
         Surface(modifier = section, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(horizontal = 16.dp)) {
-                EmptySection(R.drawable.ic_pin, R.string.nearby, R.string.nearby_empty)
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onNearby).padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(R.drawable.ic_pin), null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.nearby), style = MaterialTheme.typography.titleMedium)
+                        if (nearby is NearbyStatus.Ready && nearby.stops.isNotEmpty()) {
+                            if (search.demo) Text(stringResource(R.string.nearby_demo), style = MaterialTheme.typography.bodySmall)
+                            val first = nearby.stops.first()
+                            Text(
+                                first.stop.name + " · " + stringResource(R.string.nearby_distance, first.meters),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        } else NearbyMessage(nearby)
+                    }
+                    Text(stringResource(R.string.nearby_all), color = MaterialTheme.colorScheme.primary)
+                }
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.ic_favorite), null, tint = MaterialTheme.colorScheme.primary)
@@ -96,30 +116,6 @@ fun HomeScreen(
                     search.history.take(3).forEach { HistoryRow(it, onRepeat) }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun EmptySection(@DrawableRes icon: Int, @StringRes title: Int, @StringRes description: Int) {
-    Row(
-        Modifier.padding(vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.primaryContainer,
-        ) {
-            Icon(painterResource(icon), null, Modifier.padding(10.dp))
-        }
-        Column {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

@@ -1,0 +1,126 @@
+package com.flight.traffic.feature.transfer
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flight.traffic.R
+
+@Composable
+internal fun TransferScreen(model: TransferViewModel, demo: Boolean) {
+    val state by model.state.collectAsStateWithLifecycle()
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            Modifier.widthIn(max = 600.dp).fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item {
+                Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.headlineLarge)
+                Text(
+                    stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            item {
+                Surface(shape = MaterialTheme.shapes.large) {
+                    Column(Modifier.padding(16.dp)) {
+                        EndpointRow(R.string.origin, state.start?.name, R.string.select_start) {
+                            model.pick(Endpoint.START)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            HorizontalDivider(Modifier.weight(1f))
+                            TextButton(onClick = model::swap, enabled = state.start != null || state.end != null) {
+                                Icon(painterResource(R.drawable.ic_transfer), null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.swap_stops))
+                            }
+                        }
+                        EndpointRow(R.string.destination, state.end?.name, R.string.select_end) {
+                            model.pick(Endpoint.END)
+                        }
+                        if (state.sameStop) Text(stringResource(R.string.same_stop), color = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.height(12.dp))
+                        Button(
+                            onClick = model::plan,
+                            enabled = model.available && state.valid && !state.loading,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.plan_trip)) }
+                    }
+                }
+            }
+            if (!model.available) item {
+                Text(stringResource(R.string.transfer_note), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.plan_hint), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (state.picking == null) {
+                if (state.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (state.failed) item { Text(stringResource(R.string.plan_failed)) }
+                if (state.plans?.isEmpty() == true) item { Text(stringResource(R.string.plan_none)) }
+                itemsIndexed(state.plans.orEmpty()) { index, plan ->
+                    Surface(shape = MaterialTheme.shapes.medium) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.plan_number, index + 1), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.plan_metrics, plan.minutes, (plan.legs.size - 1).coerceAtLeast(0), plan.walkingMeters))
+                            plan.legs.forEach { Text(stringResource(R.string.plan_leg, it.line, it.board, it.alight)) }
+                            Text(stringResource(R.string.map_pending))
+                        }
+                    }
+                }
+            }
+        }
+    }
+    val picking = state.picking ?: return
+    AlertDialog(
+        onDismissRequest = { model.choose(null) },
+        title = { Text(stringResource(if (picking == Endpoint.START) R.string.select_start else R.string.select_end)) },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                item {
+                    OutlinedTextField(
+                        value = state.query,
+                        onValueChange = model::filter,
+                        label = { Text(stringResource(R.string.stop_hint)) },
+                        singleLine = true,
+                    )
+                    Text(stringResource(if (demo) R.string.demo_notice else R.string.pick_hint))
+                }
+                when {
+                    state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    state.failed -> item { TextButton(onClick = { model.filter(state.query) }) { Text(stringResource(R.string.reload)) } }
+                    state.matches.isEmpty() -> item { Text(stringResource(R.string.no_results)) }
+                    else -> items(state.matches) { stop ->
+                        Column(Modifier.fillMaxWidth().clickable { model.choose(stop) }.padding(vertical = 10.dp)) {
+                            Text(stop.name, style = MaterialTheme.typography.titleMedium)
+                            if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { model.choose(null) }) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun EndpointRow(label: Int, name: String?, hint: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(16.dp))
+        Text(name ?: stringResource(hint), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text("›")
+    }
+}

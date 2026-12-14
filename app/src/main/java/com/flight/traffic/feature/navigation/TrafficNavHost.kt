@@ -7,6 +7,10 @@ import com.flight.traffic.feature.detail.DetailScreen
 import com.flight.traffic.feature.detail.DetailViewModel
 import com.flight.traffic.feature.favorite.FavoriteScreen
 import com.flight.traffic.feature.favorite.FavoriteViewModel
+import com.flight.traffic.feature.nearby.NearbyScreen
+import com.flight.traffic.feature.nearby.NearbyViewModel
+import com.flight.traffic.feature.transfer.TransferScreen
+import com.flight.traffic.feature.transfer.TransferViewModel
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -56,6 +60,8 @@ fun TrafficNavHost() {
 internal fun TrafficNavHost(search: SearchViewModel, repository: TransitRepository, network: Network) {
     val favorites = viewModel(key = "favorites:$network") { FavoriteViewModel(repository, network) }
     val saved by favorites.state.collectAsStateWithLifecycle()
+    val nearby = viewModel(key = "nearby:$network") { NearbyViewModel(search.catalog, repository) }
+    val nearbyState by nearby.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val focus = LocalFocusManager.current
@@ -129,7 +135,19 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
             startDestination = Tab.HOME.route,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
-            composable(Tab.TRANSFER.route) { SectionIntro(Tab.TRANSFER, R.string.transfer_note) }
+            composable(Tab.TRANSFER.route) {
+                val transfer = viewModel { TransferViewModel(search.catalog) }
+                TransferScreen(transfer, state.demo)
+            }
+            composable("nearby") {
+                NearbyScreen(
+                    state = nearbyState,
+                    demo = state.demo,
+                    onBack = { nav.popBackStack() },
+                    onRefresh = nearby::refresh,
+                    onStop = { openDetail(it) },
+                )
+            }
             composable(Tab.SAVED.route) {
                 FavoriteScreen(
                     state = saved,
@@ -144,6 +162,11 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
                 HomeScreen(
                     state = input,
                     search = state,
+                    nearby = nearbyState,
+                    onNearby = {
+                        focus.clearFocus()
+                        nav.navigate("nearby") { launchSingleTop = true }
+                    },
                     favorites = saved,
                     onSaved = { selectTab(Tab.SAVED) },
                     onRoute = { openDetail(it) },

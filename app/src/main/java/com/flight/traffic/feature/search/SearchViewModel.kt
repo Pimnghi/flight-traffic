@@ -31,7 +31,7 @@ data class SearchState(
 
 class SearchViewModel(
     private val repository: TransitRepository,
-    private val catalog: SearchCatalog,
+    internal val catalog: SearchCatalog,
 ) : ViewModel() {
     private val city = catalog.network.city
     private val mutable = MutableStateFlow(SearchState(catalog.demo))

@@ -1,6 +1,8 @@
 package com.flight.traffic.data.repository
 
 import com.flight.traffic.domain.model.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.flight.traffic.domain.repository.TransitRepository
 
 class SearchCatalog(
@@ -10,12 +12,24 @@ class SearchCatalog(
 ) {
     private var initialized = false
 
-    // Called serially by SearchViewModel. Demo records live in a separate database.
-    suspend fun search(kind: SearchKind, keyword: String): List<SearchResult> {
+    private val initLock = Mutex()
+
+    private suspend fun prepare() = initLock.withLock {
         if (demo && !initialized) {
             seedDemo()
             initialized = true
         }
+    }
+
+    suspend fun stops(keyword: String): List<BusStop> {
+        prepare()
+        if (keyword.isNotBlank()) return repository.searchStops(network, keyword.trim())
+        if (!demo) return repository.favoriteStops(network)
+        return demoStops()
+    }
+
+    suspend fun search(kind: SearchKind, keyword: String): List<SearchResult> {
+        prepare()
         return when (kind) {
             SearchKind.ROUTE -> repository.searchRoutes(network, keyword).map { route ->
                 SearchResult(route.name, route.directionLabel(), route.key)
@@ -27,10 +41,12 @@ class SearchCatalog(
         }
     }
 
+    private fun demoStops() = listOf("示例广场", "测试站", "示例公园").mapIndexed { index, name ->
+        BusStop(StopKey(network, "stop-$index"), name, 1)
+    }
+
     private suspend fun seedDemo() {
-        val stops = listOf("示例广场", "测试站", "示例公园").mapIndexed { index, name ->
-            BusStop(StopKey(network, "stop-$index"), name, 1)
-        }
+        val stops = demoStops()
         for ((direction, ordered) in listOf("out" to stops, "back" to stops.reversed())) {
             val route = BusRoute(
                 key = RouteKey(network, "demo-1", direction),

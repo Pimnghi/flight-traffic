@@ -107,6 +107,50 @@ class HomeScreenTest {
     }
 
     @Test
+    fun nearbyUsesDemoReferenceAndOpensStation() {
+        useTestDatabase()
+        awaitText("测试站 · 320 米")
+        compose.onNodeWithText("查看附近").performClick()
+        awaitText("演示距离以示例广场为起点，与您的位置无关")
+        compose.onNodeWithText("重新加载").performClick()
+        awaitText("760 米")
+        compose.onNodeWithText("测试站").performClick()
+        awaitText("途经线路（2 个方向）")
+        compose.onNodeWithText("返回").performClick()
+        awaitText("320 米")
+        compose.onNodeWithText("返回").performClick()
+        compose.onNodeWithText("首页").assertIsSelected()
+    }
+
+    @Test
+    fun transferFiltersValidatesSwapsAndRestoresEndpoints() {
+        useTestDatabase()
+        compose.onNodeWithText("换乘").performClick()
+        compose.onNodeWithText("选择起点站").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("公园")
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("示例公园").fetchSemanticsNodes().size == 1 &&
+                compose.onAllNodesWithText("示例广场").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText("示例公园").performClick()
+        compose.onNodeWithText("选择终点站").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("示例公园").fetchSemanticsNodes().size == 2
+        }
+        compose.onAllNodesWithText("示例公园")[1].performClick()
+        awaitText("起点和终点不能是同一站")
+        compose.onNode(hasText("终点") and hasText("示例公园")).performClick()
+        awaitText("测试站")
+        compose.onNodeWithText("测试站").performClick()
+        compose.onNodeWithText("互换起终点").performClick()
+        compose.onNode(hasText("起点") and hasText("测试站")).assertIsDisplayed()
+        compose.onNodeWithText("查询换乘方案").assertIsNotEnabled()
+        compose.onNodeWithText("首页").performClick()
+        compose.onNodeWithText("换乘").performClick()
+        compose.onNode(hasText("终点") and hasText("示例公园")).assertIsDisplayed()
+    }
+
+    @Test
     fun favoritesFollowDirectionAndStayInSyncAcrossScreens() {
         useTestDatabase()
         compose.onNode(hasSetTextAction()).performTextInput("1")
