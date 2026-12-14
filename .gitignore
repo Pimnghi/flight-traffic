@@ -1,15 +1,29 @@
+# Gradle、Kotlin 和原生构建产物
+.gradle/
+.kotlin/
+/build/
+.externalNativeBuild/
+.cxx/
+
+# 本机配置和签名材料
+local.properties
+/keystore.properties
+/secrets.properties
+*.jks
+*.keystore
+
+# Android Studio 本机状态
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
+/.idea/caches/
+/.idea/libraries/
 /.idea/modules.xml
-/.idea/workspace.xml
+/.idea/deviceManager.xml
+/.idea/deploymentTargetSelector.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/captures/
+
+# 操作系统生成的文件
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+Thumbs.db
+Desktop.ini
