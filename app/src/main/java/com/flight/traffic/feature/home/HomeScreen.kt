@@ -5,6 +5,11 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import com.flight.traffic.domain.model.RouteKey
+import com.flight.traffic.domain.model.directionLabel
+import com.flight.traffic.feature.favorite.FavoriteError
+import com.flight.traffic.feature.favorite.FavoriteState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -31,6 +36,10 @@ import com.flight.traffic.feature.search.SearchState
 fun HomeScreen(
     state: HomeUiState,
     search: SearchState,
+    favorites: FavoriteState,
+    onSaved: () -> Unit,
+    onRoute: (RouteKey) -> Unit,
+    onReload: () -> Unit,
     onHistory: () -> Unit,
     onRepeat: (HistoryEntry) -> Unit,
     onModeChange: (SearchMode) -> Unit,
@@ -49,7 +58,27 @@ fun HomeScreen(
             Column(Modifier.padding(horizontal = 16.dp)) {
                 EmptySection(R.drawable.ic_pin, R.string.nearby, R.string.nearby_empty)
                 HorizontalDivider()
-                EmptySection(R.drawable.ic_favorite, R.string.favorites, R.string.favorites_empty)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_favorite), null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.favorites), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = onSaved) { Text(stringResource(R.string.all_saved)) }
+                }
+                when {
+                    favorites.failed -> FavoriteError(onReload)
+                    favorites.busy -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                    favorites.routes.isEmpty() -> Text(
+                        stringResource(R.string.favorites_empty),
+                        Modifier.padding(bottom = 16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    else -> favorites.routes.take(3).forEach { route ->
+                        Column(Modifier.fillMaxWidth().clickable { onRoute(route.key) }.padding(vertical = 10.dp)) {
+                            Text(route.name, style = MaterialTheme.typography.titleMedium)
+                            Text(route.directionLabel(), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.ic_history), null, tint = MaterialTheme.colorScheme.primary)

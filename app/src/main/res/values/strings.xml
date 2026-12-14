@@ -5,7 +5,15 @@
     <string name="saved">收藏</string>
     <string name="settings">设置</string>
     <string name="transfer_note">公交换乘规划暂未开放</string>
-    <string name="saved_note">线路与站点收藏页面暂未开放</string>
+    <string name="saved_title">我的收藏</string>
+    <string name="save_item">收藏</string>
+    <string name="remove_item">取消收藏</string>
+    <string name="saved_stops_empty">暂无收藏站点</string>
+    <string name="saved_hint">在详情页点击「收藏」，即可在这里快速查看</string>
+    <string name="saved_failed">收藏未能同步，请重新加载</string>
+    <string name="all_saved">全部收藏</string>
+    <string name="saved_routes">线路（%1$d）</string>
+    <string name="saved_stops">站点（%1$d）</string>
     <string name="settings_note">主题跟随系统，暂不支持手动切换</string>
     <string name="search_label">公交查询</string>
     <string name="location_off">尚未定位</string>

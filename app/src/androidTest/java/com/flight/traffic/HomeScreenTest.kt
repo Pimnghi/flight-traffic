@@ -41,7 +41,7 @@ class HomeScreenTest {
                 val search = viewModel(key = "test-search") {
                     SearchViewModel(repo, SearchCatalog(repo, Network("test", "demo"), true))
                 }
-                FLightTrafficTheme { TrafficNavHost(search, repo) }
+                FLightTrafficTheme { TrafficNavHost(search, repo, Network("test", "demo")) }
             }
         }
         compose.waitForIdle()
@@ -71,7 +71,7 @@ class HomeScreenTest {
         compose.onNodeWithText("换乘").performClick()
         compose.onNodeWithText("公交换乘规划暂未开放").assertIsDisplayed()
         compose.onNodeWithText("收藏").performClick()
-        compose.onNodeWithText("线路与站点收藏页面暂未开放").assertIsDisplayed()
+        compose.onNodeWithText("我的收藏").assertIsDisplayed()
         compose.onNodeWithText("设置").performClick()
         compose.onNodeWithText("主题跟随系统，暂不支持手动切换").assertIsDisplayed()
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -104,6 +104,56 @@ class HomeScreenTest {
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    @Test
+    fun favoritesFollowDirectionAndStayInSyncAcrossScreens() {
+        useTestDatabase()
+        compose.onNode(hasSetTextAction()).performTextInput("1")
+        compose.onNodeWithText("查询").performClick()
+        val outbound = "示例广场 → 示例公园"
+        awaitText(outbound)
+        compose.onNodeWithText(outbound).performClick()
+        awaitText("06:00")
+        compose.onNodeWithText("收藏").performClick()
+        awaitText("取消收藏")
+        compose.onNodeWithText("切换方向").performClick()
+        awaitText("06:30")
+        compose.onNodeWithText("收藏").performClick()
+        awaitText("取消收藏")
+        compose.onNodeWithText("取消收藏").performClick()
+        awaitText("收藏")
+        compose.onNodeWithText("测试站").performScrollTo().performClick()
+        awaitText("站点详情")
+        awaitText("途经线路（2 个方向）")
+        compose.onNodeWithText("收藏").performClick()
+        awaitText("取消收藏")
+        compose.onNodeWithText("返回").performClick()
+        awaitText("06:30")
+        compose.onNodeWithText("返回").performClick()
+        compose.onNodeWithText("返回首页").performClick()
+        compose.onNodeWithText(outbound).performScrollTo().performClick()
+        awaitText("06:00")
+        compose.onNodeWithText("取消收藏").assertIsDisplayed()
+        compose.onNodeWithText("返回").performClick()
+        compose.onNodeWithText("全部收藏").performScrollTo().performClick()
+        compose.onNodeWithText("线路（1）").assertIsSelected()
+        compose.onNodeWithText(outbound).performClick()
+        awaitText("06:00")
+        compose.onNodeWithText("取消收藏").performClick()
+        awaitText("收藏")
+        compose.onNodeWithText("返回").performClick()
+        awaitText("暂无收藏线路")
+        compose.onNodeWithText("站点（1）").performClick()
+        compose.onNodeWithText("测试站").performClick()
+        awaitText("站点详情")
+        compose.onNodeWithText("取消收藏").assertIsDisplayed()
+        compose.onNodeWithText("返回").performClick()
+        compose.onNodeWithText("站点（1）").assertIsSelected()
+        compose.onNodeWithText("取消收藏").performClick()
+        awaitText("暂无收藏站点")
+        compose.onNodeWithText("首页").performClick()
+        compose.onNodeWithText("暂无收藏线路").assertIsDisplayed()
     }
 
     @Test

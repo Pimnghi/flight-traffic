@@ -15,12 +15,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.domain.model.*
+import com.flight.traffic.feature.favorite.FavoriteError
+import com.flight.traffic.feature.favorite.FavoriteState
 
 @Composable
 internal fun DetailScreen(
     state: DetailState,
     line: Boolean,
     demo: Boolean,
+    favorites: FavoriteState,
+    onFavorite: (Boolean) -> Unit,
+    onReload: () -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpen: (TransitKey) -> Unit,
@@ -34,9 +39,25 @@ internal fun DetailScreen(
             TextButton(onClick = onBack) { Text(stringResource(R.string.detail_back)) }
             Text(
                 stringResource(if (line) R.string.line_detail else R.string.station_detail),
+                modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
             )
+            val key = when (state) {
+                is DetailState.Line -> state.detail.route.key
+                is DetailState.Station -> state.stop.key
+                else -> null
+            }
+            if (key != null) {
+                val saved = key in favorites
+                FilledTonalButton(
+                    onClick = { onFavorite(!saved) },
+                    enabled = !favorites.busy && !favorites.failed,
+                ) {
+                    Text(stringResource(if (saved) R.string.remove_item else R.string.save_item))
+                }
+            }
         }
+        if (favorites.failed) FavoriteError(onReload)
         Text(
             stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
             color = MaterialTheme.colorScheme.primary,

@@ -5,6 +5,8 @@ import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.TransitRepository
 import com.flight.traffic.feature.detail.DetailScreen
 import com.flight.traffic.feature.detail.DetailViewModel
+import com.flight.traffic.feature.favorite.FavoriteScreen
+import com.flight.traffic.feature.favorite.FavoriteViewModel
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -47,11 +49,13 @@ fun TrafficNavHost() {
     val search = viewModel {
         SearchViewModel(app.searchRepository, SearchCatalog(app.searchRepository, app.searchNetwork, app.demoMode))
     }
-    TrafficNavHost(search, app.searchRepository)
+    TrafficNavHost(search, app.searchRepository, app.searchNetwork)
 }
 
 @Composable
-internal fun TrafficNavHost(search: SearchViewModel, repository: TransitRepository) {
+internal fun TrafficNavHost(search: SearchViewModel, repository: TransitRepository, network: Network) {
+    val favorites = viewModel(key = "favorites:$network") { FavoriteViewModel(repository, network) }
+    val saved by favorites.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val focus = LocalFocusManager.current
@@ -60,6 +64,17 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
     val input by home.uiState.collectAsStateWithLifecycle()
     val state by search.state.collectAsStateWithLifecycle()
     val searching = entry?.destination?.route == "search"
+
+    fun selectTab(tab: Tab) {
+        focus.clearFocus()
+        if (selected != tab) {
+            nav.navigate(tab.route) {
+                popUpTo(Tab.HOME.route) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
 
     fun openDetail(key: TransitKey, replace: Boolean = false) {
         focus.clearFocus()
@@ -101,16 +116,7 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
                         colors = NavigationBarItemDefaults.colors(
                             selectedTextColor = MaterialTheme.colorScheme.primary,
                         ),
-                        onClick = {
-                            focus.clearFocus()
-                            if (selected != tab) {
-                                nav.navigate(tab.route) {
-                                    popUpTo(Tab.HOME.route) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            }
-                        },
+                        onClick = { selectTab(tab) },
                         icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                         label = { Text(stringResource(tab.label)) },
                     )
@@ -124,12 +130,24 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(Tab.TRANSFER.route) { SectionIntro(Tab.TRANSFER, R.string.transfer_note) }
-            composable(Tab.SAVED.route) { SectionIntro(Tab.SAVED, R.string.saved_note) }
+            composable(Tab.SAVED.route) {
+                FavoriteScreen(
+                    state = saved,
+                    demo = state.demo,
+                    onOpen = { openDetail(it) },
+                    onRemove = { favorites.setFavorite(it, false) },
+                    onReload = favorites::reload,
+                )
+            }
             composable(Tab.SETTINGS.route) { SectionIntro(Tab.SETTINGS, R.string.settings_note) }
             composable(Tab.HOME.route) {
                 HomeScreen(
                     state = input,
                     search = state,
+                    favorites = saved,
+                    onSaved = { selectTab(Tab.SAVED) },
+                    onRoute = { openDetail(it) },
+                    onReload = favorites::reload,
                     onHistory = {
                         search.reset()
                         openSearch()
@@ -173,6 +191,9 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
                     DetailScreen(
                         state = detail,
                         line = key is RouteKey,
+                        favorites = saved,
+                        onFavorite = { favorites.setFavorite(key, it) },
+                        onReload = favorites::reload,
                         demo = state.demo,
                         onBack = { nav.popBackStack() },
                         onRetry = model::load,
