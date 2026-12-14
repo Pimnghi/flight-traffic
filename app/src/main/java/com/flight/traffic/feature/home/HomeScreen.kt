@@ -1,11 +1,12 @@
 package com.flight.traffic.feature.home
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -37,16 +38,17 @@ fun HomeScreen(
             onSearch()
         }
     }
-    Scaffold { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).imePadding()
-                .verticalScroll(rememberScrollState()).padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            Column(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-                CityBanner(state.city)
-                Spacer(Modifier.height(20.dp))
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        val section = Modifier.widthIn(max = 600.dp).fillMaxWidth()
+        Box(section) { CityBanner(state.city) }
+        Surface(modifier = section, shape = MaterialTheme.shapes.large) {
+            Column(Modifier.padding(16.dp)) {
+                Text(stringResource(R.string.search_label), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     SearchMode.entries.forEachIndexed { index, mode ->
                         SegmentedButton(
@@ -59,15 +61,15 @@ fun HomeScreen(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.Bottom) {
                     val hint = if (state.mode == SearchMode.ROUTE) R.string.route_hint else R.string.stop_hint
                     OutlinedTextField(
                         value = state.query,
                         onValueChange = onQueryChange,
                         modifier = Modifier.weight(1f),
-                        placeholder = { Text(stringResource(hint)) },
+                        label = { Text(stringResource(hint), maxLines = 1) },
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { submit() }),
                     )
@@ -75,48 +77,56 @@ fun HomeScreen(
                     Button(
                         onClick = submit,
                         enabled = state.canSearch,
-                        shape = RoundedCornerShape(16.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.heightIn(min = 56.dp),
                     ) { Text(stringResource(R.string.search)) }
                 }
             }
-            Surface(
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                Column(Modifier.padding(horizontal = 20.dp)) {
-                    EmptySection(R.string.nearby, R.string.nearby_empty)
-                    HorizontalDivider()
-                    EmptySection(R.string.favorites, R.string.favorites_empty)
-                    HorizontalDivider()
-                    EmptySection(R.string.recent, R.string.recent_empty)
-                }
+        }
+        Surface(modifier = section, shape = MaterialTheme.shapes.large) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                EmptySection(R.drawable.ic_pin, R.string.nearby, R.string.nearby_empty)
+                HorizontalDivider()
+                EmptySection(R.drawable.ic_favorite, R.string.favorites, R.string.favorites_empty)
+                HorizontalDivider()
+                EmptySection(R.drawable.ic_history, R.string.recent, R.string.recent_empty)
             }
         }
     }
 }
 
 @Composable
-private fun EmptySection(@StringRes title: Int, @StringRes description: Int) {
-    Column(Modifier.padding(vertical = 20.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            stringResource(description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun EmptySection(@DrawableRes icon: Int, @StringRes title: Int, @StringRes description: Int) {
+    Row(
+        Modifier.padding(vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            Icon(painterResource(icon), null, Modifier.padding(10.dp))
+        }
+        Column {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
 @Composable
 private fun CityBanner(city: String) {
     Row(
-        Modifier.fillMaxWidth().background(Color(0xFF005B61), RoundedCornerShape(24.dp)),
+        Modifier.fillMaxWidth().background(Color(0xFF005B61), MaterialTheme.shapes.large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(start = 20.dp, top = 24.dp, bottom = 24.dp)) {
+        Column(Modifier.weight(1f).padding(start = 20.dp, top = 18.dp, bottom = 18.dp)) {
             Text(stringResource(R.string.app_name), color = Color(0xFFACEEE2), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(12.dp))
             Text(city, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
