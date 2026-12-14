@@ -1,3 +1,18 @@
 <resources>
     <string name="app_name">FLight Traffic</string>
+    <string name="location_off">尚未定位</string>
+    <string name="routes">查线路</string>
+    <string name="stops">查站点</string>
+    <string name="route_hint">输入线路编号或名称</string>
+    <string name="stop_hint">输入站点名称</string>
+    <string name="search">查询</string>
+    <string name="search_unavailable">公交查询暂未开放</string>
+    <string name="search_explanation">当前版本尚未接入公交数据。关键词仅用于界面体验，不会上传或保存到搜索历史。</string>
+    <string name="back_home">返回首页</string>
+    <string name="nearby">附近站点</string>
+    <string name="nearby_empty">暂未接入定位服务</string>
+    <string name="favorites">常用线路</string>
+    <string name="favorites_empty">暂无收藏线路</string>
+    <string name="recent">最近搜索</string>
+    <string name="recent_empty">暂无搜索记录</string>
 </resources>
