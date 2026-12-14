@@ -1,0 +1,91 @@
+package com.flight.traffic.feature.search
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.flight.traffic.data.repository.SearchCatalog
+import com.flight.traffic.data.repository.SearchResult
+import com.flight.traffic.domain.model.HistoryEntry
+import com.flight.traffic.domain.model.SearchKind
+import com.flight.traffic.domain.repository.TransitRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+sealed interface Results {
+    data object Idle : Results
+    data object Loading : Results
+    data object Failed : Results
+    data class Ready(val items: List<SearchResult>) : Results
+}
+
+data class SearchState(
+    val demo: Boolean,
+    val results: Results = Results.Idle,
+    val history: List<HistoryEntry> = emptyList(),
+    val historyFailed: Boolean = false,
+)
+
+class SearchViewModel(
+    private val repository: TransitRepository,
+    private val catalog: SearchCatalog,
+) : ViewModel() {
+    private val city = catalog.network.city
+    private val mutable = MutableStateFlow(SearchState(catalog.demo))
+    val state = mutable.asStateFlow()
+    private val mutex = Mutex()
+    private var revision = 0
+
+    init {
+        refresh()
+    }
+
+    fun reset() {
+        revision++
+        mutable.update { it.copy(results = Results.Idle) }
+    }
+
+    fun submit(kind: SearchKind, input: String) {
+        val keyword = input.trim()
+        if (keyword.isBlank()) return
+        val request = ++revision
+        mutable.update { it.copy(results = Results.Loading) }
+        viewModelScope.launch {
+            mutex.withLock {
+                if (request != revision) return@withLock
+                val result = try {
+                    Results.Ready(catalog.search(kind, keyword))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    Results.Failed
+                }
+                if (request == revision) mutable.update { it.copy(results = result) }
+                if (result is Results.Ready) updateHistory { repository.recordSearch(city, kind, keyword) }
+            }
+        }
+    }
+
+    fun refresh() = changeHistory {}
+    fun delete(id: Long) = changeHistory { repository.deleteHistory(city, id) }
+    fun clear() = changeHistory { repository.clearHistory(city) }
+
+    private fun changeHistory(action: suspend () -> Unit) {
+        viewModelScope.launch { mutex.withLock { updateHistory(action) } }
+    }
+
+    private suspend fun updateHistory(action: suspend () -> Unit) {
+        try {
+            action()
+            val history = repository.history(city)
+            mutable.update { it.copy(history = history, historyFailed = false) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            mutable.update { it.copy(historyFailed = true) }
+        }
+    }
+}

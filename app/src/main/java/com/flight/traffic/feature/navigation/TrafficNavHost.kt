@@ -17,7 +17,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.dialog
+import androidx.compose.ui.platform.LocalContext
+import com.flight.traffic.FLightTrafficApplication
+import com.flight.traffic.data.repository.SearchCatalog
+import com.flight.traffic.domain.model.HistoryEntry
+import com.flight.traffic.feature.search.SearchScreen
+import com.flight.traffic.feature.search.SearchViewModel
 import androidx.navigation.compose.rememberNavController
 import com.flight.traffic.R
 import com.flight.traffic.data.repository.DefaultCityRepository
@@ -33,14 +38,45 @@ private enum class Tab(val route: String, val label: Int, val icon: Int) {
 
 @Composable
 fun TrafficNavHost() {
+    val app = LocalContext.current.applicationContext as FLightTrafficApplication
+    val search = viewModel {
+        SearchViewModel(app.searchRepository, SearchCatalog(app.searchRepository, app.searchNetwork, app.demoMode))
+    }
+    TrafficNavHost(search)
+}
+
+@Composable
+internal fun TrafficNavHost(search: SearchViewModel) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val focus = LocalFocusManager.current
     val selected = Tab.entries.find { it.route == entry?.destination?.route } ?: Tab.HOME
+    val home = viewModel { HomeViewModel(DefaultCityRepository()) }
+    val input by home.uiState.collectAsStateWithLifecycle()
+    val state by search.state.collectAsStateWithLifecycle()
+    val searching = entry?.destination?.route == "search"
+
+    fun openSearch() {
+        focus.clearFocus()
+        if (!searching) nav.navigate("search") { launchSingleTop = true }
+    }
+
+    fun submit() {
+        openSearch()
+        search.submit(input.mode, input.query)
+    }
+
+    fun repeatSearch(item: HistoryEntry) {
+        home.selectMode(item.kind)
+        home.editQuery(item.keyword)
+        openSearch()
+        search.submit(item.kind, item.keyword)
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar {
+            if (!searching) NavigationBar {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = selected == tab,
@@ -73,25 +109,37 @@ fun TrafficNavHost() {
             composable(Tab.SAVED.route) { SectionIntro(Tab.SAVED, R.string.saved_note) }
             composable(Tab.SETTINGS.route) { SectionIntro(Tab.SETTINGS, R.string.settings_note) }
             composable(Tab.HOME.route) {
-                val model = viewModel { HomeViewModel(DefaultCityRepository()) }
-                val state by model.uiState.collectAsStateWithLifecycle()
                 HomeScreen(
-                    state = state,
-                    onModeChange = model::selectMode,
-                    onQueryChange = model::editQuery,
-                    onSearch = { nav.navigate("search_info") { launchSingleTop = true } },
+                    state = input,
+                    search = state,
+                    onHistory = {
+                        search.reset()
+                        openSearch()
+                    },
+                    onRepeat = ::repeatSearch,
+                    onModeChange = home::selectMode,
+                    onQueryChange = home::editQuery,
+                    onSearch = ::submit,
                 )
             }
-            dialog("search_info") {
-                AlertDialog(
-                    onDismissRequest = { nav.popBackStack() },
-                    title = { Text(stringResource(R.string.search_unavailable)) },
-                    text = { Text(stringResource(R.string.search_explanation)) },
-                    confirmButton = {
-                        TextButton(onClick = { nav.popBackStack() }) {
-                            Text(stringResource(R.string.back_home))
-                        }
+            composable("search") {
+                SearchScreen(
+                    input = input,
+                    state = state,
+                    onBack = { nav.popBackStack() },
+                    onMode = {
+                        if (it != input.mode) search.reset()
+                        home.selectMode(it)
                     },
+                    onEdit = {
+                        search.reset()
+                        home.editQuery(it)
+                    },
+                    onSubmit = ::submit,
+                    onRepeat = ::repeatSearch,
+                    onDelete = search::delete,
+                    onClear = search::clear,
+                    onReload = search::refresh,
                 )
             }
         }

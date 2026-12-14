@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-enum class SearchMode { ROUTE, STOP }
+typealias SearchMode = com.flight.traffic.domain.model.SearchKind
 
 data class HomeUiState(
     val city: String,

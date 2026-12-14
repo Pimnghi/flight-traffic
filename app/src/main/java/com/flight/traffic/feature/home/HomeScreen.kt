@@ -23,21 +23,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.domain.model.HistoryEntry
+import com.flight.traffic.feature.search.HistoryRow
+import com.flight.traffic.feature.search.SearchState
 
 @Composable
 fun HomeScreen(
     state: HomeUiState,
+    search: SearchState,
+    onHistory: () -> Unit,
+    onRepeat: (HistoryEntry) -> Unit,
     onModeChange: (SearchMode) -> Unit,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
 ) {
-    val focus = LocalFocusManager.current
-    val submit = {
-        if (state.canSearch) {
-            focus.clearFocus()
-            onSearch()
-        }
-    }
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -45,52 +44,28 @@ fun HomeScreen(
     ) {
         val section = Modifier.widthIn(max = 600.dp).fillMaxWidth()
         Box(section) { CityBanner(state.city) }
-        Surface(modifier = section, shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.search_label), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(8.dp))
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SearchMode.entries.forEachIndexed { index, mode ->
-                        SegmentedButton(
-                            selected = state.mode == mode,
-                            onClick = { onModeChange(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(index, SearchMode.entries.size),
-                        ) {
-                            Text(stringResource(if (mode == SearchMode.ROUTE) R.string.routes else R.string.stops))
-                        }
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    val hint = if (state.mode == SearchMode.ROUTE) R.string.route_hint else R.string.stop_hint
-                    OutlinedTextField(
-                        value = state.query,
-                        onValueChange = onQueryChange,
-                        modifier = Modifier.weight(1f),
-                        label = { Text(stringResource(hint), maxLines = 1) },
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.medium,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { submit() }),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Button(
-                        onClick = submit,
-                        enabled = state.canSearch,
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.heightIn(min = 56.dp),
-                    ) { Text(stringResource(R.string.search)) }
-                }
-            }
-        }
+        Box(section) { QueryCard(state, search.demo, onModeChange, onQueryChange, onSearch) }
         Surface(modifier = section, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 EmptySection(R.drawable.ic_pin, R.string.nearby, R.string.nearby_empty)
                 HorizontalDivider()
                 EmptySection(R.drawable.ic_favorite, R.string.favorites, R.string.favorites_empty)
                 HorizontalDivider()
-                EmptySection(R.drawable.ic_history, R.string.recent, R.string.recent_empty)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_history), null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.recent), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = onHistory) { Text(stringResource(R.string.all_history)) }
+                }
+                if (search.historyFailed || search.history.isEmpty()) {
+                    Text(
+                        stringResource(if (search.historyFailed) R.string.history_failed else R.string.recent_empty),
+                        Modifier.padding(bottom = 16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    search.history.take(3).forEach { HistoryRow(it, onRepeat) }
+                }
             }
         }
     }
@@ -147,6 +122,67 @@ private fun CityBanner(city: String) {
             drawLine(Color.White, point(.02f, .7f), point(1f, .7f), 3.dp.toPx())
             drawLine(mint, point(.14f, .84f), point(.85f, .84f), 2.dp.toPx(), StrokeCap.Round)
             drawLine(mint, point(.38f, .94f), point(.69f, .94f), 2.dp.toPx(), StrokeCap.Round)
+        }
+    }
+}
+
+@Composable
+internal fun QueryCard(
+    state: HomeUiState,
+    demo: Boolean,
+    onModeChange: (SearchMode) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    val submit = {
+        if (state.canSearch) {
+            focus.clearFocus()
+            onSearch()
+        }
+    }
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.search_label), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(8.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SearchMode.entries.forEachIndexed { index, mode ->
+                    SegmentedButton(
+                        selected = state.mode == mode,
+                        onClick = { onModeChange(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(index, SearchMode.entries.size),
+                    ) {
+                        Text(stringResource(if (mode == SearchMode.ROUTE) R.string.routes else R.string.stops))
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                val hint = if (state.mode == SearchMode.ROUTE) R.string.route_hint else R.string.stop_hint
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier.weight(1f),
+                    label = { Text(stringResource(hint), maxLines = 1) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submit() }),
+                )
+                Spacer(Modifier.width(10.dp))
+                Button(
+                    onClick = submit,
+                    enabled = state.canSearch,
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.heightIn(min = 56.dp),
+                ) { Text(stringResource(R.string.search)) }
+            }
         }
     }
 }

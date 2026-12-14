@@ -1,0 +1,134 @@
+package com.flight.traffic.feature.search
+
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.flight.traffic.R
+import com.flight.traffic.domain.model.HistoryEntry
+import com.flight.traffic.domain.model.SearchKind
+import com.flight.traffic.feature.home.HomeUiState
+import com.flight.traffic.feature.home.QueryCard
+
+@Composable
+internal fun SearchScreen(
+    input: HomeUiState,
+    state: SearchState,
+    onBack: () -> Unit,
+    onMode: (SearchKind) -> Unit,
+    onEdit: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onRepeat: (HistoryEntry) -> Unit,
+    onDelete: (Long) -> Unit,
+    onClear: () -> Unit,
+    onReload: () -> Unit,
+) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(state.results) {
+        if (state.results is Results.Loading || state.results is Results.Ready) scroll.scrollToItem(0)
+    }
+    Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(
+            Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onBack) { Text(stringResource(R.string.back_home)) }
+            Spacer(Modifier.weight(1f))
+            Text(input.city, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.titleMedium)
+        }
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
+            state = scroll,
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item { QueryCard(input, state.demo, onMode, onEdit, onSubmit) }
+            if (state.demo) item { Text(stringResource(R.string.demo_help), style = MaterialTheme.typography.bodyMedium) }
+            when (val results = state.results) {
+                Results.Idle -> Unit
+                Results.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                Results.Failed -> item { Text(stringResource(R.string.search_failed), color = MaterialTheme.colorScheme.error) }
+                is Results.Ready -> {
+                    item {
+                        Text(
+                            if (results.items.isEmpty()) stringResource(R.string.no_results)
+                            else stringResource(R.string.results_count, results.items.size),
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    items(results.items) { result ->
+                        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text(result.title, style = MaterialTheme.typography.titleMedium)
+                                if (result.subtitle.isNotBlank()) {
+                                    Text(result.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.history_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    if (state.history.isNotEmpty()) {
+                        TextButton(onClick = { confirming = true }) { Text(stringResource(R.string.clear_history)) }
+                    }
+                }
+            }
+            if (state.historyFailed) {
+                item {
+                    Text(stringResource(R.string.history_failed))
+                    TextButton(onClick = onReload) { Text(stringResource(R.string.reload)) }
+                }
+            } else if (state.history.isEmpty()) {
+                item { Text(stringResource(R.string.recent_empty)) }
+            }
+            items(state.history, key = { it.id }) { entry -> HistoryRow(entry, onRepeat, onDelete) }
+        }
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.clear_question, input.city)) },
+            confirmButton = {
+                TextButton(onClick = { confirming = false; onClear() }) {
+                    Text(stringResource(R.string.confirm_clear))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun HistoryRow(entry: HistoryEntry, repeat: (HistoryEntry) -> Unit, delete: ((Long) -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).clickable { repeat(entry) }.padding(vertical = 10.dp)) {
+            Text(entry.keyword, maxLines = 2)
+            val kind = stringResource(if (entry.kind == SearchKind.ROUTE) R.string.route_type else R.string.stop_type)
+            val time = historyTime.format(Instant.ofEpochMilli(entry.searchedAt).atZone(ZoneId.systemDefault()))
+            Text("$kind · $time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (delete != null) {
+            TextButton(onClick = { delete(entry.id) }) { Text(stringResource(R.string.delete_entry)) }
+        }
+    }
+}
+
+private val historyTime = DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm", Locale.CHINA)
