@@ -1,0 +1,55 @@
+package com.flight.traffic.domain.model
+
+data class Network(val city: String, val source: String) {
+    init {
+        require(city.isNotBlank() && source.isNotBlank())
+    }
+}
+
+data class RouteKey(val network: Network, val id: String, val direction: String) {
+    init {
+        require(id.isNotBlank() && direction.isNotBlank())
+    }
+}
+
+data class StopKey(val network: Network, val id: String) {
+    init {
+        require(id.isNotBlank())
+    }
+}
+
+data class BusRoute(
+    val key: RouteKey,
+    val name: String,
+    val updatedAt: Long,
+    val number: String? = null,
+    val origin: String? = null,
+    val destination: String? = null,
+    val firstBus: String? = null,
+    val lastBus: String? = null,
+    val fare: String? = null,
+)
+
+data class BusStop(
+    val key: StopKey,
+    val name: String,
+    val updatedAt: Long,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+) {
+    init {
+        require((latitude == null) == (longitude == null))
+        require(latitude == null || latitude in -90.0..90.0)
+        require(longitude == null || longitude in -180.0..180.0)
+    }
+}
+
+data class RouteDetail(val route: BusRoute, val stops: List<BusStop>) {
+    init {
+        require(stops.all { it.key.network == route.key.network })
+    }
+}
+
+enum class SearchKind { ROUTE, STOP }
+
+data class HistoryEntry(val id: Long, val kind: SearchKind, val keyword: String, val searchedAt: Long)

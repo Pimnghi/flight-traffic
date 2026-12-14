@@ -1,0 +1,21 @@
+package com.flight.traffic.domain.repository
+
+import com.flight.traffic.domain.model.*
+
+interface TransitRepository {
+    suspend fun saveRoute(detail: RouteDetail)
+    suspend fun saveStop(stop: BusStop)
+    suspend fun route(key: RouteKey): RouteDetail?
+    suspend fun stop(key: StopKey): BusStop?
+    suspend fun routesAt(key: StopKey): List<BusRoute>
+    suspend fun searchRoutes(network: Network, keyword: String): List<BusRoute>
+    suspend fun searchStops(network: Network, keyword: String): List<BusStop>
+    suspend fun setFavorite(key: RouteKey, selected: Boolean)
+    suspend fun setFavorite(key: StopKey, selected: Boolean)
+    suspend fun favoriteRoutes(network: Network): List<BusRoute>
+    suspend fun favoriteStops(network: Network): List<BusStop>
+    suspend fun recordSearch(city: String, kind: SearchKind, keyword: String)
+    suspend fun history(city: String): List<HistoryEntry>
+    suspend fun deleteHistory(city: String, id: Long)
+    suspend fun clearHistory(city: String)
+}

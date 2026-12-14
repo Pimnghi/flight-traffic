@@ -1,0 +1,71 @@
+package com.flight.traffic.data.repository
+
+import android.content.Context
+import com.flight.traffic.data.local.sqlite.DatabaseHelper
+import com.flight.traffic.data.local.sqlite.TransitDao
+import com.flight.traffic.domain.model.*
+import com.flight.traffic.domain.repository.TransitRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+class SQLiteTransitRepository internal constructor(
+    private val helper: DatabaseHelper,
+) : TransitRepository {
+    constructor(context: Context) : this(DatabaseHelper(context))
+
+    private suspend fun <T> access(block: TransitDao.() -> T): T = withContext(Dispatchers.IO) {
+        TransitDao(helper.writableDatabase).block()
+    }
+
+    override suspend fun saveRoute(detail: RouteDetail) =
+        access { saveRoute(detail) }
+
+    override suspend fun saveStop(stop: BusStop) =
+        access { saveStop(stop) }
+
+    override suspend fun route(key: RouteKey): RouteDetail? =
+        access { route(key) }
+
+    override suspend fun stop(key: StopKey): BusStop? =
+        access { stop(key) }
+
+    override suspend fun routesAt(key: StopKey): List<BusRoute> =
+        access { routesAt(key) }
+
+    override suspend fun searchRoutes(network: Network, keyword: String): List<BusRoute> = access {
+        require(keyword.isNotBlank())
+        searchRoutes(network, keyword.trim())
+    }
+
+    override suspend fun searchStops(network: Network, keyword: String): List<BusStop> = access {
+        require(keyword.isNotBlank())
+        searchStops(network, keyword.trim())
+    }
+
+    override suspend fun setFavorite(key: RouteKey, selected: Boolean) =
+        access { setFavorite(key, selected) }
+
+    override suspend fun setFavorite(key: StopKey, selected: Boolean) =
+        access { setFavorite(key, selected) }
+
+    override suspend fun favoriteRoutes(network: Network): List<BusRoute> =
+        access { favoriteRoutes(network) }
+
+    override suspend fun favoriteStops(network: Network): List<BusStop> =
+        access { favoriteStops(network) }
+
+    override suspend fun recordSearch(city: String, kind: SearchKind, keyword: String) = access {
+        require(keyword.isNotBlank())
+        require(city.isNotBlank())
+        recordSearch(city, kind, keyword.trim())
+    }
+
+    override suspend fun history(city: String): List<HistoryEntry> =
+        access { history(city) }
+
+    override suspend fun deleteHistory(city: String, id: Long) =
+        access { deleteHistory(city, id) }
+
+    override suspend fun clearHistory(city: String) =
+        access { clearHistory(city) }
+}
