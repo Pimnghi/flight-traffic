@@ -14,6 +14,7 @@ import com.flight.traffic.feature.nearby.DeviceNearby
 import com.flight.traffic.feature.nearby.nearbySource
 import com.flight.traffic.domain.repository.NearbySource
 import com.flight.traffic.feature.transfer.TransferScreen
+import com.flight.traffic.feature.transfer.OnlineTransfer
 import com.flight.traffic.feature.transfer.TransferViewModel
 
 import androidx.compose.foundation.layout.*
@@ -169,8 +170,11 @@ internal fun TrafficNavHost(
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(Tab.TRANSFER.route) {
-                val transfer = viewModel { TransferViewModel(search.catalog, saved = createSavedStateHandle()) }
-                TransferScreen(transfer, state.demo)
+                if (device != null) OnlineTransfer(search.catalog)
+                else {
+                    val transfer = viewModel { TransferViewModel(search.catalog, saved = createSavedStateHandle()) }
+                    TransferScreen(transfer, state.demo)
+                }
             }
             composable("nearby") {
                 if (device != null) DeviceNearby(nearby) { nav.popBackStack() }

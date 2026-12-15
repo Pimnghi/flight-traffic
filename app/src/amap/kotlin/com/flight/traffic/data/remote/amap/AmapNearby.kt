@@ -36,7 +36,7 @@ internal fun nearbyRows(center: GeoPoint, stops: List<BusStop>): List<NearbyStop
     }.sortedBy { it.meters }.distinctBy { it.stop.key }
 
 internal class AmapNearby(private val app: Context) : NearbySource {
-    override suspend fun nearby(network: Network): NearbyStatus = withContext(Dispatchers.IO) {
+    suspend fun locate(): NearbyStatus = withContext(Dispatchers.IO) {
         if (!app.canLocate()) return@withContext NearbyStatus.PermissionRequired
         val locator = ForegroundLocation(app)
         if (!locator.enabled()) return@withContext NearbyStatus.LocationDisabled
@@ -49,11 +49,25 @@ internal class AmapNearby(private val app: Context) : NearbySource {
         try {
             MapsInitializer.updatePrivacyShow(app, true, true)
             MapsInitializer.updatePrivacyAgree(app, true)
-            ServiceSettings.updatePrivacyShow(app, true, true)
-            ServiceSettings.updatePrivacyAgree(app, true)
             val converted = CoordinateConverter(app).from(CoordinateConverter.CoordType.GPS)
                 .coord(LatLng(fix.latitude, fix.longitude)).convert() ?: invalidLine()
             val center = GeoPoint(converted.latitude, converted.longitude)
+            NearbyStatus.Ready(
+                emptyList(), center, fix.accuracy.roundToInt().takeIf { fix.hasAccuracy() },
+                !app.precise(), LocationCompat.isMock(fix) || Build.HARDWARE in setOf("ranchu", "goldfish"),
+            )
+        } catch (_: LinkageError) {
+            throw LineFailure(LineIssue.SERVICE)
+        }
+    }
+
+    override suspend fun nearby(network: Network): NearbyStatus = withContext(Dispatchers.IO) {
+        val located = locate()
+        if (located !is NearbyStatus.Ready) return@withContext located
+        val center = checkNotNull(located.center)
+        try {
+            ServiceSettings.updatePrivacyShow(app, true, true)
+            ServiceSettings.updatePrivacyAgree(app, true)
             val query = PoiSearchV2.Query("", "150700", network.city).apply {
                 setCityLimit(true)
                 pageSize = 25
@@ -72,10 +86,7 @@ internal class AmapNearby(private val app: Context) : NearbySource {
                 val point = poi.latLonPoint?.point() ?: return@mapNotNull null
                 BusStop(StopKey(network.copy(source = "amap-poi"), id), title, now, point.latitude, point.longitude)
             }
-            NearbyStatus.Ready(
-                nearbyRows(center, stops), center, fix.accuracy.roundToInt().takeIf { fix.hasAccuracy() },
-                !app.precise(), LocationCompat.isMock(fix) || Build.HARDWARE in setOf("ranchu", "goldfish"),
-            )
+            located.copy(stops = nearbyRows(center, stops))
         } catch (e: AMapException) {
             throw LineFailure(lineIssue(e.errorCode), e.errorCode)
         } catch (_: LinkageError) {

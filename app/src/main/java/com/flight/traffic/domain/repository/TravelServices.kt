@@ -28,9 +28,24 @@ fun interface NearbySource {
     suspend fun nearby(network: Network): NearbyStatus
 }
 
-data class TransitLeg(val line: String, val board: String, val alight: String)
+data class TransitLeg(
+    val line: String,
+    val board: String,
+    val alight: String,
+    val from: GeoPoint? = null,
+    val to: GeoPoint? = null,
+)
 
-data class TransitPlan(val minutes: Int, val walkingMeters: Int, val legs: List<TransitLeg>)
+data class TransitSegment(val walking: Boolean, val points: List<GeoPoint>)
+
+data class TransitPlan(
+    val minutes: Int,
+    val walkingMeters: Int,
+    val legs: List<TransitLeg>,
+    val segments: List<TransitSegment> = emptyList(),
+) {
+    val transfers get() = (legs.size - 1).coerceAtLeast(0)
+}
 
 fun interface TransitPlanner {
     suspend fun plan(start: BusStop, end: BusStop): List<TransitPlan>

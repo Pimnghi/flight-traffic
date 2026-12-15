@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.flight.traffic.domain.repository.TransitPlan
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -21,7 +23,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flight.traffic.R
 
 @Composable
-internal fun TransferScreen(model: TransferViewModel, demo: Boolean) {
+internal fun TransferScreen(
+    model: TransferViewModel,
+    demo: Boolean,
+    position: @Composable () -> Unit = {},
+    routeMap: @Composable (TransitPlan) -> Unit = {},
+) {
     val state by model.state.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -32,7 +39,7 @@ internal fun TransferScreen(model: TransferViewModel, demo: Boolean) {
             item {
                 Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.headlineLarge)
                 Text(
-                    stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
+                    if (model.available) "珠海市 · 高德公交规划" else stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -42,6 +49,7 @@ internal fun TransferScreen(model: TransferViewModel, demo: Boolean) {
                         EndpointRow(R.string.origin, state.start?.name, R.string.select_start) {
                             model.pick(Endpoint.START)
                         }
+                        position()
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             HorizontalDivider(Modifier.weight(1f))
                             TextButton(onClick = model::swap, enabled = state.start != null || state.end != null) {
@@ -69,15 +77,23 @@ internal fun TransferScreen(model: TransferViewModel, demo: Boolean) {
             }
             if (state.picking == null) {
                 if (state.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                if (state.failed) item { Text(stringResource(R.string.plan_failed)) }
+                if (state.failed) item { Text(stringResource(R.string.plan_failed) + state.errorCode.suffix()) }
                 if (state.plans?.isEmpty() == true) item { Text(stringResource(R.string.plan_none)) }
-                itemsIndexed(state.plans.orEmpty()) { index, plan ->
+                val plans = state.plans.orEmpty()
+                if (plans.isNotEmpty()) item {
+                    Text("共 ${plans.size} 个方案 · 时间为行程估算", Modifier.testTag("planCount"),
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+                itemsIndexed(plans) { index, plan ->
                     Surface(shape = MaterialTheme.shapes.medium) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(stringResource(R.string.plan_number, index + 1), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.plan_metrics, plan.minutes, (plan.legs.size - 1).coerceAtLeast(0), plan.walkingMeters))
-                            plan.legs.forEach { Text(stringResource(R.string.plan_leg, it.line, it.board, it.alight)) }
-                            Text(stringResource(R.string.map_pending))
+                            Text(stringResource(R.string.plan_metrics, plan.minutes, plan.transfers, plan.walkingMeters),
+                                Modifier.testTag("planMetrics"))
+                            plan.legs.forEach {
+                                Text(stringResource(R.string.plan_leg, it.line, it.board, it.alight), Modifier.testTag("planLeg"))
+                            }
+                            routeMap(plan)
                         }
                     }
                 }
@@ -98,21 +114,29 @@ internal fun TransferScreen(model: TransferViewModel, demo: Boolean) {
                         label = { Text(stringResource(R.string.stop_hint)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+                        keyboardActions = KeyboardActions(onSearch = {
+                            focus.clearFocus()
+                            if (model.available) model.search()
+                        }),
                     )
-                    Text(stringResource(if (demo) R.string.demo_notice else R.string.pick_hint))
+                    if (model.available) {
+                        TextButton(onClick = { focus.clearFocus(); model.search() },
+                            enabled = state.query.isNotBlank() && !state.loading) { Text("搜索珠海站点") }
+                    } else Text(stringResource(if (demo) R.string.demo_notice else R.string.pick_hint))
                 }
                 when {
                     state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     state.failed -> item {
-                        Text(stringResource(R.string.search_failed), color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = { model.filter(state.query) }) { Text(stringResource(R.string.reload)) }
+                        Text(stringResource(R.string.search_failed) + state.errorCode.suffix(), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = model::search) { Text(stringResource(R.string.reload)) }
                     }
+                    model.available && !state.searched -> Unit
                     state.matches.isEmpty() -> item { Text(stringResource(R.string.no_results)) }
                     else -> items(state.matches) { stop ->
-                        Column(Modifier.fillMaxWidth().clickable { model.choose(stop) }.padding(vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().testTag("transferChoice").clickable { model.choose(stop) }.padding(vertical = 10.dp)) {
                             Text(stop.name, style = MaterialTheme.typography.titleMedium)
-                            if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
+                            if (model.available) Text(stringResource(R.string.coordinates, stop.latitude!!, stop.longitude!!))
+                            else if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
                         }
                     }
                 }
@@ -121,6 +145,8 @@ internal fun TransferScreen(model: TransferViewModel, demo: Boolean) {
         confirmButton = { TextButton(onClick = { model.choose(null) }) { Text(stringResource(R.string.cancel)) } },
     )
 }
+
+private fun Int?.suffix() = this?.let { "（高德错误码 $it）" }.orEmpty()
 
 @Composable
 private fun EndpointRow(label: Int, name: String?, hint: Int, onClick: () -> Unit) {

@@ -180,7 +180,7 @@ class HomeScreenTest {
         compose.onNodeWithText("查站点").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("测试站")
         compose.onNodeWithText("换乘").performClick()
-        compose.onNodeWithText("公交换乘规划暂未开放").assertIsDisplayed()
+        compose.onNodeWithText(if (BuildConfig.WITH_AMAP) "珠海市 · 高德公交规划" else "公交换乘规划暂未开放").assertIsDisplayed()
         compose.onNodeWithText("收藏").performClick()
         compose.onNodeWithText("我的收藏").assertIsDisplayed()
         compose.onNodeWithText("设置").performClick()
