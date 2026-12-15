@@ -1,7 +1,35 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+// Keep offline builds free of SDK code until consent handling is ready.
+val withAmap = providers.gradleProperty("withAmap").orNull == "true"
+val amapKeys = Properties().apply {
+    if (withAmap) {
+        providers.fileContents(rootProject.layout.projectDirectory.file("secrets.properties"))
+            .asText.orNull?.reader()?.use { load(it) }
+    }
+}
+val debugAmapKey = amapKeys.getProperty("AMAP_DEBUG_KEY", "").trim()
+val releaseAmapKey = amapKeys.getProperty("AMAP_RELEASE_KEY", "").trim()
+
+fun registerAmapCheck(variant: String, configured: Boolean) {
+    tasks.register("checkAmap${variant}Key") {
+        group = "verification"
+        val enabledForBuild = withAmap
+        doLast {
+            check(enabledForBuild) { "请使用 -PwithAmap=true 开启高德构建。" }
+            check(configured) { "请在根目录 secrets.properties 中填写 $variant 的高德 Android Key。" }
+            logger.lifecycle("$variant 高德 Key 已配置，尚未验证在线鉴权。")
+        }
+    }
+}
+
+registerAmapCheck("Debug", debugAmapKey.isNotEmpty())
+registerAmapCheck("Release", releaseAmapKey.isNotEmpty())
 
 android {
     namespace = "com.flight.traffic"
@@ -15,12 +43,19 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        if (withAmap) {
+            ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["amapKey"] = debugAmapKey
+        }
         release {
+            manifestPlaceholders["amapKey"] = releaseAmapKey
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -34,9 +69,16 @@ android {
     buildFeatures {
         compose = true
     }
+
+    if (withAmap) {
+        sourceSets.getByName("debug").manifest.srcFile("src/amap/AndroidManifest.xml")
+        sourceSets.getByName("release").manifest.srcFile("src/amap/AndroidManifest.xml")
+        sourceSets.getByName("test").kotlin.srcDir("src/amapTest/kotlin")
+    }
 }
 
 dependencies {
+    if (withAmap) implementation(libs.amap.bundle)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

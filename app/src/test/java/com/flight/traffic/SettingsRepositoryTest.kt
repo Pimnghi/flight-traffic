@@ -1,6 +1,10 @@
 package com.flight.traffic
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.core.okio.OkioStorage
+import androidx.datastore.preferences.core.PreferencesSerializer
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import com.flight.traffic.data.local.datastore.SettingsRepository
 import com.flight.traffic.domain.model.AppSettings
 import com.flight.traffic.domain.model.ThemeMode
@@ -21,7 +25,14 @@ class SettingsRepositoryTest {
         suspend fun open(block: suspend (SettingsRepository) -> Unit) {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             try {
-                block(SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { file }))
+                // Windows JVM File.renameTo can fail when replacing an existing preferences file.
+                val store = if (java.io.File.separatorChar == '\\') {
+                    val storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) { file.toOkioPath() }
+                    PreferenceDataStoreFactory.create(storage = storage, scope = scope)
+                } else {
+                    PreferenceDataStoreFactory.create(scope = scope) { file }
+                }
+                block(SettingsRepository(store))
             } finally {
                 scope.coroutineContext.job.cancelAndJoin()
             }

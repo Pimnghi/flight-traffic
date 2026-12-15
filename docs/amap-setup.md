@@ -1,0 +1,38 @@
+# 高德 Android SDK 接入准备
+
+## 当前状态
+
+2026-12-15 核对。[地图更新日志](https://lbs.amap.com/api/android-sdk/changelog/3d)已列出 11.3.300，[Maven Central 合包元数据](https://repo.maven.apache.org/maven2/com/amap/api/3dmap-location-search/maven-metadata.xml)当时的 release 为 `11.3.100_loc11.3.101_sea9.8.1`。按[官方远程依赖说明](https://lbs.amap.com/api/android-sdk/guide/create-project/android-studio-create-project)使用 Maven Central，在版本目录锁定已下载验证的合包，避免动态版本以及单独引入重复的搜索或定位组件。
+
+默认构建不读取密钥，也不打包高德 SDK。只有显式传入 `-PwithAmap=true` 才添加合包、ARM ABI 过滤和清单覆盖。该参数仅用于构建核验，不会切换演示数据、初始化 SDK、申请权限或联网。合包包含定位组件，后续仍优先使用原生定位，接入前需评估全部组件的隐私披露。
+
+## 申请与配置
+
+1. 在项目根目录运行 `.\gradlew.bat :app:signingReport`，从 debug 变体获取当前机器的 SHA-1。不要复制其他机器的调试指纹。正式包使用最终分发 APK 的签名指纹，当前工程没有配置发布签名。
+2. 按[高德获取 Key 指南](https://lbs.amap.com/api/android-sdk/guide/create-project/get-key)在控制台创建应用，添加 Android 平台 SDK Key。包名填写 `com.flight.traffic`，对应调试和发布签名分别登记。独立测试包名不适用。核对服务授权、配额、计费和缓存许可后再联调。
+3. 根目录若无 `secrets.properties`，复制 `secrets.properties.example`。在本地填写 `AMAP_DEBUG_KEY`、`AMAP_RELEASE_KEY`，二者互不回退。暂时没有的值留空。不要将真实值写入模板、命令行、日志或 Git。
+4. 检查 `git check-ignore -v secrets.properties`。清单使用 `com.amap.api.v2.apikey` 注入对应值。Key 会进入 APK 和构建中间产物，不能依靠本地文件保密替代平台包名和签名限制。不要分享含真实 Key 的构建缓存或测试包。
+
+## 构建验证
+
+```powershell
+# 不需要 Key，检查合包编译、打包和公开方法签名
+.\gradlew.bat -PwithAmap=true :app:assembleDebug :app:testDebugUnitTest
+
+# 按变体单独检查本地配置，空值会报错，不会打印密钥
+.\gradlew.bat -PwithAmap=true :app:checkAmapDebugKey
+.\gradlew.bat -PwithAmap=true :app:checkAmapReleaseKey
+
+# 恢复普通离线应用，两个构建共用 APK 输出路径
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
+
+检查任务只判断是否非空，不验证服务端鉴权。即使没有 Key，合包也可以进行编译检查。此阶段不要分发高德构建。普通 Android Studio 运行保持默认配置。后续增加其他变体清单时需合并现有的 `src/amap/AndroidManifest.xml` 配置。
+
+## 已验证与待验证
+
+- 合包内地图 11.3.100、定位 11.3.101、搜索 9.8.1。下载的 JAR SHA-256 为 `4a3bf1c9863a8853908cb8a5c9d0bf274d894dc3affcf0e38009402c8c2387a6`。使用现有 AGP 9.5.3、Gradle 9.6.0、API 37 和 minSdk 26 完成 Debug 打包。
+- 地图及定位原生库仅包含 arm64-v8a 和 armeabi-v7a。ARM64 两份 ELF 的 LOAD 段对齐均为 16384，APK 通过 `zipalign -c -P 16 4`。x86_64 模拟器不作为 ARM 实机验证依据。未测试发布混淆和设备运行。
+- [公交线路与站点指南](https://lbs.amap.com/api/android-sdk/guide/map-data/bus)中的 BusLineSearch.searchBusLineAsyn 与 BusStationSearch.searchBusStationAsyn 存在。BusStationQuery 支持关键词与城市，不能据此认定支持坐标周边公交站搜索。该能力需另行验证官方接口。
+- [公交路径规划指南](https://lbs.amap.com/api/android-sdk/guide/route-plan/bus)示例使用 RouteSearch。当前包还提供 RouteSearchV2.calculateBusRouteAsyn。方法存在不代表账号有权调用，也不能证明珠海数据覆盖。正式适配前需验证方向 ID、站序、字段缺失和单位。
+- [初始化与隐私要求](https://lbs.amap.com/api/maps-sdk-for-android/guide/create-project/dev-attention)需在 Phase 4.2 重新核对。签名测试仅检查 MapView 构造器、MapsInitializer 和 ServiceSettings 的 updatePrivacyShow / updatePrivacyAgree 等公开方法。不得把打开说明或勾选应用偏好当成同意。下一步参见[接入检查清单](phase4-readiness.md)。
