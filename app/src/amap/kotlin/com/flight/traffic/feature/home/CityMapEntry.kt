@@ -14,8 +14,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.AMap
@@ -87,28 +85,32 @@ internal fun CityMap(
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var loaded by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    var view by remember { mutableStateOf<MapView?>(null) }
-    DisposableEffect(context, lifecycle) {
-        var created: MapView? = null
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> created?.onResume()
-                Lifecycle.Event.ON_PAUSE -> created?.onPause()
-                else -> Unit
+    var loaded by remember(context, lifecycle) { mutableStateOf(false) }
+    var failed by remember(context, lifecycle) { mutableStateOf(false) }
+    if (failed) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("地图未加载，请检查网络、密钥和签名配置。")
+                TextButton(onClick = retry) { Text("重新加载") }
             }
         }
+        return
+    }
+    val ready by rememberUpdatedState(onReady)
+    var view by remember(context, lifecycle) { mutableStateOf<MapView?>(null) }
+    DisposableEffect(context, lifecycle) {
+        var session: MapSession? = null
         try {
             MapsInitializer.updatePrivacyShow(context.applicationContext, true, true)
             MapsInitializer.updatePrivacyAgree(context.applicationContext, true)
             val mapView = MapView(context)
-            created = mapView
+            val owner = MapSession(mapView::onResume, mapView::onPause, mapView::onDestroy)
+            session = owner
             mapView.onCreate(null)
             val map = checkNotNull(mapView.map)
             map.setOnMapLoadedListener {
-                if (created === mapView && !loaded) {
-                    onReady(map)
+                if (!owner.closed && !failed && !loaded) {
+                    ready(map)
                     loaded = true
                 }
             }
@@ -116,10 +118,10 @@ internal fun CityMap(
             map.setOnCameraChangeListener(object : AMap.OnCameraChangeListener {
                 override fun onCameraChange(position: CameraPosition) = Unit
                 override fun onCameraChangeFinish(position: CameraPosition) {
-                    camera.value = position
+                    if (!owner.closed && !failed) camera.value = position
                 }
             })
-            lifecycle.addObserver(observer)
+            lifecycle.addObserver(owner)
             view = mapView
         } catch (_: Exception) {
             failed = true
@@ -127,30 +129,27 @@ internal fun CityMap(
             failed = true
         }
         onDispose {
-            lifecycle.removeObserver(observer)
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) created?.onPause()
-            created?.onDestroy()
-            created = null
+            session?.let {
+                lifecycle.removeObserver(it)
+                it.close()
+            }
         }
     }
-    LaunchedEffect(loaded) {
+    LaunchedEffect(context, lifecycle, loaded) {
         if (!loaded) {
             delay(20_000)
             failed = true
         }
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        view?.let { mapView -> AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize()) }
+        view?.let { mapView ->
+            key(mapView) { AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize()) }
+        }
         if (!loaded) {
             Surface(shape = MaterialTheme.shapes.large) {
                 Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (failed) {
-                        Text("地图未加载，请检查网络、密钥和签名配置。")
-                        TextButton(onClick = retry) { Text("重新加载") }
-                    } else {
-                        CircularProgressIndicator()
-                        Text("正在加载珠海地图…")
-                    }
+                    CircularProgressIndicator()
+                    Text("正在加载珠海地图…")
                 }
             }
         }

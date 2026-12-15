@@ -8,10 +8,24 @@ Debug 和 Release 分别根据对应 Key 是否非空自动启用高德。修改
 
 ## 申请与配置
 
-1. 在项目根目录运行 `.\gradlew.bat :app:signingReport`，从 debug 变体获取当前机器的 SHA-1。不要复制其他机器的调试指纹。正式包使用最终分发 APK 的签名指纹，当前工程没有配置发布签名。
+1. 在项目根目录运行 `.\gradlew.bat :app:signingReport`，从 debug 变体获取当前机器的 SHA-1。不要复制其他机器的调试指纹。正式包使用最终分发 APK 的签名指纹，发布签名需要显式启用。
 2. 按[高德获取 Key 指南](https://lbs.amap.com/api/android-sdk/guide/create-project/get-key)在控制台创建应用，添加 Android 平台 SDK Key。包名填写 `com.flight.traffic`，对应调试和发布签名分别登记。独立测试包名不适用。核对服务授权、配额、计费和缓存许可后再联调。
 3. 根目录若无 `secrets.properties`，复制 `secrets.properties.example`。在本地填写 `AMAP_DEBUG_KEY`、`AMAP_RELEASE_KEY`，二者互不回退。暂时没有的值留空。不要将真实值写入模板、命令行、日志或 Git。
 4. 检查 `git check-ignore -v secrets.properties`。清单使用 `com.amap.api.v2.apikey` 注入对应值。Key 会进入 APK 和构建中间产物，不能依靠本地文件保密替代平台包名和签名限制。不要分享含真实 Key 的构建缓存或测试包。
+
+## Phase 5.3 高德发布包
+
+普通 `:app:assembleRelease` 默认不签名。未配置发布 Key 时默认构建离线版。使用 `-PwithAmap=true` 可以验证高德版编译和打包，空 Key 的 APK 不能用于服务验收。
+
+1. 在根目录复制 `keystore.properties.example` 为本机的 `keystore.properties`。填写既有发布密钥库的路径、密码、别名和密钥密码。Windows 路径使用正斜杠。密钥库放在仓库之外。
+2. 确认 `git check-ignore keystore.properties secrets.properties` 同时列出两个文件。配置 `AMAP_RELEASE_KEY` 后执行以下命令。仅在显式启用签名时读取密钥库配置。
+
+```powershell
+.\gradlew.bat --no-configuration-cache -PsignRelease=true :app:checkAmapReleaseKey :app:assembleRelease
+apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+```
+
+3. 使用 Android SDK Build Tools 的 apksigner 核对证书 SHA-1。核对最终分发签名与高德控制台登记的签名、包名后，在授权设备验证地图和搜索。若渠道重新签名，以分发包为准。构建成功不能证明服务授权有效。
 
 ## 构建验证
 

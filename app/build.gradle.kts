@@ -20,6 +20,22 @@ val demo = providers.gradleProperty("demo").orNull?.toBooleanStrict() ?: false
 val debugMaps = !demo && (mapOverride ?: debugAmapKey.isNotEmpty())
 val releaseMaps = mapOverride ?: releaseAmapKey.isNotEmpty()
 
+// Only an explicit distribution build may read the local signing credentials.
+val signRelease = providers.gradleProperty("signRelease").orNull?.toBooleanStrict() ?: false
+val distributionKeys = if (signRelease) {
+    check(!demo && releaseMaps && releaseAmapKey.isNotBlank()) {
+        "高德发布构建需要关闭演示模式、启用高德并配置 AMAP_RELEASE_KEY。"
+    }
+    val local = providers.fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
+        .asText.orNull ?: error("请按 keystore.properties.example 配置本机发布签名。")
+    Properties().apply {
+        local.reader().use { load(it) }
+        for (field in listOf("storeFile", "storePassword", "keyAlias", "keyPassword")) {
+            check(!getProperty(field).isNullOrBlank()) { "发布签名缺少 $field。" }
+        }
+    }
+} else null
+
 fun registerAmapCheck(variant: String, configured: Boolean) {
     tasks.register("checkAmap${variant}Key") {
         group = "verification"
@@ -50,6 +66,17 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val distribution = distributionKeys?.let { keys ->
+        signingConfigs.create("distribution") {
+            val localStore = rootProject.file(keys.getProperty("storeFile"))
+            check(localStore.isFile) { "发布签名文件不存在，请检查 storeFile。" }
+            storeFile = localStore
+            storePassword = keys.getProperty("storePassword")
+            keyAlias = keys.getProperty("keyAlias")
+            keyPassword = keys.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         debug {
             buildConfigField("boolean", "DEMO", demo.toString())
@@ -60,6 +87,7 @@ android {
             buildConfigField("boolean", "HAS_MAP_KEY", (debugMaps && debugAmapKey.isNotBlank()).toString())
         }
         release {
+            if (distribution != null) signingConfig = distribution
             buildConfigField("boolean", "DEMO", "false")
             buildConfigField("boolean", "WITH_AMAP", releaseMaps.toString())
             if (releaseMaps) ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
