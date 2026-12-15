@@ -3,7 +3,10 @@ package com.flight.traffic.feature.home
 import androidx.compose.runtime.Composable
 
 @Composable
-internal fun OnlineLines(input: String, mode: SearchMode) = Unit
+internal fun onlineSearch(
+    repository: com.flight.traffic.domain.repository.TransitRepository,
+    history: com.flight.traffic.feature.search.SearchViewModel,
+): com.flight.traffic.feature.search.SearchActions? = null
 
 @Composable
 internal fun CachedStationMap(stop: com.flight.traffic.domain.model.BusStop) = Unit

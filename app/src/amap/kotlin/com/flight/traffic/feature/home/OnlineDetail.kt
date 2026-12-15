@@ -39,7 +39,9 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = model::back) { Text(if (station == null) "返回线路" else "返回站点") }
+                    TextButton(onClick = model::back) {
+                        Text(if (station != null) "返回站点" else if (model.direct) "返回" else "返回线路")
+                    }
                     Text("高德公交", Modifier.weight(1f))
                     if (selected.cached && favorites != null && saved != null) {
                         val exists = selected.route.key in saved
@@ -49,8 +51,15 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel) {
                         }) { Text(if (saved.failed) "重载收藏" else if (exists) "取消收藏" else "收藏") }
                     }
                 }
+                if (model.local) {
+                    Text("本地缓存 · ${android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", selected.route.updatedAt)}")
+                    TextButton(onClick = { model.open(selected.route.number ?: selected.route.name) }) {
+                        Text("在线查询线路")
+                    }
+                }
                 if (selected.error != null) {
-                    Text(selected.error.description() + if (selected.offline) " · 当前显示本地缓存" else "")
+                    Text(if (model.local) "无法读取本地线路" else selected.error.description() +
+                        if (selected.offline) " · 当前显示本地缓存" else "")
                     TextButton(onClick = { model.select(selected.route) }) { Text("重试") }
                 }
                 if (selected.data == null && selected.error == null) LinearProgressIndicator(Modifier.fillMaxWidth())

@@ -2,7 +2,11 @@ package com.flight.traffic.feature.home
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
-import com.flight.traffic.FLightTrafficApplication
+import com.flight.traffic.domain.model.RouteKey
+import com.flight.traffic.domain.model.TransitKey
+import com.flight.traffic.domain.repository.TransitRepository
+import com.flight.traffic.feature.search.SearchActions
+import com.flight.traffic.feature.search.SearchViewModel
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -11,7 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
+
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -25,21 +29,28 @@ import com.flight.traffic.domain.repository.StationPage
 import com.flight.traffic.domain.repository.LinePage
 
 @Composable
-internal fun OnlineLines(input: String, mode: SearchMode) {
+
+internal fun onlineSearch(repository: TransitRepository, history: SearchViewModel): SearchActions {
     val app = LocalContext.current.applicationContext
-    val model = viewModel(key = "online-$mode") {
-        LineViewModel(AmapLineSearch(app), (app as FLightTrafficApplication).transitRepository, mode)
+    val lines = viewModel(key = "online-routes") {
+        LineViewModel(AmapLineSearch(app), repository, SearchMode.ROUTE, history::record)
     }
-    val focus = LocalFocusManager.current
-    OutlinedButton(
-        onClick = {
-            focus.clearFocus()
-            model.open(input)
-        },
-        enabled = input.isNotBlank(),
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(if (mode == SearchMode.STOP) "高德在线查站点" else "高德在线查线路") }
-    OnlineDialogs(model, mode)
+    val stops = viewModel(key = "online-stops") {
+        LineViewModel(AmapLineSearch(app), repository, SearchMode.STOP, history::record)
+    }
+    OnlineDialogs(lines, SearchMode.ROUTE)
+    OnlineDialogs(stops, SearchMode.STOP)
+    return remember(lines, stops) {
+        object : SearchActions {
+            override fun submit(kind: SearchMode, keyword: String) {
+                (if (kind == SearchMode.ROUTE) lines else stops).open(keyword)
+            }
+
+            override fun openSaved(key: TransitKey) {
+                (if (key is RouteKey) lines else stops).openSaved(key)
+            }
+        }
+    }
 }
 
 @Composable
@@ -57,12 +68,18 @@ internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (BuildConfig.HAS_MAP_KEY) {
-                        Text("同意后，高德搜索 SDK 将接收珠海市及关键词「${current.keyword}」，查看详情时还会发送线路 ID 或站名，并可能收集设备和网络信息。站点、线路和站序缓存在本机，不写入搜索历史。地图另行授权，无需定位。")
+                        Text("同意后，高德搜索 SDK 将接收珠海市及关键词「${current.keyword}」，查看详情时还会发送线路 ID 或站名，并可能收集设备和网络信息。站点、线路和站序缓存在本机。地图另行授权，无需定位。")
                         TextButton(onClick = {
                             linkFailed = runCatching { uri.openUri(POLICY) }.isFailure
                         }) { Text("高德地图开放平台隐私权政策") }
                         if (linkFailed) Text(POLICY)
                     } else Text("未配置高德 Android Key。")
+                    if (model.recordsHistory) {
+                        Text("本机保存查询词、类型和时间，可在全部记录中删除。")
+                        TextButton(onClick = { model.load(current.keyword, 1, localOnly = true) }) {
+                            Text("仅查本地缓存")
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -86,11 +103,14 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
         title = { Text(if (mode == SearchMode.STOP) "珠海市 · 高德站点" else "珠海市 · 高德线路", maxLines = 1) },
         text = {
             LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("「${query.keyword}」 · 第 ${query.page} 页") }
+                if (!query.direct) item { Text("「${query.keyword}」 · 第 ${query.page} 页") }
+                if (failure != null) item { Text(failure.description(), Modifier.testTag("lineFailure")) }
+                if (query.local && result != null) item { Text("本地缓存 · 仅含已保存的公交数据") }
                 when {
-                    failure != null -> item {
-                        Text(failure.description(), Modifier.testTag("lineFailure"))
-                    }
+                    query.local && (result is StationPage && result.stations.isEmpty() ||
+                        result is LinePage && result.routes.isEmpty()) -> item { Text("本机暂无匹配的缓存") }
+                    query.cacheFailed -> item { Text("无法读取本地缓存") }
+                    failure != null && result == null -> Unit
                     result == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     result is StationPage -> {
                         if (result.stations.isEmpty()) item { Text("未找到匹配站点，请尝试其他站名") }

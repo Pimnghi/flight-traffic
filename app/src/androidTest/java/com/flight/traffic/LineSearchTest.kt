@@ -15,7 +15,7 @@ class LineSearchTest {
     private fun openConsent() {
         assumeTrue(BuildConfig.WITH_AMAP && BuildConfig.HAS_MAP_KEY)
         compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("1路")
-        compose.onNodeWithText("高德在线查线路").performScrollTo().performClick()
+        compose.onNodeWithText("查询").performScrollTo().performClick()
         compose.onNodeWithText("同意并查询").assertIsDisplayed()
     }
 
@@ -24,7 +24,7 @@ class LineSearchTest {
         openConsent()
         compose.onNodeWithText("取消").performClick()
         compose.onNodeWithText("珠海市 · 高德线路").assertDoesNotExist()
-        compose.onNodeWithText("高德在线查线路").assertIsEnabled()
+        compose.onNodeWithText("查询").assertIsEnabled()
     }
 
     @Test

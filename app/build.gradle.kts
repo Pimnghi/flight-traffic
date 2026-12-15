@@ -16,15 +16,16 @@ val amapKeys = Properties().apply {
 val debugAmapKey = amapKeys.getProperty("AMAP_DEBUG_KEY", "").trim()
 val releaseAmapKey = amapKeys.getProperty("AMAP_RELEASE_KEY", "").trim()
 
-val debugMaps = mapOverride ?: debugAmapKey.isNotEmpty()
+val demo = providers.gradleProperty("demo").orNull?.toBooleanStrict() ?: false
+val debugMaps = !demo && (mapOverride ?: debugAmapKey.isNotEmpty())
 val releaseMaps = mapOverride ?: releaseAmapKey.isNotEmpty()
 
 fun registerAmapCheck(variant: String, configured: Boolean) {
     tasks.register("checkAmap${variant}Key") {
         group = "verification"
-        val enabledForBuild = mapOverride != false
+        val enabledForBuild = mapOverride != false && !(variant == "Debug" && demo)
         doLast {
-            check(enabledForBuild) { "请使用 -PwithAmap=true 开启高德构建。" }
+            check(enabledForBuild) { "请关闭演示模式并使用 -PwithAmap=true 开启高德构建。" }
             check(configured) { "请在根目录 secrets.properties 中填写 $variant 的高德 Android Key。" }
             logger.lifecycle("$variant 高德 Key 已配置，尚未验证在线鉴权。")
         }
@@ -51,12 +52,15 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField("boolean", "DEMO", demo.toString())
+            if (demo) applicationIdSuffix = ".demo"
             buildConfigField("boolean", "WITH_AMAP", debugMaps.toString())
             if (debugMaps) ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
             manifestPlaceholders["amapKey"] = debugAmapKey
-            buildConfigField("boolean", "HAS_MAP_KEY", debugAmapKey.isNotBlank().toString())
+            buildConfigField("boolean", "HAS_MAP_KEY", (debugMaps && debugAmapKey.isNotBlank()).toString())
         }
         release {
+            buildConfigField("boolean", "DEMO", "false")
             buildConfigField("boolean", "WITH_AMAP", releaseMaps.toString())
             if (releaseMaps) ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
             manifestPlaceholders["amapKey"] = releaseAmapKey

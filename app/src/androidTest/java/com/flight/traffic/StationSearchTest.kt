@@ -16,14 +16,14 @@ class StationSearchTest {
         assumeTrue(BuildConfig.WITH_AMAP && BuildConfig.HAS_MAP_KEY)
         compose.onNodeWithText("查站点").performScrollTo().performClick()
         compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("香洲")
-        compose.onNodeWithText("高德在线查站点").performScrollTo().performClick()
+        compose.onNodeWithText("查询").performScrollTo().performClick()
     }
 
     @Test
     fun cancelWithoutQuery() {
         consent()
         compose.onNodeWithText("取消").performClick()
-        compose.onNodeWithText("高德在线查站点").assertIsEnabled()
+        compose.onNodeWithText("查询").assertIsEnabled()
     }
 
     private fun waitFor(tag: String): SemanticsNodeInteraction {

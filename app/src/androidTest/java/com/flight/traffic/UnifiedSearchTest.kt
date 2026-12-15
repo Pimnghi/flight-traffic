@@ -1,0 +1,126 @@
+package com.flight.traffic
+
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.test.platform.app.InstrumentationRegistry
+import com.flight.traffic.data.local.sqlite.DatabaseHelper
+import com.flight.traffic.data.repository.SQLiteTransitRepository
+import com.flight.traffic.data.repository.SearchCatalog
+import com.flight.traffic.domain.model.*
+import com.flight.traffic.feature.navigation.TrafficNavHost
+import com.flight.traffic.feature.search.SearchViewModel
+import com.flight.traffic.ui.theme.FLightTrafficTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+
+class UnifiedSearchTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+    private val network = Network("440400", "amap")
+    private var db: DatabaseHelper? = null
+
+    private fun isolated(): SQLiteTransitRepository {
+        assumeTrue(BuildConfig.WITH_AMAP)
+        val helper = DatabaseHelper(compose.activity, null)
+        db = helper
+        val repo = SQLiteTransitRepository(helper)
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                FLightTrafficTheme {
+                    // A separate back stack entry isolates all ViewModels from the installed app.
+                    NavHost(rememberNavController(), startDestination = "fixture") {
+                        composable("fixture") {
+                            val search = viewModel { SearchViewModel(repo, SearchCatalog(repo, network, false)) }
+                            TrafficNavHost(search, repo, network)
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        return repo
+    }
+
+    @After
+    fun close() { db?.close() }
+
+    private fun waitNode(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        val nodes = compose.onAllNodes(matcher)
+        compose.waitUntil(30000) { nodes.fetchSemanticsNodes().isNotEmpty() }
+        return nodes[0]
+    }
+
+    private fun click(label: String) {
+        waitNode(hasText(label) and hasClickAction()).performClick()
+    }
+
+    @Test
+    fun cancelAndLocalOnly() {
+        val repo = isolated()
+        val input = compose.onNode(hasSetTextAction())
+        input.performTextReplacement("测试")
+        input.performImeAction()
+        click("取消")
+        runBlocking { assertTrue(repo.history(network.city).isEmpty()) }
+        click("查询")
+        click("仅查本地缓存")
+        waitNode(hasText("本地缓存", substring = true))
+        click("关闭")
+        runBlocking { assertEquals("测试", repo.history(network.city).single().keyword) }
+    }
+
+    @Test
+    fun authorizedUnifiedFlow() {
+        assumeTrue(BuildConfig.HAS_MAP_KEY && InstrumentationRegistry.getArguments().getString("unifiedProbe") == "yes")
+        val repo = isolated()
+        val input = compose.onNode(hasSetTextAction())
+        input.performTextReplacement("1路")
+        input.performImeAction()
+        click("同意并查询")
+        waitNode(hasTestTag("onlineRow")).performClick()
+        waitNode(hasTestTag("detailName"))
+        waitNode(hasText("收藏") and hasAnyAncestor(isDialog())).performClick()
+        waitNode(hasText("取消收藏"))
+        click("返回线路")
+        click("关闭")
+        val route = runBlocking { repo.favoriteRoutes(network).single() }
+        waitNode(hasText(route.name) and hasClickAction()).performScrollTo().performClick()
+        waitNode(hasText("本地缓存", substring = true))
+        click("返回")
+        compose.onNodeWithText("查站点").performScrollTo().performClick()
+        input.performTextReplacement("香洲")
+        click("查询")
+        click("同意并查询")
+        waitNode(hasTestTag("stationRow")).performClick()
+        click("收藏站点")
+        waitNode(hasText("取消收藏"))
+        click("返回")
+        click("关闭")
+        val stop = runBlocking { repo.favoriteStops(network).single() }
+        click("收藏")
+        click("站点（1）")
+        click(stop.name)
+        waitNode(hasText("本地缓存", substring = true))
+        click("取消收藏")
+        waitNode(hasText("收藏站点"))
+        click("返回")
+        runBlocking {
+            assertTrue(repo.favoriteStops(network).isEmpty())
+            assertEquals(listOf(SearchKind.STOP, SearchKind.ROUTE), repo.history(network.city).map { it.kind })
+        }
+        click("首页")
+        compose.onNodeWithText("全部记录").performScrollTo().performClick()
+        waitNode(hasContentDescription("删除搜索记录 1路")).performScrollTo().performClick()
+        waitNode(hasContentDescription("删除搜索记录 香洲")).performScrollTo().performClick()
+        compose.waitUntil(5000) { runBlocking { repo.history(network.city).isEmpty() } }
+    }
+}

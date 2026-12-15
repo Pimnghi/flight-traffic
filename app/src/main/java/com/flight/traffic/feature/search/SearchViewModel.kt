@@ -6,6 +6,7 @@ import com.flight.traffic.data.repository.SearchCatalog
 import com.flight.traffic.data.repository.SearchResult
 import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.domain.model.SearchKind
+import com.flight.traffic.domain.model.TransitKey
 import com.flight.traffic.domain.repository.TransitRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+internal interface SearchActions {
+    fun submit(kind: SearchKind, keyword: String)
+    fun openSaved(key: TransitKey)
+}
 
 sealed interface Results {
     data object Idle : Results
@@ -67,6 +73,10 @@ class SearchViewModel(
                 if (record && result is Results.Ready) updateHistory { repository.recordSearch(city, kind, keyword) }
             }
         }
+    }
+
+    fun record(kind: SearchKind, keyword: String) = changeHistory {
+        repository.recordSearch(city, kind, keyword)
     }
 
     fun refresh() = changeHistory {}

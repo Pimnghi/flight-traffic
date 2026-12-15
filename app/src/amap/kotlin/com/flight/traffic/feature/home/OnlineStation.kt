@@ -70,6 +70,10 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
                     item {
                         Text(stop.name, Modifier.testTag("stationName"), style = MaterialTheme.typography.headlineSmall)
                         Text(stop.locationLabel(), Modifier.testTag("stationLocation"))
+                        if (model.local) {
+                            Text("本地缓存 · 仅显示已缓存完整站序的线路")
+                            TextButton(onClick = { model.open(stop.name) }) { Text("在线查询站点") }
+                        }
                         if (latitude != null) {
                             TextButton(onClick = { if (showMap) showMap = false else consent = true }) {
                                 Text(if (showMap) "收起地图" else "查看站点地图")
@@ -79,7 +83,9 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
                         if (state.incomplete) Text("未能匹配该站台，仅显示已知线路")
                         Text("途经线路 · ${state.info.routes.size}", Modifier.testTag("stationLines"),
                             style = MaterialTheme.typography.titleMedium)
-                        if (!state.loading && state.info.routes.isEmpty()) Text("高德暂未提供可用的途经线路")
+                        if (!state.loading && state.info.routes.isEmpty()) {
+                            Text(if (model.local) "暂无已缓存线路" else "高德暂未提供可用的途经线路")
+                        }
                     }
                     items(state.info.routes) { route ->
                         HorizontalDivider()
