@@ -82,12 +82,17 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
                                 Text(if (showMap) "收起地图" else "查看站点地图")
                             }
                         }
-                        if (!state.loading && !state.cached) Text("站点缓存写入失败，暂时无法收藏")
-                        if (state.incomplete) Text("未能匹配该站台，仅显示已知线路")
+                        if (!state.loading && !state.cached && model.local) {
+                            Text("读取站点缓存失败")
+                            TextButton(onClick = { model.openStation(state.info) }) { Text("重新读取") }
+                        } else {
+                            if (!state.loading && !state.cached) Text("站点缓存写入失败，暂时无法收藏")
+                            if (state.incomplete) Text("未能匹配该站台，仅显示已知线路")
+                        }
                         Text("途经线路 · ${state.info.routes.size}", Modifier.testTag("stationLines"),
                             style = MaterialTheme.typography.titleMedium)
-                        if (!state.loading && state.info.routes.isEmpty()) {
-                            Text(if (model.local) "暂无已缓存线路" else "高德暂未提供可用的途经线路")
+                        if (!state.loading && state.info.routes.isEmpty() && !state.incomplete) {
+                            Text(if (model.local && !state.refreshed) "暂无已缓存线路" else "高德暂未提供可用的途经线路")
                         }
                     }
                     items(state.info.routes) { route ->

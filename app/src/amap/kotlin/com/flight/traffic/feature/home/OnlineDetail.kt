@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
+import com.flight.traffic.R
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,6 +118,7 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp)) {
         item {
             Text(route.name, Modifier.testTag("detailName"), style = MaterialTheme.typography.titleLarge)
+            route.number?.let { Text(stringResource(R.string.route_number, it)) }
             Text(route.directionLabel(), Modifier.testTag("detailDirection"))
             Text("首班 ${route.firstBus ?: "暂无"}   末班 ${route.lastBus ?: "暂无"}   票价 ${route.fare ?: "暂无"}")
             Text("沿途 ${stops.size} 站", Modifier.testTag("stopCount"), color = MaterialTheme.colorScheme.primary)

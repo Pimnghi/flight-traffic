@@ -130,21 +130,25 @@ internal fun TransferScreen(
                             enabled = state.query.isNotBlank() && !state.loading) { Text("搜索珠海站点") }
                     } else Text(stringResource(if (demo) R.string.demo_notice else R.string.pick_hint))
                 }
+                items(state.matches) { stop ->
+                    Column(Modifier.fillMaxWidth().testTag("transferChoice").clickable { model.choose(stop) }.padding(vertical = 10.dp)) {
+                        Text(stop.name, style = MaterialTheme.typography.titleMedium)
+                        if (model.available) Text(stringResource(R.string.coordinates, stop.latitude!!, stop.longitude!!))
+                        else if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
+                    }
+                }
                 when {
                     state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     state.failed -> item {
                         Text(stringResource(R.string.search_failed) + state.errorCode.suffix(), color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = model::search) { Text(stringResource(R.string.reload)) }
-                    }
-                    model.available && !state.searched -> Unit
-                    state.matches.isEmpty() -> item { Text(stringResource(R.string.no_results)) }
-                    else -> items(state.matches) { stop ->
-                        Column(Modifier.fillMaxWidth().testTag("transferChoice").clickable { model.choose(stop) }.padding(vertical = 10.dp)) {
-                            Text(stop.name, style = MaterialTheme.typography.titleMedium)
-                            if (model.available) Text(stringResource(R.string.coordinates, stop.latitude!!, stop.longitude!!))
-                            else if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
+                        TextButton(onClick = if (state.hasMore) model::loadMore else model::search) {
+                            Text(stringResource(R.string.reload))
                         }
                     }
+                    state.hasMore -> item {
+                        TextButton(onClick = model::loadMore) { Text("加载更多站点") }
+                    }
+                    state.searched && state.matches.isEmpty() -> item { Text(stringResource(R.string.no_results)) }
                 }
             }
         },

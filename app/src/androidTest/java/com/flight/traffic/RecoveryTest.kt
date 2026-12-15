@@ -1,5 +1,6 @@
 package com.flight.traffic
 
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.flight.traffic.data.local.sqlite.DatabaseHelper
@@ -9,6 +10,9 @@ import com.flight.traffic.data.repository.TransitSearch
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.nearby.NearbyViewModel
+import com.flight.traffic.feature.transfer.TransferScreen
+import com.flight.traffic.feature.transfer.TransferViewModel
+import com.flight.traffic.ui.theme.FLightTrafficTheme
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -18,6 +22,46 @@ import org.junit.Test
 class RecoveryTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun transferRetriesOnlyFailedPageAndKeepsDistinctPlatforms() {
+        val network = Network("440400", "fixture")
+        fun station(id: String, lat: Double) = StationInfo(
+            BusStop(StopKey(network, id), "测试广场", 1, lat, 113.5), emptyList(),
+        )
+        val first = station("a", 22.2)
+        val second = station("b", 22.3)
+        val pages = mutableListOf<Int>()
+        val source = object : LineSearch {
+            override suspend fun search(city: City, keyword: String, page: Int) = error("不应查询线路")
+            override suspend fun detail(route: BusRoute) = error("不应查询详情")
+            override suspend fun stations(city: City, keyword: String, page: Int): StationPage {
+                pages += page
+                if (page == 1) return StationPage(listOf(first), true)
+                if (pages.size == 2) throw LineFailure(LineIssue.NETWORK)
+                return StationPage(listOf(first, second), false)
+            }
+        }
+        DatabaseHelper(compose.activity, null).use { db ->
+            val catalog = SearchCatalog(SQLiteTransitRepository(db), network, false)
+            val model = TransferViewModel(catalog, TransitPlanner { _, _ -> emptyList() }, online = source)
+            compose.runOnUiThread {
+                compose.activity.setContent { FLightTrafficTheme { TransferScreen(model, demo = false) } }
+            }
+            compose.onNodeWithText("选择起点站").performClick()
+            compose.onNode(hasSetTextAction()).performTextInput("测试")
+            compose.onNodeWithText("搜索珠海站点").performClick()
+            compose.onNodeWithText("加载更多站点").performScrollTo().performClick()
+            compose.onAllNodesWithTag("transferChoice").assertCountEquals(1)
+            compose.onNodeWithText("重新加载").performScrollTo().performClick()
+            compose.onNodeWithText("加载更多站点").assertDoesNotExist()
+            compose.onAllNodesWithTag("transferChoice").assertCountEquals(2)[1].performClick()
+            compose.runOnIdle {
+                assertEquals(listOf(1, 2, 2), pages)
+                assertEquals(second.stop, model.state.value.start)
+            }
+        }
+    }
 
     @Test
     fun activityRecreationKeepsUnsubmittedStationInput() {

@@ -147,6 +147,14 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
                 if (query.page > 1) TextButton(onClick = { model.load(query.keyword, query.page - 1) }) {
                     Text("上一页")
                 }
+                if (query.cacheFailed && failure == null) {
+                    TextButton(onClick = {
+                        query.savedKey?.let(model::openSaved)
+                            ?: model.load(query.keyword, query.page, localOnly = true)
+                    }) {
+                        Text("重新读取")
+                    }
+                }
                 if (failure != null) TextButton(onClick = { model.load(query.keyword, query.page) }) {
                     Text("重试")
                 }

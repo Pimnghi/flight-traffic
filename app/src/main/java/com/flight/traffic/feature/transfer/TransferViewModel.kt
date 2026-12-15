@@ -13,6 +13,7 @@ import com.flight.traffic.domain.repository.TransitPlanner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -31,6 +32,8 @@ data class TransferState(
     val plans: List<TransitPlan>? = null,
     val errorCode: Int? = null,
     val searched: Boolean = false,
+    val loadedPage: Int = 0,
+    val hasMore: Boolean = false,
 ) {
     val sameStop get() = start != null && end != null && (start.key == end.key ||
         (start.latitude != null && start.latitude == end.latitude && start.longitude == end.longitude))
@@ -80,24 +83,47 @@ class TransferViewModel(
 
     fun filter(query: String) {
         job?.cancel()
-        mutable.update { it.copy(query = query, loading = false, failed = false, matches = emptyList(), searched = false) }
+        mutable.update {
+            it.copy(query = query, loading = false, failed = false, matches = emptyList(),
+                searched = false, loadedPage = 0, hasMore = false, errorCode = null)
+        }
         if (online == null) search()
     }
 
-    fun search() {
-        val query = mutable.value.query.trim()
+    fun search() = loadPage(1)
+
+    fun loadMore() {
+        val state = mutable.value
+        if (state.hasMore && !state.loading) loadPage(state.loadedPage + 1)
+    }
+
+    private fun loadPage(page: Int) {
+        val current = mutable.value
+        if (current.picking == null) return
+        val query = current.query.trim()
         if (online != null && query.isBlank()) return
         job?.cancel()
-        mutable.update { it.copy(loading = true, failed = false, errorCode = null, searched = true) }
+        val base = if (page == 1) current.copy(matches = emptyList(), loadedPage = 0, hasMore = false) else current
+        mutable.value = base.copy(loading = true, failed = false, errorCode = null, searched = true)
         job = viewModelScope.launch {
             try {
                 if (online == null && query.isNotBlank()) delay(180)
-                val matches = online?.stations(City.ZHUHAI, query, 1)?.stations
-                    ?.map { it.stop }?.filter { it.latitude != null } ?: catalog.stops(query)
-                mutable.update { it.copy(matches = matches, loading = false) }
+                val response = online?.stations(City.ZHUHAI, query, page)
+                val matches = response?.stations?.map { it.stop }?.filter { it.latitude != null }
+                    ?: catalog.stops(query)
+                ensureActive()
+                mutable.update {
+                    it.copy(
+                        matches = (base.matches + matches).distinctBy { stop -> stop.key },
+                        loading = false,
+                        loadedPage = page,
+                        hasMore = response?.hasNext == true,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 mutable.update { it.copy(loading = false, failed = true, errorCode = (e as? LineFailure)?.code) }
             }
         }
@@ -133,10 +159,12 @@ class TransferViewModel(
         job = viewModelScope.launch {
             try {
                 val plans = checkNotNull(planner).plan(checkNotNull(current.start), checkNotNull(current.end))
+                ensureActive()
                 mutable.update { it.copy(plans = plans, loading = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 mutable.update { it.copy(loading = false, failed = true, errorCode = (e as? LineFailure)?.code) }
             }
         }

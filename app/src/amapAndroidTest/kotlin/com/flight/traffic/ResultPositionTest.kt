@@ -10,12 +10,38 @@ import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.LineViewModel
 import com.flight.traffic.feature.home.OnlineDialogs
 import com.flight.traffic.ui.theme.FLightTrafficTheme
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 
 class ResultPositionTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun retrySavedRouteReadsOriginalKeyWithoutNetwork() {
+        val source = object : LineSearch {
+            override suspend fun search(city: City, keyword: String, page: Int) = throw AssertionError()
+            override suspend fun stations(city: City, keyword: String, page: Int) = throw AssertionError()
+            override suspend fun detail(route: BusRoute) = throw AssertionError()
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        DatabaseHelper(context, null).use { db ->
+            val repo = SQLiteTransitRepository(db)
+            val key = RouteKey(Network(City.ZHUHAI.code, "amap"), "fixture", "out")
+            val model = LineViewModel(source, repo, SearchKind.ROUTE)
+            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE) } }
+            compose.runOnIdle { model.openSaved(key) }
+            compose.waitUntil(5000) { compose.onAllNodesWithText("重新读取").fetchSemanticsNodes().isNotEmpty() }
+            runBlocking {
+                repo.saveRoute(RouteDetail(BusRoute(key, "测试线路", 100, "57"), emptyList()))
+            }
+            compose.onNodeWithText("重新读取").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("线路编号 57").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("detailName").assertTextEquals("测试线路")
+            compose.onNodeWithText("返回").performClick()
+        }
+    }
 
     @Test
     fun returningFromDetailKeepsPositionAndNextPageStartsAtTop() {

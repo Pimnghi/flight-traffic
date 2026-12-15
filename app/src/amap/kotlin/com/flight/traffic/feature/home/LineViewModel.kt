@@ -26,9 +26,11 @@ internal sealed interface LineState {
         val result: TransitPage? = null,
         val failure: LineFailure? = null,
         val local: Boolean = false,
-        val direct: Boolean = false,
+        val savedKey: TransitKey? = null,
         val cacheFailed: Boolean = false,
-    ) : LineState
+    ) : LineState {
+        val direct get() = savedKey != null
+    }
 }
 
 internal data class SelectedLine(
@@ -234,7 +236,7 @@ internal class LineViewModel(
 
     fun openSaved(key: TransitKey) {
         close()
-        val pending = LineState.Query("", 1, local = true, direct = true)
+        val pending = LineState.Query("", 1, local = true, savedKey = key)
         mutable.value = pending
         job = viewModelScope.launch {
             try {
