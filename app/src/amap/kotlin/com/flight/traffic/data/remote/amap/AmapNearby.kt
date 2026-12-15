@@ -63,6 +63,14 @@ internal class AmapNearby(private val app: Context) : NearbySource {
     override suspend fun nearby(network: Network): NearbyStatus = withContext(Dispatchers.IO) {
         val located = locate()
         if (located !is NearbyStatus.Ready) return@withContext located
+        searchAround(network, located) { app.canLocate() }
+    }
+
+    internal suspend fun searchAround(
+        network: Network,
+        located: NearbyStatus.Ready,
+        authorized: () -> Boolean,
+    ): NearbyStatus = withContext(Dispatchers.IO) {
         val center = checkNotNull(located.center)
         try {
             prepareSearch(app)
@@ -73,7 +81,7 @@ internal class AmapNearby(private val app: Context) : NearbySource {
             val search = PoiSearchV2(app, query)
             search.bound = PoiSearchV2.SearchBound(LatLonPoint(center.latitude, center.longitude), RADIUS, true)
             ensureActive()
-            if (!app.canLocate()) return@withContext NearbyStatus.PermissionRequired
+            if (!authorized()) return@withContext NearbyStatus.PermissionRequired
             val pois = search.searchPOI()?.pois ?: invalidLine()
             val now = System.currentTimeMillis()
             val stops = pois.mapNotNull { poi ->

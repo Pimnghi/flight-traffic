@@ -36,7 +36,7 @@ internal fun StationRow(info: StationInfo, open: () -> Unit) {
     ) {
         Text(info.stop.locationLabel(), style = MaterialTheme.typography.bodySmall)
         if (info.routes.isNotEmpty()) {
-            Text(info.routes.joinToString("、", limit = 3, truncated = "…") { it.name },
+            Text("途经 ${info.routes.size} 条 · " + info.routes.joinToString("、", limit = 3, truncated = "…") { it.name },
                 color = MaterialTheme.colorScheme.primary, maxLines = 3)
         }
     }

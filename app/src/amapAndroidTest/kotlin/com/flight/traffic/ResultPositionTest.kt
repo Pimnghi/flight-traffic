@@ -62,7 +62,7 @@ class ResultPositionTest {
             val model = LineViewModel(source, SQLiteTransitRepository(db), SearchKind.ROUTE)
             compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE) } }
             compose.runOnIdle { model.load("测试", 1) }
-            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("测试线路1-20"))
             compose.onNodeWithText("测试线路1-20").performClick()
             compose.onNodeWithText("返回线路").performClick()
             compose.onNodeWithText("测试线路1-20").assertIsDisplayed()

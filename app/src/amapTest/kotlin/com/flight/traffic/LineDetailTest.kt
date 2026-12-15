@@ -1,5 +1,6 @@
 package com.flight.traffic
 
+import com.flight.traffic.data.remote.amap.matchesLineQuery
 import com.flight.traffic.data.remote.amap.fareLabel
 import com.flight.traffic.data.remote.amap.lineSummary
 import com.flight.traffic.data.remote.amap.reverseIn
@@ -8,6 +9,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LineDetailTest {
+    @Test
+    fun exactLineMatchPreservesPrefixesAndDistinctNumbers() {
+        assertEquals(true, "K1路（甲--乙）".matchesLineQuery(" k1 "))
+        assertEquals(true, "1路(甲--乙)".matchesLineQuery("1"))
+        assertEquals(false, "11路(甲--乙)".matchesLineQuery("1路"))
+        assertEquals(false, "L1路(甲--乙)".matchesLineQuery("1"))
+        assertEquals(false, "72路环线(甲--甲)".matchesLineQuery("环线"))
+    }
+
     private val out = lineSummary(City.ZHUHAI, "A", "1路(甲--乙)", "甲", "乙", 1)!!
     private val back = lineSummary(City.ZHUHAI, "B", "1路(乙--甲)", "乙", "甲", 1)!!
 

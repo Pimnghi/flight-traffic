@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flight.traffic.BuildConfig
 import com.flight.traffic.data.remote.amap.AmapLineSearch
+import com.flight.traffic.data.remote.amap.matchesLineQuery
 import com.flight.traffic.domain.repository.LineIssue
 import com.flight.traffic.domain.repository.LineFailure
 import com.flight.traffic.domain.repository.StationPage
@@ -108,12 +109,19 @@ internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode) {
 private fun LineResults(query: LineState.Query, model: LineViewModel, mode: SearchMode, scroll: LazyListState) {
     val failure = query.failure
     val result = query.result
+    val ordered = remember(result, query.keyword) {
+        (result as? LinePage)?.routes.orEmpty().sortedByDescending { it.name.matchesLineQuery(query.keyword) }
+    }
     AlertDialog(
         onDismissRequest = model::close,
         title = { Text(if (mode == SearchMode.STOP) "珠海市 · 高德站点" else "珠海市 · 高德线路", maxLines = 1) },
         text = {
             LazyColumn(Modifier.fillMaxWidth(), state = scroll, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!query.direct) item { Text("「${query.keyword}」 · 第 ${query.page} 页") }
+                if (ordered.isNotEmpty()) item {
+                    Text("查询范围为珠海，相关结果可能包含周边城市线路，请核对起终点。",
+                        style = MaterialTheme.typography.bodySmall)
+                }
                 if (failure != null) item { TrafficStatus(failure.description(), Modifier.testTag("lineFailure"), error = true) }
                 if (query.local && result != null) item { Text("本地缓存 · 仅含已保存的公交数据") }
                 when {
@@ -129,12 +137,19 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
                     result is LinePage && result.routes.isEmpty() -> item {
                         TrafficStatus("未找到匹配线路，请尝试其他编号或名称", Modifier.testTag("lineFailure"))
                     }
-                    result is LinePage -> items(result.routes) { route ->
+                    result is LinePage -> items(ordered) { route ->
                         HorizontalDivider()
                         TransitLabel(
                             R.drawable.ic_bus, route.name,
                             Modifier.fillMaxWidth().testTag("onlineRow").clickable { model.select(route) }.padding(vertical = 8.dp),
                         ) {
+                            val exact = route.name.matchesLineQuery(query.keyword)
+                            val loop = route.origin != null && route.origin == route.destination
+                            Text(
+                                (if (exact) "精确匹配" else "相关结果") + if (loop) " · 首尾同站" else "",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                             Text("${route.origin ?: "起点未知"} → ${route.destination ?: "终点未知"}", Modifier.testTag("onlineDirection"))
                         }
                     }
