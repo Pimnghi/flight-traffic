@@ -136,7 +136,10 @@ android {
     for ((variant, enabled) in variants) {
         sourceSets.getByName(variant).apply {
             kotlin.srcDir(if (enabled) "src/amap/kotlin" else "src/offline/kotlin")
-            if (enabled) manifest.srcFile("src/amap/AndroidManifest.xml")
+            if (enabled) {
+                manifest.srcFile("src/amap/AndroidManifest.xml")
+                res.srcDir("src/amap/res")
+            }
         }
     }
     if (debugMaps) {

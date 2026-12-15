@@ -49,6 +49,11 @@ $zip = [IO.Compression.ZipFile]::OpenRead($Apk)
 try {
     $privateFiles = $zip.Entries.FullName -match '(^|/)((local|secrets|keystore)\.properties|[^/]+\.(jks|keystore|p12|pem))$'
     Assert-ApkRule (!$privateFiles) 'APK 包含本地配置或签名材料'
+    $mapLibraries = @($zip.Entries.FullName -match '^lib/[^/]+/libAMapSDK_MAP[^/]*\.so$')
+    Assert-ApkRule (($mapLibraries.Count -gt 0) -eq $online) '地图原生库与所选服务不符'
+    if (!$online) {
+        Assert-ApkRule (!($zip.Entries.FullName -match '^lib/[^/]+/libapssdk\.so$')) '离线包包含高德定位库'
+    }
 } finally {
     $zip.Dispose()
 }

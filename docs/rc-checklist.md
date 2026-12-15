@@ -18,16 +18,24 @@
 使用 PowerShell 7 在仓库根目录执行。每次生成后立即导出，避免后一种构建覆盖前一种。相同候选序号与服务名的再次导出会覆盖该目录。
 
 ```powershell
+$candidate = 2
 foreach ($service in 'Offline', 'Amap') {
     $maps = ($service -eq 'Amap').ToString().ToLowerInvariant()
-    .\gradlew.bat -Prc=1 -Pacceptance=true "-PwithAmap=$maps" :app:assembleRelease :app:assembleAcceptance :app:lintRelease :app:testDebugUnitTest
+    .\gradlew.bat "-Prc=$candidate" -Pacceptance=true "-PwithAmap=$maps" :app:assembleRelease :app:assembleAcceptance :app:lintRelease :app:testDebugUnitTest
     if ($LASTEXITCODE) { throw '构建失败' }
-    .\tools\Export-Candidate.ps1 -Candidate 1 -Service $service
-    .\tools\Test-AcceptanceLaunch.ps1 -Serial emulator-5554 -Service $service -Apk "app/build/candidates/rc.1/$service/app-acceptance.apk"
+    .\tools\Export-Candidate.ps1 -Candidate $candidate -Service $service
+    .\tools\Test-AcceptanceLaunch.ps1 -Serial emulator-5554 -Service $service -Apk "app/build/candidates/rc.$candidate/$service/app-acceptance.apk"
 }
 ```
 
 启动脚本默认从 PATH 查找 adb，可通过 -Adb 指定路径。两套验收包互相覆盖。每个导出目录保留两份 APK、对应 R8 映射和 checks.json。重建前归档需要保留的文件，Gradle clean 会清理 build 目录。映射不随应用分发。
+
+## RC2 验收记录（2026-12-16）
+
+- [x] 离线版与高德版分别导出未签名 Release 和已签名 Acceptance，核对地图原生库与构建选项，离线版另查定位库。
+- [x] 两套 Acceptance 在 API 37 模拟器各冷启动两次并进入首页。候选包不带业务 Key，未验证联网查询。
+- [x] 离线版 13 项、高德版 30 项单元测试通过。普通 Debug 在 API 37 通过 42 项离线回归，包含定位设置跳转与异常分支。
+- [x] 两套 Release Lint 均为 0 错误、5 警告。离线版消除 10 项未使用资源警告。仍有部分 Lifecycle 检查跳过、依赖更新和 ChromeOS ABI 提示。普通 Debug 另有 3 项依赖更新提示。
 
 ## RC1 检查范围
 

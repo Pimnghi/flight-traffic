@@ -2,6 +2,7 @@ package com.flight.traffic.feature.nearby
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
@@ -28,6 +29,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.model.*
+import androidx.compose.ui.res.stringResource
+import com.flight.traffic.R
 import com.flight.traffic.BuildConfig
 import com.flight.traffic.FLightTrafficApplication
 import com.flight.traffic.core.location.canLocate
@@ -39,6 +42,20 @@ import com.flight.traffic.ui.TrafficHeader
 import kotlinx.coroutines.launch
 
 internal fun nearbySource(context: Context): NearbySource = AmapNearby(context.applicationContext)
+
+internal fun openLocationSettings(context: Context, permission: Boolean): Boolean {
+    val intent = if (permission) {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
+    } else Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+    return try {
+        context.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+}
 
 @Composable
 internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
@@ -85,12 +102,15 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
                     else -> NearbyMessage(status)
                 }
                 if (status == NearbyStatus.PermissionRequired || status == NearbyStatus.LocationDisabled) {
+                    val permission = status == NearbyStatus.PermissionRequired
+                    var failed by remember(status) { mutableStateOf(false) }
                     OutlinedButton(onClick = {
-                        val intent = if (status == NearbyStatus.PermissionRequired) {
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
-                        } else Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-                        context.startActivity(intent)
-                    }) { Text("打开系统设置") }
+                        failed = !openLocationSettings(context, permission)
+                    }) { Text(stringResource(R.string.open_location_settings)) }
+                    if (failed) {
+                        val hint = if (permission) R.string.permission_settings_help else R.string.location_settings_help
+                        Text(stringResource(hint), color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         }
