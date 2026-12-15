@@ -31,6 +31,7 @@ import com.amap.api.maps.model.*
 import com.flight.traffic.BuildConfig
 import com.flight.traffic.FLightTrafficApplication
 import com.flight.traffic.core.location.canLocate
+import com.flight.traffic.core.location.supportsLocation
 import com.flight.traffic.data.remote.amap.*
 import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.*
@@ -42,6 +43,7 @@ internal fun nearbySource(context: Context): NearbySource = AmapNearby(context.a
 @Composable
 internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
+    val supported = remember(context) { context.supportsLocation() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state by model.state.collectAsStateWithLifecycle()
     var consent by remember { mutableStateOf(false) }
@@ -62,10 +64,14 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         TrafficHeader("附近站点", onBack) {
-            TextButton(enabled = state != NearbyStatus.Loading && BuildConfig.HAS_MAP_KEY,
+            TextButton(enabled = supported && state != NearbyStatus.Loading && BuildConfig.HAS_MAP_KEY,
                 onClick = { consent = true }) {
                 Text(if (state is NearbyStatus.Ready) "重新定位" else "定位查站")
             }
+        }
+        if (!supported) {
+            Text("设备不支持定位，可返回首页按站名查询。", Modifier.padding(16.dp))
+            return@Column
         }
         if (!BuildConfig.HAS_MAP_KEY) Text("未配置高德 Android Key")
         when (val status = state) {

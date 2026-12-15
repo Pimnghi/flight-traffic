@@ -1,0 +1,32 @@
+# Phase 5.4 发布验收
+
+## 构建与隔离
+
+使用 PowerShell 7 和本机 Android SDK。脚本默认从 ANDROID_HOME 或 local.properties 查找 SDK，使用已安装的最高稳定版 Build Tools。以下示例在仓库根目录执行。
+
+```powershell
+.\gradlew.bat -Pacceptance=true -PwithAmap=true :app:assembleAcceptance :app:assembleRelease
+.\tools\Test-TrafficApk.ps1 -Apk app/build/outputs/apk/release/app-release-unsigned.apk -Mode Unsigned -Service Amap
+.\tools\Test-AcceptanceLaunch.ps1 -Serial emulator-5554 -Service Amap -Adb "$env:ANDROID_HOME/platform-tools/adb.exe"
+```
+
+离线版将 withAmap 改为 false，并将两个脚本的 Service 改为 Offline。两种服务共用输出路径，每次构建后先验收或复制 APK 和对应的 mapping.txt。Android Studio 默认不启用 acceptance，日常同步无需开启该参数。
+
+验收版沿用 Release 的优化规则，独立包名为 com.flight.traffic.qa，版本名带 -qa。使用本机调试证书，禁用演示、调试及高德 Key。验收脚本会覆盖安装同签名的验收版，保留其本地数据，连续两次停止并冷启动该包。设备需解锁，首页的线路与站点入口均出现才算通过。脚本不操作正式包。验收版禁止分发。
+
+## 检查范围
+
+- 核对包名、启动入口、最低 API 26、目标 API 37、权限、调试标志、定位硬件可选性、高德元数据、ABI 和 APK 16 KB 对齐。Unsigned 只检查包内容，不验证证书。
+- 进入高德验收版的地图、搜索和附近站点，确认缺少 Key 时提示明确。输入测试词后选择仅查本地缓存。核对隐私说明和关于页面，确认没有申请后台定位。
+- 冷启动回归需保留。曾发生 R8 把 Kotlin 序列父类与子类分到不同包导致 IllegalAccessError，系统启动命令仍返回成功。app/proguard-rules.pro 保留 Kotlin 包名。排查时使用同一次构建的映射。
+- 每个目标 API 单独运行验收脚本并记录结果。强制停止只针对验收包。无定位硬件场景还需在对应设备验证站名查询和手选换乘端点。
+
+## 正式分发前
+
+按[签名配置](amap-setup.md)构建，不启用 acceptance。将高德控制台登记的最终证书 SHA-1 写入当前终端的 FLIGHT_RELEASE_SHA1，再检查最终分发 APK。该变量仅用于核对公开指纹。
+
+```powershell
+.\tools\Test-TrafficApk.ps1 -Apk app/build/outputs/apk/release/app-release.apk -Mode Distribution -Service Amap -ExpectedSha1 $env:FLIGHT_RELEASE_SHA1
+```
+
+Distribution 检查签名、登记指纹和 Key 是否存在。还需在授权设备用正式签名验证高德服务鉴权、地图、线路、站点、附近和换乘。正式包与调试包同名，签名不同，建议用独立设备保留已有调试数据。不要提交真实凭据、APK、映射或日志。

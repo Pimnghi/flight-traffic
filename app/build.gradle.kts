@@ -22,6 +22,8 @@ val releaseMaps = mapOverride ?: releaseAmapKey.isNotEmpty()
 
 // Only an explicit distribution build may read the local signing credentials.
 val signRelease = providers.gradleProperty("signRelease").orNull?.toBooleanStrict() ?: false
+val acceptance = providers.gradleProperty("acceptance").orNull?.toBooleanStrict() ?: false
+check(!acceptance || (!signRelease && !demo)) { "独立验收包不能与正式签名或演示模式同时启用。" }
 val distributionKeys = if (signRelease) {
     check(!demo && releaseMaps && releaseAmapKey.isNotBlank()) {
         "高德发布构建需要关闭演示模式、启用高德并配置 AMAP_RELEASE_KEY。"
@@ -93,6 +95,7 @@ android {
             if (releaseMaps) ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
             manifestPlaceholders["amapKey"] = releaseAmapKey
             buildConfigField("boolean", "HAS_MAP_KEY", releaseAmapKey.isNotBlank().toString())
+            proguardFiles("proguard-rules.pro")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -109,7 +112,20 @@ android {
     }
 
 
-    for ((variant, enabled) in mapOf("debug" to debugMaps, "release" to releaseMaps)) {
+    val variants = mutableMapOf("debug" to debugMaps, "release" to releaseMaps)
+    if (acceptance) {
+        buildTypes.create("acceptance") {
+            initWith(buildTypes.getByName("release"))
+            applicationIdSuffix = ".qa"
+            versionNameSuffix = "-qa"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            manifestPlaceholders["amapKey"] = ""
+            buildConfigField("boolean", "HAS_MAP_KEY", "false")
+        }
+        variants["acceptance"] = releaseMaps
+    }
+    for ((variant, enabled) in variants) {
         sourceSets.getByName(variant).apply {
             kotlin.srcDir(if (enabled) "src/amap/kotlin" else "src/offline/kotlin")
             if (enabled) manifest.srcFile("src/amap/AndroidManifest.xml")
@@ -125,6 +141,7 @@ android {
 dependencies {
     if (debugMaps) debugImplementation(libs.amap.bundle)
     if (releaseMaps) releaseImplementation(libs.amap.bundle)
+    if (acceptance && releaseMaps) add("acceptanceImplementation", libs.amap.bundle)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

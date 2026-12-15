@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flight.traffic.BuildConfig
 import com.flight.traffic.core.location.canLocate
+import com.flight.traffic.core.location.supportsLocation
 import com.flight.traffic.data.remote.amap.*
 import com.flight.traffic.data.repository.SearchCatalog
 import com.flight.traffic.domain.model.*
@@ -75,6 +76,10 @@ internal fun OnlineTransfer(catalog: SearchCatalog) {
 @Composable
 private fun PositionAction(model: TransferViewModel) {
     val app = LocalContext.current.applicationContext
+    if (!remember(app) { app.supportsLocation() }) {
+        Text("设备不支持定位，请选择起点站。")
+        return
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
     var request by remember { mutableStateOf<Job?>(null) }

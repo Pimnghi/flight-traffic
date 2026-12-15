@@ -4,6 +4,7 @@ import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.location.Location
 import android.location.LocationManager
@@ -14,6 +15,10 @@ import androidx.core.os.CancellationSignal
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+
+internal fun Context.supportsLocation() =
+    packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION) &&
+        getSystemService(LocationManager::class.java) != null
 
 internal fun Context.canLocate() = checkSelfPermission(ACCESS_COARSE_LOCATION) == PERMISSION_GRANTED
 internal fun Context.precise() = checkSelfPermission(ACCESS_FINE_LOCATION) == PERMISSION_GRANTED
