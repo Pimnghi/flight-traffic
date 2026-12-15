@@ -52,6 +52,8 @@ data class RouteDetail(val route: BusRoute, val stops: List<BusStop>) {
     }
 }
 
+data class Favorites(val routes: List<BusRoute>, val stops: List<BusStop>)
+
 enum class SearchKind { ROUTE, STOP }
 
 fun BusRoute.directionLabel(): String =

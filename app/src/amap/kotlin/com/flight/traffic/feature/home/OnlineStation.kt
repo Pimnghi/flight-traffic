@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import com.flight.traffic.R
+import androidx.compose.ui.res.stringResource
 import com.flight.traffic.ui.TransitLabel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -31,10 +33,10 @@ private fun BusStop.locationLabel(): String =
 internal fun StationRow(info: StationInfo, duplicate: Boolean, open: () -> Unit) {
     HorizontalDivider()
     TransitLabel(
-        com.flight.traffic.R.drawable.ic_pin, info.stop.name,
+        R.drawable.ic_pin, info.stop.name,
         Modifier.fillMaxWidth().testTag("stationRow").clickable(onClick = open).padding(vertical = 10.dp),
     ) {
-        if (duplicate && info.stop.latitude != null) Text("同名站点 · 编号 ${info.stop.key.id}")
+        if (duplicate && info.stop.latitude != null) Text(stringResource(R.string.duplicate_station, info.stop.key.id))
         Text(info.stop.locationLabel(), style = MaterialTheme.typography.bodySmall)
         if (info.routes.isNotEmpty()) {
             Text("途经 ${info.routes.size} 条 · " + info.routes.joinToString("、", limit = 3, truncated = "…") { it.name },
@@ -84,10 +86,10 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
                             }
                         }
                         if (!state.loading && !state.cached && model.local) {
-                            Text("读取站点缓存失败")
-                            TextButton(onClick = { model.openStation(state.info) }) { Text("重新读取") }
+                            Text(stringResource(R.string.station_read_failed))
+                            TextButton(onClick = { model.openStation(state.info) }) { Text(stringResource(R.string.read_again)) }
                         } else {
-                            if (!state.loading && !state.cached) Text("站点缓存写入失败，暂时无法收藏")
+                            if (!state.loading && !state.cached) Text(stringResource(R.string.station_save_failed))
                             if (state.incomplete) Text("未能匹配该站台，仅显示已知线路")
                         }
                         Text("途经线路 · ${state.info.routes.size}", Modifier.testTag("stationLines"),

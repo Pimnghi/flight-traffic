@@ -13,6 +13,13 @@ import com.flight.traffic.feature.nearby.NearbyViewModel
 import com.flight.traffic.feature.transfer.TransferScreen
 import com.flight.traffic.feature.transfer.TransferViewModel
 import com.flight.traffic.ui.theme.FLightTrafficTheme
+import androidx.lifecycle.viewModelScope
+import com.flight.traffic.feature.search.Results
+import com.flight.traffic.feature.search.SearchViewModel
+import kotlinx.coroutines.cancel
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -22,6 +29,35 @@ import org.junit.Test
 class RecoveryTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun resetDiscardsLateSearchWithoutWritingHistory() {
+        DatabaseHelper(compose.activity, null).use { db ->
+            val network = Network("test", "fixture")
+            lateinit var pending: Continuation<List<BusRoute>>
+            val recorded = mutableListOf<String>()
+            val repo = object : TransitRepository by SQLiteTransitRepository(db) {
+                override suspend fun history(city: String, limit: Int?) = emptyList<HistoryEntry>()
+                override suspend fun recordSearch(city: String, kind: SearchKind, keyword: String) {
+                    recorded += keyword
+                }
+                override suspend fun searchRoutes(network: Network, keyword: String): List<BusRoute> =
+                    if (keyword == "旧") suspendCoroutine { pending = it } else emptyList()
+            }
+            val model = SearchViewModel(repo, SearchCatalog(repo, network, false))
+            compose.runOnIdle {
+                model.submit(SearchKind.ROUTE, "旧")
+                model.reset()
+                pending.resume(emptyList())
+                assertEquals(Results.Idle, model.state.value.results)
+                model.submit(SearchKind.ROUTE, "新")
+            }
+            compose.runOnIdle {
+                assertEquals(listOf("新"), recorded)
+                model.viewModelScope.cancel()
+            }
+        }
+    }
 
     @Test
     fun transferRetriesOnlyFailedPageAndKeepsDistinctPlatforms() {

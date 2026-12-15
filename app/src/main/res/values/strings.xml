@@ -119,4 +119,17 @@
     <string name="no_coordinates">暂无站点坐标</string>
     <string name="missing_detail">本地未找到该记录</string>
     <string name="failed_detail">详情加载失败</string>
+    <string name="region_warning">名称含周边地区地名，请核对运营区域和票价币种。</string>
+    <string name="region_check">请核对运营区域</string>
+    <string name="region_scope">查询范围为珠海，相关结果可能包含周边城市线路，请核对起终点。</string>
+    <string name="duplicate_station">同名站点 · 编号 %1$s</string>
+    <string name="read_again">重新读取</string>
+    <string name="station_read_failed">读取站点缓存失败</string>
+    <string name="station_save_failed">站点缓存写入失败，暂时无法收藏</string>
+    <string name="more_stations">加载更多站点</string>
+    <string name="exact_match">精确匹配</string>
+    <string name="related_match">相关结果</string>
+    <string name="same_terminus_match">%1$s · 首尾同站</string>
+    <string name="route_stop_count">沿途 %1$d 站</string>
+    <string name="station_details">站点详情</string>
 </resources>

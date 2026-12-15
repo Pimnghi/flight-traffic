@@ -61,6 +61,8 @@ class SQLiteTransitRepository internal constructor(
     override suspend fun setFavorite(key: StopKey, selected: Boolean) =
         access { setFavorite(key, selected) }
 
+    override suspend fun favorites(network: Network): Favorites = access { favorites(network) }
+
     override suspend fun favoriteRoutes(network: Network): List<BusRoute> =
         access { favoriteRoutes(network) }
 

@@ -9,6 +9,8 @@ import com.flight.traffic.domain.model.SearchKind
 import com.flight.traffic.domain.model.TransitKey
 import com.flight.traffic.domain.repository.TransitRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -45,7 +47,7 @@ class SearchViewModel(
     private val mutable = MutableStateFlow(SearchState(catalog.demo))
     val state = mutable.asStateFlow()
     private val mutex = Mutex()
-    private var revision = 0
+    private var queryJob: Job? = null
     private var fullHistory = false
 
     fun showFullHistory(show: Boolean) {
@@ -60,28 +62,26 @@ class SearchViewModel(
     }
 
     fun reset() {
-        revision++
+        queryJob?.cancel()
         mutable.update { it.copy(results = Results.Idle) }
     }
 
     fun submit(kind: SearchKind, input: String, record: Boolean = true) {
         val keyword = input.trim()
         if (keyword.isBlank()) return
-        val request = ++revision
+        queryJob?.cancel()
         mutable.update { it.copy(results = Results.Loading) }
-        viewModelScope.launch {
-            mutex.withLock {
-                if (request != revision) return@withLock
-                val result = try {
-                    Results.Ready(catalog.search(kind, keyword))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    Results.Failed
-                }
-                if (request == revision) mutable.update { it.copy(results = result) }
-                if (record && result is Results.Ready) updateHistory { repository.recordSearch(city, kind, keyword) }
+        queryJob = viewModelScope.launch {
+            val result = try {
+                Results.Ready(catalog.search(kind, keyword))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Results.Failed
             }
+            ensureActive()
+            mutable.update { it.copy(results = result) }
+            if (record && result is Results.Ready) this@SearchViewModel.record(kind, keyword)
         }
     }
 

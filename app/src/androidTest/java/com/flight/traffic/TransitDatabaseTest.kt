@@ -174,6 +174,7 @@ class TransitDatabaseTest {
         helper.close()
         assertEquals(listOf(fresh), repo.favoriteRoutes(network))
         assertEquals(listOf(a), repo.favoriteStops(network))
+        assertEquals(Favorites(listOf(fresh), listOf(a)), repo.favorites(network))
         assertEquals(listOf(b), repo.route(route.key)?.stops)
         repo.setFavorite(a.key, false)
         repo.setFavorite(route.key, false)

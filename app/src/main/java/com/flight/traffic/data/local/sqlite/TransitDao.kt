@@ -212,6 +212,10 @@ internal class TransitDao(private val db: SQLiteDatabase) {
     fun setFavorite(key: StopKey, selected: Boolean) =
         favorite("favorite_stops", key.values(), stopWhere, key.args(), selected)
 
+    fun favorites(network: Network) = db.transaction {
+        Favorites(favoriteRoutes(network), favoriteStops(network))
+    }
+
     fun favoriteRoutes(network: Network) = rows(
         """SELECT r.* FROM favorite_routes JOIN bus_routes r USING(city,source,route_id,direction)
            WHERE $scope ORDER BY created_at DESC,route_id,direction""",

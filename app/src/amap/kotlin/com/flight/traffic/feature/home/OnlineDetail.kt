@@ -9,6 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import com.flight.traffic.R
+import com.flight.traffic.feature.detail.RouteNotes
+import com.flight.traffic.feature.detail.RouteSchedule
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -120,11 +122,9 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
             Text(route.name, Modifier.testTag("detailName"), style = MaterialTheme.typography.titleLarge)
             route.number?.let { Text(stringResource(R.string.route_number, it)) }
             Text(route.directionLabel(), Modifier.testTag("detailDirection"))
-            data.detail.viaLabel()?.let { Text(it) }
-            if (route.regionHint) Text("名称含周边地区地名，请核对运营区域和票价币种。")
-            Text("首班 ${route.firstLabel ?: "暂无"}   末班 ${route.lastLabel ?: "暂无"}")
-            Text("票价 ${route.fareLabel ?: "暂无"}")
-            Text("沿途 ${stops.size} 站", Modifier.testTag("stopCount"), color = MaterialTheme.colorScheme.primary)
+            RouteNotes(data.detail)
+            RouteSchedule(route)
+            Text(stringResource(R.string.route_stop_count, stops.size), Modifier.testTag("stopCount"), color = MaterialTheme.colorScheme.primary)
             if (showMap && data.path.size < 2) Text("暂无轨迹，仅展示可用站点")
         }
         itemsIndexed(stops) { index, stop ->
@@ -143,7 +143,7 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
                     Text("${index + 1}   ${stop.name}$endpoint" + if (showMap && stop.latitude == null) " · 暂无坐标" else "",
                         Modifier.weight(1f).padding(14.dp))
                     TextButton(onClick = { onStation(stop) }, modifier = Modifier.testTag("openStop-$index")) {
-                        Text("站点详情")
+                        Text(stringResource(R.string.station_details))
                     }
                 }
             }

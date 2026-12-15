@@ -136,7 +136,7 @@ internal fun TransferScreen(
                 items(state.matches) { stop ->
                     Column(Modifier.fillMaxWidth().testTag("transferChoice").clickable { model.choose(stop) }.padding(vertical = 10.dp)) {
                         Text(stop.name, style = MaterialTheme.typography.titleMedium)
-                        if (model.available && stop.name in duplicates) Text("同名站点 · 编号 ${stop.key.id}")
+                        if (model.available && stop.name in duplicates) Text(stringResource(R.string.duplicate_station, stop.key.id))
                         if (model.available) Text(stringResource(R.string.coordinates, stop.latitude!!, stop.longitude!!))
                         else if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
                     }
@@ -150,7 +150,7 @@ internal fun TransferScreen(
                         }
                     }
                     state.hasMore -> item {
-                        TextButton(onClick = model::loadMore) { Text("加载更多站点") }
+                        TextButton(onClick = model::loadMore) { Text(stringResource(R.string.more_stations)) }
                     }
                     state.searched && state.matches.isEmpty() -> item { Text(stringResource(R.string.no_results)) }
                 }

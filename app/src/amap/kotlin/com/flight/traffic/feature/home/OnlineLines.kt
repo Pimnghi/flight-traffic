@@ -125,7 +125,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
             LazyColumn(Modifier.fillMaxWidth(), state = scroll, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!query.direct) item { Text("「${query.keyword}」 · 第 ${query.page} 页") }
                 if (ordered.isNotEmpty()) item {
-                    Text("查询范围为珠海，相关结果可能包含周边城市线路，请核对起终点。",
+                    Text(stringResource(R.string.region_scope),
                         style = MaterialTheme.typography.bodySmall)
                 }
                 if (failure != null) item { TrafficStatus(failure.description(), Modifier.testTag("lineFailure"), error = true) }
@@ -152,9 +152,10 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
                             Modifier.fillMaxWidth().testTag("onlineRow").clickable { model.select(route) }.padding(vertical = 8.dp),
                         ) {
                             val exact = route.name.matchesLineQuery(query.keyword)
-                            if (route.regionHint) Text("请核对运营区域", color = MaterialTheme.colorScheme.error)
+                            if (route.regionHint) Text(stringResource(R.string.region_check), color = MaterialTheme.colorScheme.error)
+                            val label = stringResource(if (exact) R.string.exact_match else R.string.related_match)
                             Text(
-                                (if (exact) "精确匹配" else "相关结果") + if (route.sameTerminus) " · 首尾同站" else "",
+                                if (route.sameTerminus) stringResource(R.string.same_terminus_match, label) else label,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -175,7 +176,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
                         query.savedKey?.let(model::openSaved)
                             ?: model.load(query.keyword, query.page, localOnly = true)
                     }) {
-                        Text("重新读取")
+                        Text(stringResource(R.string.read_again))
                     }
                 }
                 if (failure != null) TextButton(onClick = { model.load(query.keyword, query.page) }) {

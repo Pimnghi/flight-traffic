@@ -102,8 +102,7 @@ private fun LazyListScope.lineContent(
                 Text(route.name, style = MaterialTheme.typography.headlineLarge)
                 route.number?.let { Text(stringResource(R.string.route_number, it)) }
                 Text(route.directionLabel(), style = MaterialTheme.typography.titleMedium)
-                state.detail.viaLabel()?.let { Text(it) }
-                if (route.regionHint) Text("名称含周边地区地名，请核对运营区域和票价币种。")
+                RouteNotes(state.detail)
                 val index = state.directions.indexOfFirst { it.key == route.key }
                 if (index >= 0 && state.directions.size > 1) {
                     FilledTonalButton(onClick = {
@@ -111,11 +110,7 @@ private fun LazyListScope.lineContent(
                     }) { Text(stringResource(R.string.direction_switch)) }
                 }
                 HorizontalDivider()
-                Row(Modifier.fillMaxWidth()) {
-                    ScheduleValue(R.string.first_bus, route.firstLabel)
-                    ScheduleValue(R.string.last_bus, route.lastLabel)
-                    ScheduleValue(R.string.fare, route.fareLabel)
-                }
+                RouteSchedule(route)
             }
         }
     }
@@ -144,6 +139,21 @@ private fun LazyListScope.lineContent(
                 Text("›")
             }
         }
+    }
+}
+
+@Composable
+internal fun RouteNotes(detail: RouteDetail) {
+    detail.viaLabel()?.let { Text(it) }
+    if (detail.route.regionHint) Text(stringResource(R.string.region_warning))
+}
+
+@Composable
+internal fun RouteSchedule(route: BusRoute) {
+    Row(Modifier.fillMaxWidth()) {
+        ScheduleValue(R.string.first_bus, route.firstLabel)
+        ScheduleValue(R.string.last_bus, route.lastLabel)
+        ScheduleValue(R.string.fare, route.fareLabel)
     }
 }
 

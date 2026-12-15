@@ -48,10 +48,8 @@ class FavoriteViewModel(
         viewModelScope.launch {
             try {
                 write()
-                mutable.value = FavoriteState(
-                    routes = repository.favoriteRoutes(network),
-                    stops = repository.favoriteStops(network),
-                )
+                val saved = repository.favorites(network)
+                mutable.value = FavoriteState(routes = saved.routes, stops = saved.stops)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
