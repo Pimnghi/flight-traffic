@@ -21,11 +21,16 @@ import com.flight.traffic.BuildConfig
 import com.flight.traffic.data.remote.amap.AmapLineSearch
 import com.flight.traffic.domain.repository.LineIssue
 import com.flight.traffic.domain.repository.LineFailure
+import com.flight.traffic.domain.repository.StationPage
+import com.flight.traffic.domain.repository.LinePage
 
 @Composable
-internal fun OnlineLines(input: String) {
+internal fun OnlineLines(input: String, mode: SearchMode) {
     val app = LocalContext.current.applicationContext
-    val model = viewModel { LineViewModel(AmapLineSearch(app), (app as FLightTrafficApplication).transitRepository) }
+    val model = viewModel(key = "online-$mode") {
+        LineViewModel(AmapLineSearch(app), (app as FLightTrafficApplication).transitRepository, mode)
+    }
+    val station by model.station.collectAsStateWithLifecycle()
     val selected by model.detail.collectAsStateWithLifecycle()
     val state by model.state.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
@@ -36,7 +41,7 @@ internal fun OnlineLines(input: String) {
         },
         enabled = input.isNotBlank(),
         modifier = Modifier.fillMaxWidth(),
-    ) { Text("高德在线查线路") }
+    ) { Text(if (mode == SearchMode.STOP) "高德在线查站点" else "高德在线查线路") }
     val uri = LocalUriHandler.current
     var linkFailed by remember { mutableStateOf(false) }
     when (val current = state) {
@@ -47,7 +52,7 @@ internal fun OnlineLines(input: String) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (BuildConfig.HAS_MAP_KEY) {
-                        Text("同意后，高德搜索 SDK 将接收珠海市及关键词「${current.keyword}」，查看详情时还会发送线路 ID，并可能收集设备和网络信息。详情和站序缓存在本机，不写入搜索历史。地图另行授权，无需定位。")
+                        Text("同意后，高德搜索 SDK 将接收珠海市及关键词「${current.keyword}」，查看详情时还会发送线路 ID 或站名，并可能收集设备和网络信息。站点、线路和站序缓存在本机，不写入搜索历史。地图另行授权，无需定位。")
                         TextButton(onClick = {
                             linkFailed = runCatching { uri.openUri(POLICY) }.isFailure
                         }) { Text("高德地图开放平台隐私权政策") }
@@ -62,17 +67,18 @@ internal fun OnlineLines(input: String) {
             },
             dismissButton = { TextButton(onClick = model::close) { Text("取消") } },
         )
-        is LineState.Query -> selected?.let { OnlineDetail(it, model) } ?: LineResults(current, model)
+        is LineState.Query -> selected?.let { OnlineDetail(it, model) }
+            ?: station?.let { OnlineStation(it, model) } ?: LineResults(current, model, mode)
     }
 }
 
 @Composable
-private fun LineResults(query: LineState.Query, model: LineViewModel) {
+private fun LineResults(query: LineState.Query, model: LineViewModel, mode: SearchMode) {
     val failure = query.failure
     val result = query.result
     AlertDialog(
         onDismissRequest = model::close,
-        title = { Text("珠海市 · 高德线路", maxLines = 1) },
+        title = { Text(if (mode == SearchMode.STOP) "珠海市 · 高德站点" else "珠海市 · 高德线路", maxLines = 1) },
         text = {
             LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { Text("「${query.keyword}」 · 第 ${query.page} 页") }
@@ -81,8 +87,12 @@ private fun LineResults(query: LineState.Query, model: LineViewModel) {
                         Text(failure.description(), Modifier.testTag("lineFailure"))
                     }
                     result == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    result.routes.isEmpty() -> item { Text("未找到匹配线路，请尝试其他编号或名称", Modifier.testTag("lineFailure")) }
-                    else -> items(result.routes) { route ->
+                    result is StationPage -> {
+                        if (result.stations.isEmpty()) item { Text("未找到匹配站点，请尝试其他站名") }
+                        items(result.stations) { info -> StationRow(info) { model.openStation(info) } }
+                    }
+                    result is LinePage && result.routes.isEmpty() -> item { Text("未找到匹配线路，请尝试其他编号或名称", Modifier.testTag("lineFailure")) }
+                    result is LinePage -> items(result.routes) { route ->
                         HorizontalDivider()
                         Column(Modifier.fillMaxWidth().testTag("onlineRow").clickable { model.select(route) }.padding(vertical = 8.dp)) {
                             Text(route.name, style = MaterialTheme.typography.titleMedium)
@@ -114,8 +124,8 @@ internal fun LineFailure.description(): String {
         LineIssue.AUTH -> "鉴权失败，请检查高德 Key、签名和搜索服务权限"
         LineIssue.LIMIT -> "查询频率或配额超限，请稍后再试"
         LineIssue.NETWORK -> "连接失败，请检查网络后重试"
-        LineIssue.INVALID_DATA -> "高德返回的线路信息不完整"
-        LineIssue.SERVICE -> "高德线路查询暂不可用"
+        LineIssue.INVALID_DATA -> "高德返回的公交信息不完整"
+        LineIssue.SERVICE -> "高德公交查询暂不可用"
     }
     return message + (code?.let { "（$it）" } ?: "")
 }

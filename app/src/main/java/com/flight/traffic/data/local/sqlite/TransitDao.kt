@@ -67,8 +67,11 @@ internal class TransitDao(private val db: SQLiteDatabase) {
     private fun writeStop(stop: BusStop) {
         val values = stop.key.values().apply {
             put("name", stop.name)
-            put("latitude", stop.latitude)
-            put("longitude", stop.longitude)
+            // A line response may omit coordinates available from a station query.
+            if (stop.latitude != null) {
+                put("latitude", stop.latitude)
+                put("longitude", stop.longitude)
+            }
         }
         save("bus_stops", values, stopWhere, stop.key.args(), stop.updatedAt)
     }

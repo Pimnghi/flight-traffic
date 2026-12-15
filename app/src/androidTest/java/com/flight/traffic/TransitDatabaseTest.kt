@@ -29,6 +29,18 @@ class TransitDatabaseTest {
     }
 
     @Test
+    fun sameNameStationFavoriteKeepsCoordinatesAfterPartialRefresh() = runBlocking {
+        repo.saveStop(a)
+        repo.saveStop(b)
+        repo.setFavorite(a.key, true)
+        repo.saveStop(a.copy(updatedAt = 12, latitude = null, longitude = null))
+        assertEquals(listOf(a.copy(updatedAt = 12)), repo.favoriteStops(network))
+        assertEquals(b, repo.stop(b.key))
+        repo.setFavorite(a.key, false)
+        assertTrue(repo.favoriteStops(network).isEmpty())
+    }
+
+    @Test
     fun loopAndDirectionQueries() = runBlocking {
         repo.saveRoute(loop)
         val other = route.copy(key = route.key.copy(direction = "back"))

@@ -34,7 +34,16 @@ internal fun fareLabel(base: Float, total: Float): String? {
     }
 }
 
-private fun LatLonPoint.point() = if (
+internal fun stationInfo(
+    city: City, id: String?, name: String?, point: GeoPoint?, routes: List<BusRoute>, now: Long,
+): StationInfo? {
+    if (id.isNullOrBlank() || name.isNullOrBlank()) return null
+    val key = StopKey(Network(city.code, "amap"), id.trim())
+    val stop = BusStop(key, name.trim(), now, point?.latitude, point?.longitude)
+    return StationInfo(stop, routes.filter { it.key.network == key.network }.distinctBy { it.key })
+}
+
+internal fun LatLonPoint.point() = if (
     latitude in -90.0..90.0 && longitude in -180.0..180.0 && (latitude != 0.0 || longitude != 0.0)
 ) GeoPoint(latitude, longitude) else null
 

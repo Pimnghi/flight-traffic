@@ -154,7 +154,10 @@ private fun LazyListScope.stationContent(state: DetailState.Station, onOpen: (Tr
             }
         }
     }
-    item { MapPlaceholder() }
+    if (stop.key.network.source == "amap") {
+        item { com.flight.traffic.feature.home.CachedStationMap(stop) }
+        item { Text("以下仅列出已缓存完整站序的线路") }
+    } else item { MapPlaceholder() }
     item { Heading(stringResource(R.string.routes_count, state.routes.size)) }
     if (state.routes.isEmpty()) item { Text(stringResource(R.string.no_routes)) }
     items(state.routes) { route ->

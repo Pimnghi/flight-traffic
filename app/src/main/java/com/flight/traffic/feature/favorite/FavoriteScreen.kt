@@ -74,7 +74,10 @@ internal fun FavoriteScreen(
                 }
             } else if (showStops) {
                 items(state.stops) { stop ->
-                    FavoriteRow(stop.key, stop.name, null, !state.busy, onOpen, onRemove)
+                    val location = if (stop.latitude != null && stop.longitude != null) {
+                        stringResource(R.string.coordinates, stop.latitude, stop.longitude)
+                    } else "站点编号 ${stop.key.id}"
+                    FavoriteRow(stop.key, stop.name, if (demo) null else location, !state.busy, onOpen, onRemove)
                 }
             } else {
                 items(state.routes) { route ->

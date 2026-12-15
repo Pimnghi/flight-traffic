@@ -177,7 +177,7 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
                 Column {
                     if (state.demo && online !== favorites) {
                         TextButton(onClick = { useOnline = !useOnline }) {
-                            Text(if (useOnline) "返回演示收藏" else "查看高德收藏（${onlineSaved.routes.size} 条线路）")
+                            Text(if (useOnline) "返回演示收藏" else "查看高德收藏（${onlineSaved.routes.size} 条线路 · ${onlineSaved.stops.size} 个站点）")
                         }
                     }
                     FavoriteScreen(

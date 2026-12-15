@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flight.traffic.domain.model.City
 import com.flight.traffic.domain.model.BusRoute
+import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.data.remote.amap.reverseIn
 import com.flight.traffic.domain.repository.*
 import kotlinx.coroutines.CancellationException
@@ -18,7 +19,7 @@ internal sealed interface LineState {
     data class Query(
         val keyword: String,
         val page: Int,
-        val result: LinePage? = null,
+        val result: TransitPage? = null,
         val failure: LineFailure? = null,
     ) : LineState
 }
@@ -32,7 +33,63 @@ internal data class SelectedLine(
     val error: LineFailure? = null,
 )
 
-internal class LineViewModel(private val source: LineSearch, private val cache: TransitRepository) : ViewModel() {
+internal data class SelectedStation(
+    val info: StationInfo,
+    val loading: Boolean = true,
+    val cached: Boolean = false,
+    val incomplete: Boolean = false,
+)
+
+internal class LineViewModel(
+    private val source: LineSearch,
+    private val cache: TransitRepository,
+    private val mode: SearchMode,
+) : ViewModel() {
+    private val currentStation = MutableStateFlow<SelectedStation?>(null)
+    val station = currentStation.asStateFlow()
+    private val parents = ArrayDeque<Pair<SelectedLine, SelectedStation?>>()
+
+    fun leaveStation() {
+        job?.cancel()
+        val parent = parents.removeLastOrNull()
+        selection.value = parent?.first
+        currentStation.value = parent?.second
+    }
+
+    fun fromLine(stop: BusStop) {
+        val parent = selection.value ?: return
+        parents.addLast(parent to currentStation.value)
+        openStation(StationInfo(stop, listOf(parent.route)), lookup = true)
+    }
+
+    fun openStation(info: StationInfo, lookup: Boolean = false) {
+        job?.cancel()
+        val pending = SelectedStation(info)
+        currentStation.value = pending
+        selection.value = null
+        job = viewModelScope.launch {
+            val exact = if (!lookup) info else try {
+                source.stations(City.ZHUHAI, info.stop.name, 1).stations
+                    .singleOrNull { it.stop.key == info.stop.key }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            val resolved = exact ?: info
+            val cached = try {
+                cache.saveStop(resolved.stop)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            if (currentStation.value === pending) {
+                currentStation.value = SelectedStation(resolved, false, cached, exact == null)
+            }
+        }
+    }
     private val selection = MutableStateFlow<SelectedLine?>(null)
     val detail = selection.asStateFlow()
 
@@ -43,7 +100,8 @@ internal class LineViewModel(private val source: LineSearch, private val cache: 
 
     fun select(route: BusRoute) {
         val results = (mutable.value as? LineState.Query)?.result ?: return
-        val pending = SelectedLine(route, route.reverseIn(results.routes))
+        val candidates = currentStation.value?.info?.routes ?: (results as? LinePage)?.routes.orEmpty()
+        val pending = SelectedLine(route, route.reverseIn(candidates))
         job?.cancel()
         selection.value = pending
         job = viewModelScope.launch {
@@ -88,6 +146,9 @@ internal class LineViewModel(private val source: LineSearch, private val cache: 
 
     fun close() {
         job?.cancel()
+        parents.clear()
+        currentStation.value = null
+        selection.value = null
         mutable.value = LineState.Closed
     }
 
@@ -97,7 +158,11 @@ internal class LineViewModel(private val source: LineSearch, private val cache: 
         mutable.value = pending
         job = viewModelScope.launch {
             val response = try {
-                pending.copy(result = source.search(City.ZHUHAI, keyword, page))
+                val pageData = when (mode) {
+                    SearchMode.ROUTE -> source.search(City.ZHUHAI, keyword, page)
+                    SearchMode.STOP -> source.stations(City.ZHUHAI, keyword, page)
+                }
+                pending.copy(result = pageData)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: LineFailure) {

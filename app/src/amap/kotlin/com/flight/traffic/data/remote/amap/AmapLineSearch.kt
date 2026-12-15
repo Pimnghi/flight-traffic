@@ -3,6 +3,8 @@ package com.flight.traffic.data.remote.amap
 import android.content.Context
 import com.amap.api.services.busline.BusLineQuery
 import com.amap.api.services.busline.BusLineSearch
+import com.amap.api.services.busline.BusStationQuery
+import com.amap.api.services.busline.BusStationSearch
 import com.amap.api.services.core.AMapException
 import com.amap.api.services.core.AMapException.*
 import com.amap.api.services.core.ServiceSettings
@@ -24,6 +26,22 @@ internal class AmapLineSearch(private val app: Context) : LineSearch {
         }.distinctBy { it.key }
         if (lines.isNotEmpty() && routes.isEmpty()) invalidLine()
         LinePage(routes, routes.isNotEmpty() && page < result.pageCount)
+    }
+
+    override suspend fun stations(city: City, keyword: String, page: Int) = request {
+        val query = BusStationQuery(keyword, city.label)
+        query.pageNumber = page
+        val result = BusStationSearch(app, query).searchBusStation() ?: invalidLine()
+        val now = System.currentTimeMillis()
+        val raw = result.busStations.orEmpty()
+        val stations = raw.mapNotNull { item ->
+            val routes = item.busLineItems.orEmpty().mapNotNull {
+                lineSummary(city, it.busLineId, it.busLineName, it.originatingStation, it.terminalStation, now)
+            }
+            stationInfo(city, item.busStationId, item.busStationName, item.latLonPoint?.point(), routes, now)
+        }.distinctBy { it.stop.key }
+        if (raw.isNotEmpty() && stations.isEmpty()) invalidLine()
+        StationPage(stations, stations.isNotEmpty() && page < result.pageCount)
     }
 
     override suspend fun detail(route: BusRoute) = request {

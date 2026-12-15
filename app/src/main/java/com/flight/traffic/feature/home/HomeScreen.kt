@@ -182,8 +182,8 @@ internal fun QueryCard(
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.search_label), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (state.mode == SearchMode.ROUTE && BuildConfig.WITH_AMAP) {
-                    if (demo) "「查询」使用演示数据，真实线路请选高德在线查询" else "「查询」使用缓存，高德在线查询需联网"
+                if (BuildConfig.WITH_AMAP) {
+                    if (demo) "「查询」使用演示数据，真实公交请选高德在线查询" else "「查询」使用缓存，高德在线查询需联网"
                 } else stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodyMedium,
@@ -246,7 +246,7 @@ internal fun QueryCard(
                     }
                 }
             }
-            if (state.mode == SearchMode.ROUTE) OnlineLines(state.query)
+            OnlineLines(state.query, state.mode)
         }
     }
 }

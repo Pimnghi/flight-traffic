@@ -34,12 +34,12 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel) {
     val saved = favorites?.state?.collectAsStateWithLifecycle()?.value
     var showMap by rememberSaveable { mutableStateOf(false) }
     var consent by remember { mutableStateOf(false) }
-    val uri = LocalUriHandler.current
+    val station by model.station.collectAsStateWithLifecycle()
     Dialog(onDismissRequest = model::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = model::back) { Text("返回线路") }
+                    TextButton(onClick = model::back) { Text(if (station == null) "返回线路" else "返回站点") }
                     Text("高德公交", Modifier.weight(1f))
                     if (selected.cached && favorites != null && saved != null) {
                         val exists = selected.route.key in saved
@@ -64,32 +64,36 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel) {
                             if (showMap) showMap = false else consent = true
                         }) { Text(if (showMap) "收起地图" else "查看线路地图") }
                     }
-                    key(data.detail.route.key) { LineBody(data, showMap) }
+                    key(data.detail.route.key) { LineBody(data, showMap, model::fromLine) }
                 }
             }
         }
     }
-    if (consent) {
-        var failed by remember { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = { consent = false },
-            title = { Text("打开线路地图") },
-            text = {
-                Column {
-                    Text("高德地图 SDK 将联网加载地图，可能收集设备信息、IP 地址、网络状态和地图浏览区域。无需定位。")
-                    TextButton(onClick = { failed = runCatching { uri.openUri(POLICY) }.isFailure }) {
-                        Text(if (failed) POLICY else "高德地图开放平台隐私权政策")
-                    }
-                }
-            },
-            confirmButton = { Button(onClick = { consent = false; showMap = true }) { Text("同意并打开") } },
-            dismissButton = { TextButton(onClick = { consent = false }) { Text("取消") } },
-        )
-    }
+    if (consent) MapConsent("打开线路地图") { consent = false; showMap = it }
 }
 
 @Composable
-private fun LineBody(data: LineGeometry, showMap: Boolean) {
+internal fun MapConsent(title: String, onDecision: (Boolean) -> Unit) {
+    val uri = LocalUriHandler.current
+    var failed by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { onDecision(false) },
+        title = { Text(title) },
+        text = {
+            Column {
+                Text("高德地图 SDK 将联网加载地图，可能收集设备信息、IP 地址、网络状态和地图浏览区域。无需定位。")
+                TextButton(onClick = { failed = runCatching { uri.openUri(POLICY) }.isFailure }) {
+                    Text(if (failed) POLICY else "高德地图开放平台隐私权政策")
+                }
+            }
+        },
+        confirmButton = { Button(onClick = { onDecision(true) }) { Text("同意并打开") } },
+        dismissButton = { TextButton(onClick = { onDecision(false) }) { Text("取消") } },
+    )
+}
+
+@Composable
+private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) -> Unit) {
     val route = data.detail.route
     val stops = data.detail.stops
     val list = rememberLazyListState()
@@ -118,8 +122,13 @@ private fun LineBody(data: LineGeometry, showMap: Boolean) {
                     .semantics { this.selected = selected == index }
                     .clickable { selected = index },
             ) {
-                Text("${index + 1}   ${stop.name}" + if (showMap && stop.latitude == null) " · 暂无坐标" else "",
-                    Modifier.padding(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${index + 1}   ${stop.name}" + if (showMap && stop.latitude == null) " · 暂无坐标" else "",
+                        Modifier.weight(1f).padding(14.dp))
+                    TextButton(onClick = { onStation(stop) }, modifier = Modifier.testTag("openStop-$index")) {
+                        Text("站点详情")
+                    }
+                }
             }
         }
     }
