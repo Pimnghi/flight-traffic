@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.flight.traffic.BuildConfig
 import com.flight.traffic.R
 import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.feature.search.HistoryRow
@@ -181,7 +182,9 @@ internal fun QueryCard(
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.search_label), style = MaterialTheme.typography.titleMedium)
             Text(
-                stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
+                if (state.mode == SearchMode.ROUTE && BuildConfig.WITH_AMAP) {
+                    if (demo) "「查询」使用演示数据，真实线路请选高德在线查询" else "「查询」使用缓存，高德在线查询需联网"
+                } else stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -243,6 +246,7 @@ internal fun QueryCard(
                     }
                 }
             }
+            if (state.mode == SearchMode.ROUTE) OnlineLines(state.query)
         }
     }
 }

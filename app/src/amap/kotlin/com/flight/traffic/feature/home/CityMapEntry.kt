@@ -26,7 +26,7 @@ import com.amap.api.maps.model.LatLng
 import com.flight.traffic.BuildConfig
 import kotlinx.coroutines.delay
 
-private const val POLICY = "https://lbs.amap.com/pages/privacy/"
+internal const val POLICY = "https://lbs.amap.com/pages/privacy/"
 
 @Composable
 internal fun CityMapEntry() {

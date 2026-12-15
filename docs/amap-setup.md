@@ -4,7 +4,7 @@
 
 2026-12-15 核对。[地图更新日志](https://lbs.amap.com/api/android-sdk/changelog/3d)已列出 11.3.300，[Maven Central 合包元数据](https://repo.maven.apache.org/maven2/com/amap/api/3dmap-location-search/maven-metadata.xml)当时的 release 为 `11.3.100_loc11.3.101_sea9.8.1`。按[官方远程依赖说明](https://lbs.amap.com/api/android-sdk/guide/create-project/android-studio-create-project)使用 Maven Central，在版本目录锁定已下载验证的合包，避免动态版本以及单独引入重复的搜索或定位组件。
 
-Debug 和 Release 分别根据对应 Key 是否非空自动启用高德。修改 Key 后请同步 Gradle。`-PwithAmap=false` 强制离线且不读取密钥，`-PwithAmap=true` 强制启用两种构建的高德依赖。首页「查看珠海地图」每次打开都需要确认，只有同意后才初始化地图并联网。未配置 Key 时仅显示提示。地图不叠加演示公交数据，不申请定位权限。合包包含定位组件，后续仍优先使用原生定位，接入前需评估全部组件的隐私披露。
+Debug 和 Release 分别根据对应 Key 是否非空自动启用高德。修改 Key 后请同步 Gradle。`-PwithAmap=false` 强制离线且不读取密钥，`-PwithAmap=true` 强制启用两种构建的高德依赖。「查看珠海地图」与「高德在线查线路」分别征求同意，确认后才初始化对应服务并联网。未配置 Key 时仅显示提示。地图不叠加演示公交数据，不申请定位权限。合包包含定位组件，后续仍优先使用原生定位，接入前需评估全部组件的隐私披露。
 
 ## 申请与配置
 
@@ -36,3 +36,11 @@ Debug 和 Release 分别根据对应 Key 是否非空自动启用高德。修改
 - [公交线路与站点指南](https://lbs.amap.com/api/android-sdk/guide/map-data/bus)中的 BusLineSearch.searchBusLineAsyn 与 BusStationSearch.searchBusStationAsyn 存在。BusStationQuery 支持关键词与城市，不能据此认定支持坐标周边公交站搜索。该能力需另行验证官方接口。
 - [公交路径规划指南](https://lbs.amap.com/api/android-sdk/guide/route-plan/bus)示例使用 RouteSearch。当前包还提供 RouteSearchV2.calculateBusRouteAsyn。方法存在不代表账号有权调用，也不能证明珠海数据覆盖。正式适配前需验证方向 ID、站序、字段缺失和单位。
 - [初始化与隐私要求](https://lbs.amap.com/api/maps-sdk-for-android/guide/create-project/dev-attention)已核对，创建 MapView 前依次调用 updatePrivacyShow 和 updatePrivacyAgree。签名测试仅检查 MapView 构造器、MapsInitializer 和 ServiceSettings 的 updatePrivacyShow / updatePrivacyAgree 等公开方法。不得把打开说明或勾选应用偏好当成同意。下一步参见[接入检查清单](phase4-readiness.md)。
+
+## Phase 4.3 珠海线路验证
+
+2026-12-15 在 Medium_Phone 的 Debug 包中用「1路」进行授权查询。高德结果弹窗显示多个方向，包括香洲与青茂口岸总站之间的双向结果。关键词检索会包含相关线路，不能把整页都标成 1 路。仅验证本次搜索和结果展示，不代表全市覆盖或站序、班次完整。
+
+首页及搜索页的「查询」和键盘提交保持本地行为。「高德在线查线路」确认后通过 ServiceSettings 完成隐私设置，在 IO 线程调用 BusLineSearch.searchBusLine，保留供应商 ID 及起终点。在线摘要仅在当前页面展示，不写入演示库、历史或线路缓存，不覆盖后续详情的站序。
+
+LineSearchTest 的联网用例默认跳过。只有用户明确授权后才可向 instrumentation 传入 consentZhuhaiLineProbe=yes。断言限定为在线弹窗专用标记，避免读到首页收藏。

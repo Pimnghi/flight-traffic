@@ -1,0 +1,65 @@
+package com.flight.traffic.data.remote.amap
+
+import android.content.Context
+import com.amap.api.services.busline.BusLineQuery
+import com.amap.api.services.busline.BusLineSearch
+import com.amap.api.services.core.AMapException
+import com.amap.api.services.core.AMapException.*
+import com.amap.api.services.core.ServiceSettings
+import com.flight.traffic.domain.model.*
+import com.flight.traffic.domain.repository.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+internal class AmapLineSearch(private val app: Context) : LineSearch {
+    // Called only after the user accepts the search disclosure.
+    override suspend fun search(city: City, keyword: String, page: Int) = withContext(Dispatchers.IO) {
+        try {
+            ServiceSettings.updatePrivacyShow(app, true, true)
+            ServiceSettings.updatePrivacyAgree(app, true)
+            val query = BusLineQuery(keyword, BusLineQuery.SearchType.BY_LINE_NAME, city.label)
+            query.pageNumber = page
+            val result = BusLineSearch(app, query).searchBusLine()
+                ?: throw LineFailure(LineIssue.INVALID_DATA)
+            val now = System.currentTimeMillis()
+            val lines = result.busLines.orEmpty()
+            val routes = lines.mapNotNull {
+                lineSummary(city, it.busLineId, it.busLineName, it.originatingStation, it.terminalStation, now)
+            }.distinctBy { it.key }
+            if (lines.isNotEmpty() && routes.isEmpty()) throw LineFailure(LineIssue.INVALID_DATA)
+            LinePage(routes, routes.isNotEmpty() && page < result.pageCount)
+        } catch (e: AMapException) {
+            throw LineFailure(lineIssue(e.errorCode), e.errorCode)
+        } catch (_: LinkageError) {
+            throw LineFailure(LineIssue.SERVICE)
+        }
+    }
+}
+
+internal fun lineSummary(
+    city: City, id: String?, name: String?, start: String?, end: String?, timestamp: Long,
+): BusRoute? {
+    if (id.isNullOrBlank() || name.isNullOrBlank()) return null
+    val origin = start?.trim()?.takeIf { it.isNotEmpty() }
+    val destination = end?.trim()?.takeIf { it.isNotEmpty() }
+    // Preserve supplier IDs even when opposite directions have different IDs.
+    val direction = if (origin != null && destination != null) "$origin → $destination" else name.trim()
+    return BusRoute(
+        key = RouteKey(Network(city.code, "amap"), id.trim(), direction),
+        name = name.trim(),
+        origin = origin,
+        destination = destination,
+        updatedAt = timestamp,
+    )
+}
+
+internal fun lineIssue(code: Int) = when (code) {
+    CODE_AMAP_SIGNATURE_ERROR, CODE_AMAP_INVALID_USER_KEY, CODE_AMAP_INVALID_USER_SCODE,
+    CODE_AMAP_USERKEY_PLAT_NOMATCH, CODE_AMAP_INSUFFICIENT_PRIVILEGES,
+    CODE_AMAP_USER_KEY_RECYCLED -> LineIssue.AUTH
+    CODE_AMAP_DAILY_QUERY_OVER_LIMIT, CODE_AMAP_ACCESS_TOO_FREQUENT,
+    CODE_AMAP_IP_QUERY_OVER_LIMIT -> LineIssue.LIMIT
+    CODE_AMAP_CLIENT_NETWORK_EXCEPTION, CODE_AMAP_CLIENT_SOCKET_TIMEOUT_EXCEPTION,
+    CODE_AMAP_ENGINE_CONNECT_TIMEOUT, CODE_AMAP_ENGINE_RETURN_TIMEOUT -> LineIssue.NETWORK
+    else -> LineIssue.SERVICE
+}
