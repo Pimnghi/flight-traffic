@@ -23,6 +23,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -194,26 +197,50 @@ internal fun QueryCard(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stack = maxWidth < 290.dp * LocalDensity.current.fontScale
                 val hint = if (state.mode == SearchMode.ROUTE) R.string.route_hint else R.string.stop_hint
-                OutlinedTextField(
-                    value = state.query,
-                    onValueChange = onQueryChange,
-                    modifier = Modifier.weight(1f),
-                    label = { Text(stringResource(hint), maxLines = 1) },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { submit() }),
-                )
-                Spacer(Modifier.width(10.dp))
-                Button(
-                    onClick = submit,
-                    enabled = state.canSearch,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.heightIn(min = 56.dp),
-                ) { Text(stringResource(R.string.search)) }
+                val field: @Composable (Modifier) -> Unit = { modifier ->
+                    OutlinedTextField(
+                        value = state.query,
+                        onValueChange = onQueryChange,
+                        modifier = modifier,
+                        label = { Text(stringResource(hint)) },
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.medium,
+                        trailingIcon = if (state.query.isEmpty()) null else {
+                            {
+                                val label = stringResource(R.string.clear_query)
+                                IconButton(
+                                    onClick = { onQueryChange("") },
+                                    modifier = Modifier.semantics { contentDescription = label },
+                                ) { Text("×", style = MaterialTheme.typography.titleLarge) }
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { submit() }),
+                    )
+                }
+                val button: @Composable (Modifier) -> Unit = { modifier ->
+                    Button(
+                        onClick = submit,
+                        enabled = state.canSearch,
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = modifier.heightIn(min = 56.dp),
+                    ) { Text(stringResource(R.string.search)) }
+                }
+                if (stack) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        field(Modifier.fillMaxWidth())
+                        button(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        field(Modifier.weight(1f))
+                        button(Modifier)
+                    }
+                }
             }
         }
     }

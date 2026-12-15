@@ -1,6 +1,7 @@
 package com.flight.traffic.feature.navigation
 
 import android.net.Uri
+import androidx.lifecycle.createSavedStateHandle
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.TransitRepository
 import com.flight.traffic.feature.detail.DetailScreen
@@ -16,9 +17,14 @@ import androidx.compose.foundation.layout.*
 import com.flight.traffic.feature.settings.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import com.flight.traffic.feature.search.Results
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -65,7 +71,7 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
     val selected = Tab.entries.find { it.route == entry?.destination?.route } ?: Tab.HOME
     val settings = settingsViewModel()
     val preferences by settings.state.collectAsStateWithLifecycle()
-    val home = viewModel { HomeViewModel(DefaultCityRepository(preferences.values.city)) }
+    val home = viewModel { HomeViewModel(DefaultCityRepository(preferences.values.city), createSavedStateHandle()) }
     val input by home.uiState.collectAsStateWithLifecycle()
     val state by search.state.collectAsStateWithLifecycle()
     val searching = entry?.destination?.route == "search"
@@ -94,9 +100,10 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
         }
     }
 
-    fun openSearch() {
+    fun openSearch(submitted: Boolean = true) {
         focus.clearFocus()
         if (!searching) nav.navigate("search") { launchSingleTop = true }
+        nav.currentBackStackEntry?.savedStateHandle?.set("submitted", submitted)
     }
 
     fun submit() {
@@ -111,10 +118,13 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
         search.submit(item.kind, item.keyword)
     }
 
+    val density = LocalDensity.current
+    val compactKeyboard = LocalWindowInfo.current.containerSize.height < with(density) { 480.dp.roundToPx() } &&
+        WindowInsets.ime.getBottom(density) > 0
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (Tab.entries.any { it.route == entry?.destination?.route }) NavigationBar {
+            if (!compactKeyboard && Tab.entries.any { it.route == entry?.destination?.route }) NavigationBar {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = selected == tab,
@@ -135,7 +145,7 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(Tab.TRANSFER.route) {
-                val transfer = viewModel { TransferViewModel(search.catalog) }
+                val transfer = viewModel { TransferViewModel(search.catalog, saved = createSavedStateHandle()) }
                 TransferScreen(transfer, state.demo)
             }
             composable("nearby") {
@@ -182,7 +192,7 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
                     onReload = favorites::reload,
                     onHistory = {
                         search.reset()
-                        openSearch()
+                        openSearch(submitted = false)
                     },
                     onRepeat = ::repeatSearch,
                     onModeChange = home::selectMode,
@@ -190,16 +200,25 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
                     onSearch = ::submit,
                 )
             }
-            composable("search") {
+            composable("search") { page ->
+                LaunchedEffect(page) {
+                    if (page.savedStateHandle.get<Boolean>("submitted") == true && search.state.value.results == Results.Idle) {
+                        search.submit(input.mode, input.query, record = false)
+                    }
+                }
                 SearchScreen(
                     input = input,
                     state = state,
                     onBack = { nav.popBackStack() },
                     onMode = {
-                        if (it != input.mode) search.reset()
+                        if (it != input.mode) {
+                            page.savedStateHandle["submitted"] = false
+                            search.reset()
+                        }
                         home.selectMode(it)
                     },
                     onEdit = {
+                        page.savedStateHandle["submitted"] = false
                         search.reset()
                         home.editQuery(it)
                     },

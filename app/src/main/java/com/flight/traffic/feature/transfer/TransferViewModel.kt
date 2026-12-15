@@ -1,6 +1,7 @@
 package com.flight.traffic.feature.transfer
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.flight.traffic.data.repository.SearchCatalog
 import com.flight.traffic.domain.model.BusStop
@@ -33,11 +34,36 @@ data class TransferState(
 class TransferViewModel(
     private val catalog: SearchCatalog,
     private val planner: TransitPlanner? = null,
+    private val saved: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
     val available = planner != null && !catalog.demo
     private val mutable = MutableStateFlow(TransferState())
     val state = mutable.asStateFlow()
     private var job: Job? = null
+
+    init {
+        val start = saved.get<String>("start")
+        val end = saved.get<String>("end")
+        if (start != null || end != null) {
+            mutable.value = TransferState(loading = true)
+            job = viewModelScope.launch {
+                try {
+                    val from = start?.let { catalog.stopById(it) }
+                    val to = end?.let { catalog.stopById(it) }
+                    mutable.value = TransferState(from, to)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    mutable.value = TransferState(failed = true)
+                }
+            }
+        }
+    }
+
+    private fun saveEndpoints() {
+        saved["start"] = mutable.value.start?.key?.id
+        saved["end"] = mutable.value.end?.key?.id
+    }
 
     fun pick(endpoint: Endpoint) {
         mutable.update { it.copy(picking = endpoint) }
@@ -69,11 +95,13 @@ class TransferViewModel(
                 plans = if (stop == null) it.plans else null,
             )
         }
+        saveEndpoints()
     }
 
     fun swap() {
         job?.cancel()
         mutable.update { TransferState(start = it.end, end = it.start) }
+        saveEndpoints()
     }
 
     fun plan() {

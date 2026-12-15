@@ -1,6 +1,10 @@
 package com.flight.traffic.feature.transfer
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -85,6 +89,7 @@ internal fun TransferScreen(model: TransferViewModel, demo: Boolean) {
         onDismissRequest = { model.choose(null) },
         title = { Text(stringResource(if (picking == Endpoint.START) R.string.select_start else R.string.select_end)) },
         text = {
+            val focus = LocalFocusManager.current
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 item {
                     OutlinedTextField(
@@ -92,12 +97,17 @@ internal fun TransferScreen(model: TransferViewModel, demo: Boolean) {
                         onValueChange = model::filter,
                         label = { Text(stringResource(R.string.stop_hint)) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                     )
                     Text(stringResource(if (demo) R.string.demo_notice else R.string.pick_hint))
                 }
                 when {
                     state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    state.failed -> item { TextButton(onClick = { model.filter(state.query) }) { Text(stringResource(R.string.reload)) } }
+                    state.failed -> item {
+                        Text(stringResource(R.string.search_failed), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { model.filter(state.query) }) { Text(stringResource(R.string.reload)) }
+                    }
                     state.matches.isEmpty() -> item { Text(stringResource(R.string.no_results)) }
                     else -> items(state.matches) { stop ->
                         Column(Modifier.fillMaxWidth().clickable { model.choose(stop) }.padding(vertical = 10.dp)) {

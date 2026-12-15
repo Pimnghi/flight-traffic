@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.TrafficHeader
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.domain.model.SearchKind
 import com.flight.traffic.domain.model.TransitKey
@@ -42,14 +45,7 @@ internal fun SearchScreen(
         if (state.results is Results.Loading) scroll.scrollToItem(0)
     }
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.back_home)) }
-            Spacer(Modifier.weight(1f))
-            Text(input.city, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.titleMedium)
-        }
+        TrafficHeader(input.city, onBack, R.string.back_home)
         LazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
             state = scroll,
@@ -61,7 +57,10 @@ internal fun SearchScreen(
             when (val results = state.results) {
                 Results.Idle -> Unit
                 Results.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                Results.Failed -> item { Text(stringResource(R.string.search_failed), color = MaterialTheme.colorScheme.error) }
+                Results.Failed -> item {
+                    Text(stringResource(R.string.search_failed), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = onSubmit) { Text(stringResource(R.string.reload)) }
+                }
                 is Results.Ready -> {
                     item {
                         Text(
@@ -132,7 +131,11 @@ internal fun HistoryRow(entry: HistoryEntry, repeat: (HistoryEntry) -> Unit, del
             Text("$kind · $time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (delete != null) {
-            TextButton(onClick = { delete(entry.id) }) { Text(stringResource(R.string.delete_entry)) }
+            val label = stringResource(R.string.remove_history_label, entry.keyword)
+            TextButton(
+                onClick = { delete(entry.id) },
+                modifier = Modifier.semantics { contentDescription = label },
+            ) { Text(stringResource(R.string.delete_entry)) }
         }
     }
 }

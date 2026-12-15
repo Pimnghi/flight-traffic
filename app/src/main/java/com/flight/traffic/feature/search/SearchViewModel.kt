@@ -48,7 +48,7 @@ class SearchViewModel(
         mutable.update { it.copy(results = Results.Idle) }
     }
 
-    fun submit(kind: SearchKind, input: String) {
+    fun submit(kind: SearchKind, input: String, record: Boolean = true) {
         val keyword = input.trim()
         if (keyword.isBlank()) return
         val request = ++revision
@@ -64,7 +64,7 @@ class SearchViewModel(
                     Results.Failed
                 }
                 if (request == revision) mutable.update { it.copy(results = result) }
-                if (result is Results.Ready) updateHistory { repository.recordSearch(city, kind, keyword) }
+                if (record && result is Results.Ready) updateHistory { repository.recordSearch(city, kind, keyword) }
             }
         }
     }

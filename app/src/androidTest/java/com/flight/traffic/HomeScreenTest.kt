@@ -13,6 +13,24 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
+import com.flight.traffic.feature.transfer.TransferViewModel
+import com.flight.traffic.feature.transfer.TransferScreen
+import androidx.lifecycle.SavedStateHandle
+import com.flight.traffic.feature.home.HomeUiState
+import com.flight.traffic.feature.home.QueryCard
 import com.flight.traffic.feature.navigation.TrafficNavHost
 import com.flight.traffic.ui.theme.FLightTrafficTheme
 import androidx.activity.compose.setContent
@@ -50,6 +68,66 @@ class HomeScreenTest {
     @After
     fun closeDatabase() {
         helper?.close()
+    }
+
+    @Test
+    fun landscapeRestoresStopsAndCanReopenPicker() {
+        val db = DatabaseHelper(compose.activity, null)
+        helper = db
+        val catalog = SearchCatalog(SQLiteTransitRepository(db), Network("test", "demo"), true)
+        val saved = SavedStateHandle(mapOf("start" to "stop-0", "end" to "stop-2"))
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                val model = viewModel(key = "restored-transfer") { TransferViewModel(catalog, saved = saved) }
+                DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(640.dp, 320.dp))) {
+                    FLightTrafficTheme { TransferScreen(model, demo = true) }
+                }
+            }
+        }
+        awaitText("示例广场")
+        compose.onNodeWithText("示例公园").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("互换起终点").performScrollTo().performClick()
+        compose.onNode(hasText("起点") and hasText("示例公园")).performScrollTo().performClick()
+        awaitText("测试站")
+        compose.onNodeWithText("测试站").performScrollTo().performClick()
+        compose.runOnIdle {
+            org.junit.Assert.assertEquals("stop-1", saved.get<String>("start"))
+            org.junit.Assert.assertEquals("stop-0", saved.get<String>("end"))
+        }
+    }
+
+    @Test
+    fun narrowLargeTextStacksSearchButtonBelowInput() {
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                val density = LocalDensity.current.density
+                CompositionLocalProvider(LocalDensity provides Density(density, 1.6f)) {
+                    FLightTrafficTheme {
+                        Box(Modifier.width(300.dp)) {
+                            QueryCard(HomeUiState("珠海市"), true, {}, {}, {})
+                        }
+                    }
+                }
+            }
+        }
+        val input = compose.onNode(hasSetTextAction()).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithText("查询").assertIsDisplayed().getUnclippedBoundsInRoot()
+        org.junit.Assert.assertTrue(button.top >= input.bottom)
+    }
+
+    @Test
+    fun keyboardSearchClearAndHistoryAccessibility() {
+        useTestDatabase()
+        val input = compose.onNode(hasSetTextAction())
+        input.performTextInput("123")
+        compose.onNodeWithContentDescription("清除输入").performClick()
+        compose.onNodeWithText("查询").assertIsNotEnabled()
+        input.performTextInput("1")
+        input.performImeAction()
+        awaitText("查询结果（2）")
+        awaitText("删除")
+        compose.onNodeWithContentDescription("删除搜索记录 1").performScrollTo().performClick()
+        awaitText("暂无搜索记录")
     }
 
     @Test

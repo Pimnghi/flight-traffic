@@ -7,9 +7,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import androidx.lifecycle.SavedStateHandle
 
 class HomeViewModelTest {
     private val model = HomeViewModel(DefaultCityRepository())
+
+    @Test
+    fun restoresQueryAndClearsItOnModeChange() {
+        val saved = SavedStateHandle()
+        fun restored() = HomeViewModel(DefaultCityRepository(), saved)
+        val first = restored()
+        first.selectMode(SearchMode.STOP)
+        first.editQuery("示例广场")
+        assertEquals(first.uiState.value, restored().uiState.value)
+        restored().selectMode(SearchMode.ROUTE)
+        assertEquals("", restored().uiState.value.query)
+    }
 
     @Test
     fun startsWithZhuhaiAndRouteSearch() {

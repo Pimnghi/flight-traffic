@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.feature.favorite.FavoriteError
 import com.flight.traffic.feature.favorite.FavoriteState
@@ -32,16 +33,10 @@ internal fun DetailScreen(
     onSwitch: (RouteKey) -> Unit,
 ) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        TrafficHeader(
+            title = stringResource(if (line) R.string.line_detail else R.string.station_detail),
+            onBack = onBack,
         ) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.detail_back)) }
-            Text(
-                stringResource(if (line) R.string.line_detail else R.string.station_detail),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-            )
             val key = when (state) {
                 is DetailState.Line -> state.detail.route.key
                 is DetailState.Station -> state.stop.key

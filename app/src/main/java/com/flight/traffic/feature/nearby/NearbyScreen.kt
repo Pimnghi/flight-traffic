@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.domain.model.StopKey
 import com.flight.traffic.domain.repository.NearbyStatus
 import com.flight.traffic.domain.repository.NearbyStop
@@ -23,9 +24,7 @@ internal fun NearbyScreen(
     onStop: (StopKey) -> Unit,
 ) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.widthIn(max = 600.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.detail_back)) }
-            Text(stringResource(R.string.nearby), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        TrafficHeader(stringResource(R.string.nearby), onBack) {
             TextButton(onClick = onRefresh, enabled = state != NearbyStatus.Loading) {
                 Text(stringResource(R.string.reload))
             }

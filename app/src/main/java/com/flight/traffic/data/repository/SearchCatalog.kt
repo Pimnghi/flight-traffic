@@ -14,6 +14,11 @@ class SearchCatalog(
 
     private val initLock = Mutex()
 
+    suspend fun stopById(id: String): BusStop? {
+        prepare()
+        return repository.stop(StopKey(network, id))
+    }
+
     private suspend fun prepare() = initLock.withLock {
         if (demo && !initialized) {
             seedDemo()

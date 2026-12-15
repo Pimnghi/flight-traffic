@@ -13,6 +13,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.flight.traffic.domain.model.TransitKey
 import com.flight.traffic.domain.model.directionLabel
 
@@ -100,7 +102,12 @@ private fun FavoriteRow(
                     Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            TextButton(onClick = { onRemove(key) }, enabled = enabled) {
+            val label = stringResource(R.string.remove_saved_label, listOfNotNull(name, subtitle).joinToString(" "))
+            TextButton(
+                onClick = { onRemove(key) },
+                enabled = enabled,
+                modifier = Modifier.semantics { contentDescription = label },
+            ) {
                 Text(stringResource(R.string.remove_item))
             }
         }
