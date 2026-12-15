@@ -3,6 +3,8 @@ package com.flight.traffic.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flight.traffic.domain.model.City
+import com.flight.traffic.domain.model.BusRoute
+import com.flight.traffic.data.remote.amap.reverseIn
 import com.flight.traffic.domain.repository.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -21,7 +23,61 @@ internal sealed interface LineState {
     ) : LineState
 }
 
-internal class LineViewModel(private val source: LineSearch) : ViewModel() {
+internal data class SelectedLine(
+    val route: BusRoute,
+    val reverse: BusRoute?,
+    val data: LineGeometry? = null,
+    val cached: Boolean = false,
+    val offline: Boolean = false,
+    val error: LineFailure? = null,
+)
+
+internal class LineViewModel(private val source: LineSearch, private val cache: TransitRepository) : ViewModel() {
+    private val selection = MutableStateFlow<SelectedLine?>(null)
+    val detail = selection.asStateFlow()
+
+    fun back() {
+        job?.cancel()
+        selection.value = null
+    }
+
+    fun select(route: BusRoute) {
+        val results = (mutable.value as? LineState.Query)?.result ?: return
+        val pending = SelectedLine(route, route.reverseIn(results.routes))
+        job?.cancel()
+        selection.value = pending
+        job = viewModelScope.launch {
+            val response = try {
+                val data = source.detail(route)
+                val saved = try {
+                    cache.saveRoute(data.detail)
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
+                pending.copy(data = data, cached = saved)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val previous = try {
+                    cache.route(route.key)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                pending.copy(
+                    data = previous?.let { LineGeometry(it, emptyList()) },
+                    cached = previous != null,
+                    offline = previous != null,
+                    error = e as? LineFailure ?: LineFailure(LineIssue.SERVICE),
+                )
+            }
+            if (selection.value === pending) selection.value = response
+        }
+    }
     private val mutable = MutableStateFlow<LineState>(LineState.Closed)
     val state = mutable.asStateFlow()
     private var job: Job? = null

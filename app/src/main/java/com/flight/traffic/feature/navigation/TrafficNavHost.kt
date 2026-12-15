@@ -17,6 +17,11 @@ import androidx.compose.foundation.layout.*
 import com.flight.traffic.feature.settings.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import com.flight.traffic.feature.search.Results
 import androidx.compose.runtime.getValue
@@ -43,6 +48,8 @@ import com.flight.traffic.data.repository.DefaultCityRepository
 import com.flight.traffic.feature.home.HomeScreen
 import com.flight.traffic.feature.home.HomeViewModel
 
+internal val LocalOnlineFavorites = staticCompositionLocalOf<FavoriteViewModel?> { null }
+
 private enum class Tab(val route: String, val label: Int, val icon: Int) {
     HOME("home", R.string.home, R.drawable.ic_home),
     TRANSFER("transfer", R.string.transfer, R.drawable.ic_transfer),
@@ -56,13 +63,20 @@ fun TrafficNavHost() {
     val search = viewModel {
         SearchViewModel(app.searchRepository, SearchCatalog(app.searchRepository, app.searchNetwork, app.demoMode))
     }
-    TrafficNavHost(search, app.searchRepository, app.searchNetwork)
+    val network = Network(City.ZHUHAI.code, "amap")
+    val online = viewModel(key = "favorites:$network") { FavoriteViewModel(app.transitRepository, network) }
+    CompositionLocalProvider(LocalOnlineFavorites provides online) {
+        TrafficNavHost(search, app.searchRepository, app.searchNetwork)
+    }
 }
 
 @Composable
 internal fun TrafficNavHost(search: SearchViewModel, repository: TransitRepository, network: Network) {
     val favorites = viewModel(key = "favorites:$network") { FavoriteViewModel(repository, network) }
     val saved by favorites.state.collectAsStateWithLifecycle()
+    val online = LocalOnlineFavorites.current ?: favorites
+    val onlineSaved by online.state.collectAsStateWithLifecycle()
+    val realRepository = (LocalContext.current.applicationContext as FLightTrafficApplication).transitRepository
     val nearby = viewModel(key = "nearby:$network") { NearbyViewModel(search.catalog, repository) }
     val nearbyState by nearby.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
@@ -158,13 +172,22 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
                 )
             }
             composable(Tab.SAVED.route) {
-                FavoriteScreen(
-                    state = saved,
-                    demo = state.demo,
-                    onOpen = { openDetail(it) },
-                    onRemove = { favorites.setFavorite(it, false) },
-                    onReload = favorites::reload,
-                )
+                var useOnline by rememberSaveable { mutableStateOf(false) }
+                val active = if (useOnline) online else favorites
+                Column {
+                    if (state.demo && online !== favorites) {
+                        TextButton(onClick = { useOnline = !useOnline }) {
+                            Text(if (useOnline) "返回演示收藏" else "查看高德收藏（${onlineSaved.routes.size} 条线路）")
+                        }
+                    }
+                    FavoriteScreen(
+                        state = if (useOnline) onlineSaved else saved,
+                        demo = state.demo && !useOnline,
+                        onOpen = { openDetail(it) },
+                        onRemove = { active.setFavorite(it, false) },
+                        onReload = active::reload,
+                    )
+                }
             }
             composable(Tab.SETTINGS.route) {
                 SettingsScreen(
@@ -237,15 +260,17 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
                     val network = Network(arg("city"), arg("source"))
                     val key = args.getString("direction")?.let { RouteKey(network, arg("id"), it) }
                         ?: StopKey(network, arg("id"))
-                    val model = viewModel { DetailViewModel(repository, key) }
+                    val real = network.source == "amap" && online !== favorites
+                    val active = if (real) online else favorites
+                    val model = viewModel { DetailViewModel(if (real) realRepository else repository, key) }
                     val detail by model.state.collectAsStateWithLifecycle()
                     DetailScreen(
                         state = detail,
                         line = key is RouteKey,
-                        favorites = saved,
-                        onFavorite = { favorites.setFavorite(key, it) },
-                        onReload = favorites::reload,
-                        demo = state.demo,
+                        favorites = if (real) onlineSaved else saved,
+                        onFavorite = { active.setFavorite(key, it) },
+                        onReload = active::reload,
+                        demo = state.demo && !real,
                         onBack = { nav.popBackStack() },
                         onRetry = model::load,
                         onOpen = { openDetail(it) },

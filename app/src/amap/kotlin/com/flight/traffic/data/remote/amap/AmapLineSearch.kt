@@ -13,21 +13,33 @@ import kotlinx.coroutines.withContext
 
 internal class AmapLineSearch(private val app: Context) : LineSearch {
     // Called only after the user accepts the search disclosure.
-    override suspend fun search(city: City, keyword: String, page: Int) = withContext(Dispatchers.IO) {
+    override suspend fun search(city: City, keyword: String, page: Int) = request {
+        val query = BusLineQuery(keyword, BusLineQuery.SearchType.BY_LINE_NAME, city.label)
+        query.pageNumber = page
+        val result = BusLineSearch(app, query).searchBusLine() ?: invalidLine()
+        val now = System.currentTimeMillis()
+        val lines = result.busLines.orEmpty()
+        val routes = lines.mapNotNull {
+            lineSummary(city, it.busLineId, it.busLineName, it.originatingStation, it.terminalStation, now)
+        }.distinctBy { it.key }
+        if (lines.isNotEmpty() && routes.isEmpty()) invalidLine()
+        LinePage(routes, routes.isNotEmpty() && page < result.pageCount)
+    }
+
+    override suspend fun detail(route: BusRoute) = request {
+        val city = City.entries.single { it.code == route.key.network.city }
+        val query = BusLineQuery(route.key.id, BusLineQuery.SearchType.BY_LINE_ID, city.label)
+        query.extensions = "all"
+        val line = BusLineSearch(app, query).searchBusLine()?.busLines
+            ?.singleOrNull { it.busLineId == route.key.id } ?: invalidLine()
+        line.toGeometry(route, System.currentTimeMillis())
+    }
+
+    private suspend fun <T> request(block: () -> T): T = withContext(Dispatchers.IO) {
         try {
             ServiceSettings.updatePrivacyShow(app, true, true)
             ServiceSettings.updatePrivacyAgree(app, true)
-            val query = BusLineQuery(keyword, BusLineQuery.SearchType.BY_LINE_NAME, city.label)
-            query.pageNumber = page
-            val result = BusLineSearch(app, query).searchBusLine()
-                ?: throw LineFailure(LineIssue.INVALID_DATA)
-            val now = System.currentTimeMillis()
-            val lines = result.busLines.orEmpty()
-            val routes = lines.mapNotNull {
-                lineSummary(city, it.busLineId, it.busLineName, it.originatingStation, it.terminalStation, now)
-            }.distinctBy { it.key }
-            if (lines.isNotEmpty() && routes.isEmpty()) throw LineFailure(LineIssue.INVALID_DATA)
-            LinePage(routes, routes.isNotEmpty() && page < result.pageCount)
+            block()
         } catch (e: AMapException) {
             throw LineFailure(lineIssue(e.errorCode), e.errorCode)
         } catch (_: LinkageError) {

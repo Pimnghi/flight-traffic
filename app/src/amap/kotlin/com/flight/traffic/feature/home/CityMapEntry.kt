@@ -80,7 +80,11 @@ internal fun CityMapEntry() {
 }
 
 @Composable
-private fun CityMap(camera: MutableState<CameraPosition>, retry: () -> Unit) {
+internal fun CityMap(
+    camera: MutableState<CameraPosition>,
+    onReady: (AMap) -> Unit = {},
+    retry: () -> Unit,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var loaded by remember { mutableStateOf(false) }
@@ -102,7 +106,12 @@ private fun CityMap(camera: MutableState<CameraPosition>, retry: () -> Unit) {
             created = mapView
             mapView.onCreate(null)
             val map = checkNotNull(mapView.map)
-            map.setOnMapLoadedListener { loaded = true }
+            map.setOnMapLoadedListener {
+                if (created === mapView && !loaded) {
+                    onReady(map)
+                    loaded = true
+                }
+            }
             map.moveCamera(CameraUpdateFactory.newCameraPosition(camera.value))
             map.setOnCameraChangeListener(object : AMap.OnCameraChangeListener {
                 override fun onCameraChange(position: CameraPosition) = Unit
@@ -121,6 +130,7 @@ private fun CityMap(camera: MutableState<CameraPosition>, retry: () -> Unit) {
             lifecycle.removeObserver(observer)
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) created?.onPause()
             created?.onDestroy()
+            created = null
         }
     }
     LaunchedEffect(loaded) {

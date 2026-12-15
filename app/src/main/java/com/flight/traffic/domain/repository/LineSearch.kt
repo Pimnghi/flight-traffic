@@ -2,10 +2,19 @@ package com.flight.traffic.domain.repository
 
 import com.flight.traffic.domain.model.BusRoute
 import com.flight.traffic.domain.model.City
+import com.flight.traffic.domain.model.RouteDetail
 
-fun interface LineSearch {
+interface LineSearch {
     suspend fun search(city: City, keyword: String, page: Int): LinePage
+    suspend fun detail(route: BusRoute): LineGeometry
 }
+
+data class GeoPoint(val latitude: Double, val longitude: Double)
+
+data class LineGeometry(
+    val detail: RouteDetail,
+    val path: List<GeoPoint>,
+)
 
 data class LinePage(val routes: List<BusRoute>, val hasNext: Boolean)
 

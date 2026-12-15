@@ -1,0 +1,29 @@
+package com.flight.traffic
+
+import com.flight.traffic.data.remote.amap.fareLabel
+import com.flight.traffic.data.remote.amap.lineSummary
+import com.flight.traffic.data.remote.amap.reverseIn
+import com.flight.traffic.domain.model.City
+import org.junit.Assert.*
+import org.junit.Test
+
+class LineDetailTest {
+    private val out = lineSummary(City.ZHUHAI, "A", "1路(甲--乙)", "甲", "乙", 1)!!
+    private val back = lineSummary(City.ZHUHAI, "B", "1路(乙--甲)", "乙", "甲", 1)!!
+
+    @Test
+    fun onlySwitchesUnambiguousDirections() {
+        assertEquals(back, out.reverseIn(listOf(out, back, back.copy(name = "11路"))))
+        assertNull(out.reverseIn(listOf(back, back.copy(key = back.key.copy(id = "C")))))
+        assertNull(out.copy(destination = "甲").reverseIn(listOf(back)))
+        assertNull(out.reverseIn(listOf(back.copy(key = back.key.copy(id = "A")))))
+    }
+
+    @Test
+    fun doesNotInferFreeRidesFromMissingPrices() {
+        assertNull(fareLabel(0f, 0f))
+        assertNull(fareLabel(3f, 2f))
+        assertEquals("2 元", fareLabel(2f, 2f))
+        assertEquals("1 元 起，全程 3 元", fareLabel(1f, 3f))
+    }
+}

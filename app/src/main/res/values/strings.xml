@@ -49,7 +49,7 @@
     <string name="recent_help">关闭后仍会保存历史，可在全部记录中删除</string>
     <string name="history_hidden">首页已隐藏搜索记录</string>
     <string name="map_stops">地图显示公交站点</string>
-    <string name="map_help">偏好会保存，接入地图后生效</string>
+    <string name="map_help">控制在线线路地图上的站点标记</string>
     <string name="settings_failure">无法读写设置，请重新加载</string>
     <string name="privacy">隐私政策</string>
     <string name="about">关于应用</string>
@@ -59,7 +59,7 @@
     <string name="privacy_local">本地存储</string>
     <string name="privacy_local_text">提交本地搜索后，应用在设备上保存关键词、搜索类型和时间。收藏的线路及站点也保存在本地数据库中。默认城市、主题和显示偏好单独保存。系统备份或设备迁移可能包含这些数据，具体取决于设备设置。</string>
     <string name="privacy_location">定位与第三方服务</string>
-    <string name="privacy_location_text">当前版本不申请定位权限。启用高德的版本在你同意相应功能后使用高德 SDK 加载底图或查询公交线路，可能向高德提供设备信息、IP 地址、网络状态和地图浏览区域。在线查线路会将本次关键词和城市发送给高德，不写入本地历史。应用不会上传本地历史和收藏。调试版的本地搜索、站点、距离和班次均为演示数据。</string>
+    <string name="privacy_location_text">当前版本不申请定位权限。启用高德的版本在你同意相应功能后使用高德 SDK 加载底图或查询公交线路，可能向高德提供设备信息、IP 地址、网络状态和地图浏览区域。在线查询会向高德发送关键词、城市和所选线路 ID，不写入本地搜索历史。线路详情、站序及站点坐标缓存在本机。应用不会上传本地历史和收藏。调试版的本地搜索、站点、距离和班次均为演示数据。</string>
     <string name="privacy_manage">管理数据</string>
     <string name="privacy_manage_text">在首页进入「全部记录」可删除单条记录或清空历史。在「收藏」中可取消收藏。隐藏首页记录不会停止记录搜索。在系统设置中清除应用存储会移除本机应用数据和偏好。</string>
     <string name="search_label">公交查询</string>
