@@ -4,7 +4,7 @@
 
 2026-12-15 核对。[地图更新日志](https://lbs.amap.com/api/android-sdk/changelog/3d)已列出 11.3.300，[Maven Central 合包元数据](https://repo.maven.apache.org/maven2/com/amap/api/3dmap-location-search/maven-metadata.xml)当时的 release 为 `11.3.100_loc11.3.101_sea9.8.1`。按[官方远程依赖说明](https://lbs.amap.com/api/android-sdk/guide/create-project/android-studio-create-project)使用 Maven Central，在版本目录锁定已下载验证的合包，避免动态版本以及单独引入重复的搜索或定位组件。
 
-默认构建不读取密钥，也不打包高德 SDK。只有显式传入 `-PwithAmap=true` 才添加合包、ARM ABI 过滤和清单覆盖。该参数仅用于构建核验，不会切换演示数据、初始化 SDK、申请权限或联网。合包包含定位组件，后续仍优先使用原生定位，接入前需评估全部组件的隐私披露。
+Debug 和 Release 分别根据对应 Key 是否非空自动启用高德。修改 Key 后请同步 Gradle。`-PwithAmap=false` 强制离线且不读取密钥，`-PwithAmap=true` 强制启用两种构建的高德依赖。首页「查看珠海地图」每次打开都需要确认，只有同意后才初始化地图并联网。未配置 Key 时仅显示提示。地图不叠加演示公交数据，不申请定位权限。合包包含定位组件，后续仍优先使用原生定位，接入前需评估全部组件的隐私披露。
 
 ## 申请与配置
 
@@ -32,7 +32,7 @@
 ## 已验证与待验证
 
 - 合包内地图 11.3.100、定位 11.3.101、搜索 9.8.1。下载的 JAR SHA-256 为 `4a3bf1c9863a8853908cb8a5c9d0bf274d894dc3affcf0e38009402c8c2387a6`。使用现有 AGP 9.5.3、Gradle 9.6.0、API 37 和 minSdk 26 完成 Debug 打包。
-- 地图及定位原生库仅包含 arm64-v8a 和 armeabi-v7a。ARM64 两份 ELF 的 LOAD 段对齐均为 16384，APK 通过 `zipalign -c -P 16 4`。x86_64 模拟器不作为 ARM 实机验证依据。未测试发布混淆和设备运行。
+- 地图及定位原生库仅包含 arm64-v8a 和 armeabi-v7a。ARM64 两份 ELF 的 LOAD 段对齐均为 16384，APK 通过 `zipalign -c -P 16 4`。x86_64 模拟器不作为 ARM 实机验证依据。用户已在支持 ARM 翻译的 Medium_Phone 上验证底图加载、珠海初始视角、缩放拖动和重新打开。旋转恢复、发布混淆和 ARM 真机运行待验证。
 - [公交线路与站点指南](https://lbs.amap.com/api/android-sdk/guide/map-data/bus)中的 BusLineSearch.searchBusLineAsyn 与 BusStationSearch.searchBusStationAsyn 存在。BusStationQuery 支持关键词与城市，不能据此认定支持坐标周边公交站搜索。该能力需另行验证官方接口。
 - [公交路径规划指南](https://lbs.amap.com/api/android-sdk/guide/route-plan/bus)示例使用 RouteSearch。当前包还提供 RouteSearchV2.calculateBusRouteAsyn。方法存在不代表账号有权调用，也不能证明珠海数据覆盖。正式适配前需验证方向 ID、站序、字段缺失和单位。
-- [初始化与隐私要求](https://lbs.amap.com/api/maps-sdk-for-android/guide/create-project/dev-attention)需在 Phase 4.2 重新核对。签名测试仅检查 MapView 构造器、MapsInitializer 和 ServiceSettings 的 updatePrivacyShow / updatePrivacyAgree 等公开方法。不得把打开说明或勾选应用偏好当成同意。下一步参见[接入检查清单](phase4-readiness.md)。
+- [初始化与隐私要求](https://lbs.amap.com/api/maps-sdk-for-android/guide/create-project/dev-attention)已核对，创建 MapView 前依次调用 updatePrivacyShow 和 updatePrivacyAgree。签名测试仅检查 MapView 构造器、MapsInitializer 和 ServiceSettings 的 updatePrivacyShow / updatePrivacyAgree 等公开方法。不得把打开说明或勾选应用偏好当成同意。下一步参见[接入检查清单](phase4-readiness.md)。

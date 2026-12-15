@@ -5,10 +5,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Keep offline builds free of SDK code until consent handling is ready.
-val withAmap = providers.gradleProperty("withAmap").orNull == "true"
+// Keep offline builds free of SDK code.
+val mapOverride = providers.gradleProperty("withAmap").orNull?.toBooleanStrict()
 val amapKeys = Properties().apply {
-    if (withAmap) {
+    if (mapOverride != false) {
         providers.fileContents(rootProject.layout.projectDirectory.file("secrets.properties"))
             .asText.orNull?.reader()?.use { load(it) }
     }
@@ -16,10 +16,13 @@ val amapKeys = Properties().apply {
 val debugAmapKey = amapKeys.getProperty("AMAP_DEBUG_KEY", "").trim()
 val releaseAmapKey = amapKeys.getProperty("AMAP_RELEASE_KEY", "").trim()
 
+val debugMaps = mapOverride ?: debugAmapKey.isNotEmpty()
+val releaseMaps = mapOverride ?: releaseAmapKey.isNotEmpty()
+
 fun registerAmapCheck(variant: String, configured: Boolean) {
     tasks.register("checkAmap${variant}Key") {
         group = "verification"
-        val enabledForBuild = withAmap
+        val enabledForBuild = mapOverride != false
         doLast {
             check(enabledForBuild) { "请使用 -PwithAmap=true 开启高德构建。" }
             check(configured) { "请在根目录 secrets.properties 中填写 $variant 的高德 Android Key。" }
@@ -43,19 +46,21 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-        if (withAmap) {
-            ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
-        }
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         debug {
+            buildConfigField("boolean", "WITH_AMAP", debugMaps.toString())
+            if (debugMaps) ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
             manifestPlaceholders["amapKey"] = debugAmapKey
+            buildConfigField("boolean", "HAS_MAP_KEY", debugAmapKey.isNotBlank().toString())
         }
         release {
+            buildConfigField("boolean", "WITH_AMAP", releaseMaps.toString())
+            if (releaseMaps) ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
             manifestPlaceholders["amapKey"] = releaseAmapKey
+            buildConfigField("boolean", "HAS_MAP_KEY", releaseAmapKey.isNotBlank().toString())
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -68,17 +73,23 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
-    if (withAmap) {
-        sourceSets.getByName("debug").manifest.srcFile("src/amap/AndroidManifest.xml")
-        sourceSets.getByName("release").manifest.srcFile("src/amap/AndroidManifest.xml")
-        sourceSets.getByName("test").kotlin.srcDir("src/amapTest/kotlin")
+
+    for ((variant, enabled) in mapOf("debug" to debugMaps, "release" to releaseMaps)) {
+        sourceSets.getByName(variant).apply {
+            kotlin.srcDir(if (enabled) "src/amap/kotlin" else "src/offline/kotlin")
+            if (enabled) manifest.srcFile("src/amap/AndroidManifest.xml")
+        }
     }
+    if (debugMaps) sourceSets.getByName("testDebug").kotlin.srcDir("src/amapTest/kotlin")
+    if (releaseMaps) sourceSets.getByName("testRelease").kotlin.srcDir("src/amapTest/kotlin")
 }
 
 dependencies {
-    if (withAmap) implementation(libs.amap.bundle)
+    if (debugMaps) debugImplementation(libs.amap.bundle)
+    if (releaseMaps) releaseImplementation(libs.amap.bundle)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

@@ -59,6 +59,7 @@ fun HomeScreen(
     ) {
         val section = Modifier.widthIn(max = 600.dp).fillMaxWidth()
         Box(section) { CityBanner(state.city) }
+        CityMapEntry()
         Box(section) { QueryCard(state, search.demo, onModeChange, onQueryChange, onSearch) }
         Surface(modifier = section, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(horizontal = 16.dp)) {

@@ -48,6 +48,24 @@ class HomeScreenTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
+    @Test
+    fun cityMapRequiresConsentOnEveryAttempt() {
+        val entry = compose.onNodeWithText("查看珠海地图")
+        if (!BuildConfig.WITH_AMAP) {
+            entry.assertDoesNotExist()
+            return
+        }
+        repeat(2) {
+            entry.performScrollTo().performClick()
+            if (BuildConfig.HAS_MAP_KEY) {
+                compose.onNodeWithText("同意并打开").assertIsDisplayed()
+            } else {
+                compose.onNodeWithText("同意并打开").assertDoesNotExist()
+            }
+            compose.onNodeWithText("返回").performClick()
+        }
+    }
+
     private var helper: DatabaseHelper? = null
 
     private fun useTestDatabase() {
