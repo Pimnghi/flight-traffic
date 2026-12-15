@@ -12,7 +12,7 @@ internal fun invalidLine(): Nothing = throw LineFailure(LineIssue.INVALID_DATA)
 internal fun String.lineName() = substringBefore('(').substringBefore('（').trim()
 
 internal fun String.matchesLineQuery(keyword: String): Boolean {
-    fun String.normalized() = trim().removeSuffix("路").trim()
+    fun String.normalized() = routeKeyword().removeSuffix("路").trim()
     val query = keyword.normalized()
     return equals(keyword.trim(), ignoreCase = true) ||
         (query.isNotEmpty() && lineName().normalized().equals(query, ignoreCase = true))

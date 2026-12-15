@@ -2,6 +2,7 @@ package com.flight.traffic.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.flight.traffic.domain.model.routeKeyword
 import com.flight.traffic.domain.model.City
 import com.flight.traffic.domain.model.BusRoute
 import com.flight.traffic.domain.model.BusStop
@@ -231,7 +232,7 @@ internal class LineViewModel(
         if (keyword.isBlank()) return
         close()
         recorded = false
-        mutable.value = LineState.Consent(keyword.trim())
+        mutable.value = LineState.Consent(if (mode == SearchMode.ROUTE) keyword.routeKeyword() else keyword.trim())
     }
 
     fun openSaved(key: TransitKey) {

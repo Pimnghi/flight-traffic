@@ -55,6 +55,12 @@ data class RouteDetail(val route: BusRoute, val stops: List<BusStop>) {
 enum class SearchKind { ROUTE, STOP }
 
 fun BusRoute.directionLabel(): String =
-    listOfNotNull(origin, destination).joinToString(" → ").ifBlank { key.direction }
+    when {
+        sameTerminus -> "$origin · 首尾同站"
+        !origin.isNullOrBlank() && !destination.isNullOrBlank() -> "$origin → $destination"
+        !origin.isNullOrBlank() -> "起点 $origin"
+        !destination.isNullOrBlank() -> "开往 $destination"
+        else -> key.direction
+    }
 
 data class HistoryEntry(val id: Long, val kind: SearchKind, val keyword: String, val searchedAt: Long)

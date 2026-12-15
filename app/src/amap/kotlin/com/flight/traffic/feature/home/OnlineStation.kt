@@ -28,12 +28,13 @@ private fun BusStop.locationLabel(): String =
     else String.format(Locale.ROOT, "北纬 %.5f · 东经 %.5f", latitude, longitude)
 
 @Composable
-internal fun StationRow(info: StationInfo, open: () -> Unit) {
+internal fun StationRow(info: StationInfo, duplicate: Boolean, open: () -> Unit) {
     HorizontalDivider()
     TransitLabel(
         com.flight.traffic.R.drawable.ic_pin, info.stop.name,
         Modifier.fillMaxWidth().testTag("stationRow").clickable(onClick = open).padding(vertical = 10.dp),
     ) {
+        if (duplicate && info.stop.latitude != null) Text("同名站点 · 编号 ${info.stop.key.id}")
         Text(info.stop.locationLabel(), style = MaterialTheme.typography.bodySmall)
         if (info.routes.isNotEmpty()) {
             Text("途经 ${info.routes.size} 条 · " + info.routes.joinToString("、", limit = 3, truncated = "…") { it.name },

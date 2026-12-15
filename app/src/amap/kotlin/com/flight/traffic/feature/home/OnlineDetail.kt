@@ -120,7 +120,10 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
             Text(route.name, Modifier.testTag("detailName"), style = MaterialTheme.typography.titleLarge)
             route.number?.let { Text(stringResource(R.string.route_number, it)) }
             Text(route.directionLabel(), Modifier.testTag("detailDirection"))
-            Text("首班 ${route.firstBus ?: "暂无"}   末班 ${route.lastBus ?: "暂无"}   票价 ${route.fare ?: "暂无"}")
+            data.detail.viaLabel()?.let { Text(it) }
+            if (route.regionHint) Text("名称含周边地区地名，请核对运营区域和票价币种。")
+            Text("首班 ${route.firstLabel ?: "暂无"}   末班 ${route.lastLabel ?: "暂无"}")
+            Text("票价 ${route.fareLabel ?: "暂无"}")
             Text("沿途 ${stops.size} 站", Modifier.testTag("stopCount"), color = MaterialTheme.colorScheme.primary)
             if (showMap && data.path.size < 2) Text("暂无轨迹，仅展示可用站点")
         }
@@ -132,7 +135,12 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
                     .clickable { selected = index },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${index + 1}   ${stop.name}" + if (showMap && stop.latitude == null) " · 暂无坐标" else "",
+                    val endpoint = when (index) {
+                        0 -> " · 起点"
+                        stops.lastIndex -> " · 终点"
+                        else -> ""
+                    }
+                    Text("${index + 1}   ${stop.name}$endpoint" + if (showMap && stop.latitude == null) " · 暂无坐标" else "",
                         Modifier.weight(1f).padding(14.dp))
                     TextButton(onClick = { onStation(stop) }, modifier = Modifier.testTag("openStop-$index")) {
                         Text("站点详情")

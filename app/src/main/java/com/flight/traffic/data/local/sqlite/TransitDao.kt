@@ -180,9 +180,10 @@ internal class TransitDao(private val db: SQLiteDatabase) {
     ) { readRoute() }
 
     fun searchRoutes(network: Network, query: String) = rows(
-        """SELECT * FROM bus_routes WHERE $scope AND (instr(name,?)>0 OR instr(number,?)>0)
+        """SELECT * FROM bus_routes WHERE $scope AND (instr(upper(name),?3)>0 OR instr(upper(number),?3)>0
+           OR instr(replace(upper(name),' ',''),?3)>0)
            ORDER BY name,route_id,direction""",
-        network.args() + query + query,
+        network.args() + query.routeKeyword().uppercase(),
     ) { readRoute() }
 
     fun searchStops(network: Network, query: String) = rows(

@@ -46,6 +46,14 @@ class TransitDatabaseTest {
         assertEquals(all.drop(1).take(3), repo.history("A", 3))
     }
 
+    @Test
+    fun fullWidthRouteQueryMatchesLocalCode() = runBlocking {
+        val saved = route.copy(name = "K1路（测试）", number = "K1")
+        repo.saveRoute(loop.copy(route = saved))
+        assertEquals(listOf(saved), repo.searchRoutes(network, "ｋ １ 路"))
+        assertTrue(repo.searchRoutes(network, "Ｋ１１").isEmpty())
+    }
+
     @After
     fun cleanup() {
         helper.close()

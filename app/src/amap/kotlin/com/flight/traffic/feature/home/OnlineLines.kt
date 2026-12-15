@@ -2,6 +2,9 @@ package com.flight.traffic.feature.home
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import com.flight.traffic.domain.model.duplicateNames
+import com.flight.traffic.domain.model.regionHint
+import com.flight.traffic.domain.model.sameTerminus
 import com.flight.traffic.domain.model.RouteKey
 import com.flight.traffic.domain.model.TransitKey
 import com.flight.traffic.domain.repository.TransitRepository
@@ -109,6 +112,9 @@ internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode) {
 private fun LineResults(query: LineState.Query, model: LineViewModel, mode: SearchMode, scroll: LazyListState) {
     val failure = query.failure
     val result = query.result
+    val duplicates = remember(result) {
+        (result as? StationPage)?.stations.orEmpty().map { it.stop }.duplicateNames()
+    }
     val ordered = remember(result, query.keyword) {
         (result as? LinePage)?.routes.orEmpty().sortedByDescending { it.name.matchesLineQuery(query.keyword) }
     }
@@ -132,7 +138,9 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
                     result == null -> item { TrafficStatus(stringResource(R.string.loading_search), loading = true) }
                     result is StationPage -> {
                         if (result.stations.isEmpty()) item { TrafficStatus("未找到匹配站点，请尝试其他站名") }
-                        items(result.stations) { info -> StationRow(info) { model.openStation(info) } }
+                        items(result.stations) { info ->
+                            StationRow(info, info.stop.name in duplicates) { model.openStation(info) }
+                        }
                     }
                     result is LinePage && result.routes.isEmpty() -> item {
                         TrafficStatus("未找到匹配线路，请尝试其他编号或名称", Modifier.testTag("lineFailure"))
@@ -144,9 +152,9 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
                             Modifier.fillMaxWidth().testTag("onlineRow").clickable { model.select(route) }.padding(vertical = 8.dp),
                         ) {
                             val exact = route.name.matchesLineQuery(query.keyword)
-                            val loop = route.origin != null && route.origin == route.destination
+                            if (route.regionHint) Text("请核对运营区域", color = MaterialTheme.colorScheme.error)
                             Text(
-                                (if (exact) "精确匹配" else "相关结果") + if (loop) " · 首尾同站" else "",
+                                (if (exact) "精确匹配" else "相关结果") + if (route.sameTerminus) " · 首尾同站" else "",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )

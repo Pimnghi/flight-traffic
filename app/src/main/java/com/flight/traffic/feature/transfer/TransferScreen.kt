@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.flight.traffic.domain.model.duplicateNames
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,6 +109,7 @@ internal fun TransferScreen(
         }
     }
     val picking = state.picking ?: return
+    val duplicates = remember(state.matches) { state.matches.duplicateNames() }
     AlertDialog(
         onDismissRequest = { model.choose(null) },
         title = { Text(stringResource(if (picking == Endpoint.START) R.string.select_start else R.string.select_end)) },
@@ -133,6 +136,7 @@ internal fun TransferScreen(
                 items(state.matches) { stop ->
                     Column(Modifier.fillMaxWidth().testTag("transferChoice").clickable { model.choose(stop) }.padding(vertical = 10.dp)) {
                         Text(stop.name, style = MaterialTheme.typography.titleMedium)
+                        if (model.available && stop.name in duplicates) Text("同名站点 · 编号 ${stop.key.id}")
                         if (model.available) Text(stringResource(R.string.coordinates, stop.latitude!!, stop.longitude!!))
                         else if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
                     }
