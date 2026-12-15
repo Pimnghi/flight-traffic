@@ -105,6 +105,7 @@ private fun TrafficContent(
     val input by home.uiState.collectAsStateWithLifecycle()
     val state by search.state.collectAsStateWithLifecycle()
     val searching = entry?.destination?.route == "search"
+    LaunchedEffect(search, searching) { search.showFullHistory(searching) }
 
     fun selectTab(tab: Tab) {
         focus.clearFocus()

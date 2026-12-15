@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Serial,
     [Parameter(Mandatory)][ValidateSet('Amap', 'Offline')][string]$Service,
     [string]$Adb = 'adb',
+    [ValidateRange(1,20)][int]$Runs = 2,
     [string]$Apk = "$PSScriptRoot/../app/build/outputs/apk/acceptance/app-acceptance.apk"
 )
 
@@ -21,7 +22,7 @@ $api = Invoke-TestDevice shell getprop ro.build.version.sdk
 $install = Invoke-TestDevice install -r $Apk
 if ($install -notcontains 'Success') { throw '验收包安装失败' }
 # am start can return ok before the first Compose frame crashes.
-foreach ($attempt in 1..2) {
+foreach ($attempt in 1..$Runs) {
     Invoke-TestDevice shell am force-stop $package | Out-Null
     $start = Invoke-TestDevice shell am start -W -n "$package/com.flight.traffic.MainActivity"
     if ($start -notcontains 'Status: ok') { throw '无法启动验收包' }
@@ -38,6 +39,15 @@ foreach ($attempt in 1..2) {
         }
     }
     if (!$ready) { throw "第 $attempt 次冷启动未显示首页，请检查应用进程及崩溃日志" }
-    Write-Output "API $api 第 $attempt 次冷启动通过"
+    $time = $start | Select-String '^TotalTime:\s+(\d+)'
+    $memory = Invoke-TestDevice shell dumpsys meminfo $package | Select-String '^\s*TOTAL PSS:\s+(\d+)'
+    [pscustomobject]@{
+        Api = $api
+        Run = $attempt
+        TotalTimeMs = if ($time -and [int]$time.Matches[0].Groups[1].Value -gt 0) {
+            [int]$time.Matches[0].Groups[1].Value
+        }
+        HomePssKiB = if ($memory) { [int]$memory.Matches[0].Groups[1].Value }
+    } | Format-List
 }
 $report

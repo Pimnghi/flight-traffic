@@ -34,6 +34,18 @@ class TransitDatabaseTest {
         assertEquals(fixed, repo.stop(a.key))
     }
 
+    @Test
+    fun recentHistoryUsesSameOrderWithoutTruncatingStorage() = runBlocking {
+        repeat(50) { repo.recordSearch("A", SearchKind.STOP, "测试站$it") }
+        repo.recordSearch("B", SearchKind.ROUTE, "其他城市")
+        val recent = repo.history("A", 3)
+        val all = repo.history("A")
+        assertEquals(50, all.size)
+        assertEquals(all.take(3), recent)
+        repo.deleteHistory("A", recent.first().id)
+        assertEquals(all.drop(1).take(3), repo.history("A", 3))
+    }
+
     @After
     fun cleanup() {
         helper.close()

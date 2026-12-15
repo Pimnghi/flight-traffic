@@ -16,6 +16,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+internal const val RECENT_COUNT = 3
+
 internal interface SearchActions {
     fun submit(kind: SearchKind, keyword: String)
     fun openSaved(key: TransitKey)
@@ -44,6 +46,14 @@ class SearchViewModel(
     val state = mutable.asStateFlow()
     private val mutex = Mutex()
     private var revision = 0
+    private var fullHistory = false
+
+    fun showFullHistory(show: Boolean) {
+        if (fullHistory == show) return
+        fullHistory = show
+        if (show) refresh()
+        else mutable.update { it.copy(history = it.history.take(RECENT_COUNT)) }
+    }
 
     init {
         refresh()
@@ -90,8 +100,10 @@ class SearchViewModel(
     private suspend fun updateHistory(action: suspend () -> Unit) {
         try {
             action()
-            val history = repository.history(city)
-            mutable.update { it.copy(history = history, historyFailed = false) }
+            val history = repository.history(city, if (fullHistory) null else RECENT_COUNT)
+            mutable.update {
+                it.copy(history = if (fullHistory) history else history.take(RECENT_COUNT), historyFailed = false)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

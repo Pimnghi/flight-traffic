@@ -231,9 +231,9 @@ internal class TransitDao(private val db: SQLiteDatabase) {
         db.replaceOrThrow("search_history", null, values)
     }
 
-    fun history(city: String) = rows(
-        "SELECT * FROM search_history WHERE city=? ORDER BY searched_at DESC,id DESC",
-        arrayOf(city),
+    fun history(city: String, limit: Int?) = rows(
+        "SELECT * FROM search_history WHERE city=? ORDER BY searched_at DESC,id DESC LIMIT ?",
+        arrayOf(city, (limit ?: -1).toString()),
     ) { HistoryEntry(time("id"), SearchKind.valueOf(text("kind")), text("keyword"), time("searched_at")) }
 
     fun deleteHistory(city: String, id: Long) {

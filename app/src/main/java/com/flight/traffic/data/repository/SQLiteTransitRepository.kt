@@ -73,8 +73,8 @@ class SQLiteTransitRepository internal constructor(
         recordSearch(city, kind, keyword.trim())
     }
 
-    override suspend fun history(city: String): List<HistoryEntry> =
-        access { history(city) }
+    override suspend fun history(city: String, limit: Int?): List<HistoryEntry> =
+        access { history(city, limit) }
 
     override suspend fun deleteHistory(city: String, id: Long) =
         access { deleteHistory(city, id) }

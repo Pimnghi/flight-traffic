@@ -38,6 +38,7 @@ import com.flight.traffic.BuildConfig
 import com.flight.traffic.R
 import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.feature.search.HistoryRow
+import com.flight.traffic.feature.search.RECENT_COUNT
 import com.flight.traffic.feature.search.SearchState
 
 @Composable
@@ -129,7 +130,7 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 } else {
-                    search.history.take(3).forEach { HistoryRow(it, onRepeat) }
+                    search.history.take(RECENT_COUNT).forEach { HistoryRow(it, onRepeat) }
                 }
             }
         }

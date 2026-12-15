@@ -19,7 +19,7 @@ interface TransitRepository {
     suspend fun favoriteRoutes(network: Network): List<BusRoute>
     suspend fun favoriteStops(network: Network): List<BusStop>
     suspend fun recordSearch(city: String, kind: SearchKind, keyword: String)
-    suspend fun history(city: String): List<HistoryEntry>
+    suspend fun history(city: String, limit: Int? = null): List<HistoryEntry>
     suspend fun deleteHistory(city: String, id: Long)
     suspend fun clearHistory(city: String)
 }
