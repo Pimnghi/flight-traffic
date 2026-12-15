@@ -1,5 +1,6 @@
 package com.flight.traffic
 
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -139,6 +140,7 @@ class HomeScreenTest {
         val input = compose.onNode(hasSetTextAction())
         input.performTextInput("123")
         compose.onNodeWithContentDescription("清除输入").performClick()
+        input.assertIsFocused()
         compose.onNodeWithText("查询").assertIsNotEnabled()
         input.performTextInput("1")
         input.performImeAction()

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.TrafficStatus
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -56,19 +57,21 @@ internal fun SearchScreen(
             if (state.demo) item { Text(stringResource(R.string.demo_help), style = MaterialTheme.typography.bodyMedium) }
             when (val results = state.results) {
                 Results.Idle -> Unit
-                Results.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                Results.Loading -> item { TrafficStatus(stringResource(R.string.loading_search), loading = true) }
                 Results.Failed -> item {
-                    Text(stringResource(R.string.search_failed), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = onSubmit) { Text(stringResource(R.string.reload)) }
+                    TrafficStatus(stringResource(R.string.search_failed), error = true, onRetry = onSubmit)
                 }
                 is Results.Ready -> {
                     item {
-                        Text(
-                            if (results.items.isEmpty()) stringResource(R.string.no_results)
-                            else stringResource(R.string.results_count, results.items.size),
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
+                        if (results.items.isEmpty()) {
+                            TrafficStatus(stringResource(R.string.no_results))
+                        } else {
+                            Text(
+                                stringResource(R.string.results_count, results.items.size),
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
                     }
                     items(results.items) { result ->
                         Surface(
@@ -96,11 +99,10 @@ internal fun SearchScreen(
             }
             if (state.historyFailed) {
                 item {
-                    Text(stringResource(R.string.history_failed))
-                    TextButton(onClick = onReload) { Text(stringResource(R.string.reload)) }
+                    TrafficStatus(stringResource(R.string.history_failed), error = true, onRetry = onReload)
                 }
             } else if (state.history.isEmpty()) {
-                item { Text(stringResource(R.string.recent_empty)) }
+                item { TrafficStatus(stringResource(R.string.recent_empty)) }
             }
             items(state.history, key = { it.id }) { entry -> HistoryRow(entry, onRepeat, onDelete) }
         }

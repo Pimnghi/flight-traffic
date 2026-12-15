@@ -7,6 +7,11 @@ import com.flight.traffic.domain.model.TransitKey
 import com.flight.traffic.domain.repository.TransitRepository
 import com.flight.traffic.feature.search.SearchActions
 import com.flight.traffic.feature.search.SearchViewModel
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.res.stringResource
+import com.flight.traffic.R
+import com.flight.traffic.ui.TrafficStatus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -89,34 +94,40 @@ internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode) {
             },
             dismissButton = { TextButton(onClick = model::close) { Text("取消") } },
         )
-        is LineState.Query -> selected?.let { OnlineDetail(it, model) }
-            ?: station?.let { OnlineStation(it, model) } ?: LineResults(current, model, mode)
+        is LineState.Query -> key(current.keyword, current.page) {
+            // Keep the result position while a child dialog replaces the list.
+            val scroll = rememberLazyListState()
+            selected?.let { OnlineDetail(it, model) }
+                ?: station?.let { OnlineStation(it, model) } ?: LineResults(current, model, mode, scroll)
+        }
     }
 }
 
 @Composable
-private fun LineResults(query: LineState.Query, model: LineViewModel, mode: SearchMode) {
+private fun LineResults(query: LineState.Query, model: LineViewModel, mode: SearchMode, scroll: LazyListState) {
     val failure = query.failure
     val result = query.result
     AlertDialog(
         onDismissRequest = model::close,
         title = { Text(if (mode == SearchMode.STOP) "珠海市 · 高德站点" else "珠海市 · 高德线路", maxLines = 1) },
         text = {
-            LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.fillMaxWidth(), state = scroll, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!query.direct) item { Text("「${query.keyword}」 · 第 ${query.page} 页") }
-                if (failure != null) item { Text(failure.description(), Modifier.testTag("lineFailure")) }
+                if (failure != null) item { TrafficStatus(failure.description(), Modifier.testTag("lineFailure"), error = true) }
                 if (query.local && result != null) item { Text("本地缓存 · 仅含已保存的公交数据") }
                 when {
                     query.local && (result is StationPage && result.stations.isEmpty() ||
-                        result is LinePage && result.routes.isEmpty()) -> item { Text("本机暂无匹配的缓存") }
-                    query.cacheFailed -> item { Text("无法读取本地缓存") }
+                        result is LinePage && result.routes.isEmpty()) -> item { TrafficStatus("本机暂无匹配的缓存") }
+                    query.cacheFailed -> item { TrafficStatus("无法读取本地缓存", error = true) }
                     failure != null && result == null -> Unit
-                    result == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    result == null -> item { TrafficStatus(stringResource(R.string.loading_search), loading = true) }
                     result is StationPage -> {
-                        if (result.stations.isEmpty()) item { Text("未找到匹配站点，请尝试其他站名") }
+                        if (result.stations.isEmpty()) item { TrafficStatus("未找到匹配站点，请尝试其他站名") }
                         items(result.stations) { info -> StationRow(info) { model.openStation(info) } }
                     }
-                    result is LinePage && result.routes.isEmpty() -> item { Text("未找到匹配线路，请尝试其他编号或名称", Modifier.testTag("lineFailure")) }
+                    result is LinePage && result.routes.isEmpty() -> item {
+                        TrafficStatus("未找到匹配线路，请尝试其他编号或名称", Modifier.testTag("lineFailure"))
+                    }
                     result is LinePage -> items(result.routes) { route ->
                         HorizontalDivider()
                         Column(Modifier.fillMaxWidth().testTag("onlineRow").clickable { model.select(route) }.padding(vertical = 8.dp)) {
@@ -129,7 +140,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
         },
         confirmButton = { TextButton(onClick = model::close) { Text("关闭") } },
         dismissButton = {
-            Row {
+            FlowRow {
                 if (query.page > 1) TextButton(onClick = { model.load(query.keyword, query.page - 1) }) {
                     Text("上一页")
                 }

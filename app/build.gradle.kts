@@ -87,7 +87,10 @@ android {
             if (enabled) manifest.srcFile("src/amap/AndroidManifest.xml")
         }
     }
-    if (debugMaps) sourceSets.getByName("testDebug").kotlin.srcDir("src/amapTest/kotlin")
+    if (debugMaps) {
+        sourceSets.getByName("testDebug").kotlin.srcDir("src/amapTest/kotlin")
+        sourceSets.getByName("androidTest").kotlin.srcDir("src/amapAndroidTest/kotlin")
+    }
     if (releaseMaps) sourceSets.getByName("testRelease").kotlin.srcDir("src/amapTest/kotlin")
 }
 

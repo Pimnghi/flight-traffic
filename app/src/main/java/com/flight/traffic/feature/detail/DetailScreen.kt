@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.TrafficStatus
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.feature.favorite.FavoriteError
@@ -73,10 +74,13 @@ internal fun DetailScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (state) {
-                DetailState.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                DetailState.Loading -> item { TrafficStatus(stringResource(R.string.loading_detail), loading = true) }
                 DetailState.Missing, DetailState.Failed -> item {
-                    Text(stringResource(if (state == DetailState.Missing) R.string.missing_detail else R.string.failed_detail))
-                    TextButton(onClick = onRetry) { Text(stringResource(R.string.reload)) }
+                    TrafficStatus(
+                        stringResource(if (state == DetailState.Missing) R.string.missing_detail else R.string.failed_detail),
+                        error = state == DetailState.Failed,
+                        onRetry = onRetry,
+                    )
                 }
                 is DetailState.Line -> lineContent(state, onOpen, onSwitch)
                 is DetailState.Station -> stationContent(state, onOpen)

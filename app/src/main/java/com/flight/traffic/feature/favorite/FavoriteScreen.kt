@@ -13,6 +13,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.TrafficStatus
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.flight.traffic.domain.model.TransitKey
@@ -54,7 +55,7 @@ internal fun FavoriteScreen(
             if (state.failed) {
                 item { FavoriteError(onReload) }
             } else if (state.busy) {
-                item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                item { TrafficStatus(stringResource(R.string.loading_favorites), loading = true) }
             }
             val empty = if (showStops) state.stops.isEmpty() else state.routes.isEmpty()
             if (empty && !state.busy && !state.failed) {
@@ -119,8 +120,5 @@ private fun FavoriteRow(
 
 @Composable
 internal fun FavoriteError(onReload: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.saved_failed), Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = onReload) { Text(stringResource(R.string.reload)) }
-    }
+    TrafficStatus(stringResource(R.string.saved_failed), error = true, onRetry = onReload)
 }

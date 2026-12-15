@@ -22,6 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -178,6 +182,8 @@ internal fun QueryCard(
     onSearch: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
+    val fieldFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     val submit = {
         if (state.canSearch) {
             focus.clearFocus()
@@ -216,7 +222,7 @@ internal fun QueryCard(
                     OutlinedTextField(
                         value = state.query,
                         onValueChange = onQueryChange,
-                        modifier = modifier,
+                        modifier = modifier.focusRequester(fieldFocus),
                         label = { Text(stringResource(hint)) },
                         singleLine = true,
                         shape = MaterialTheme.shapes.medium,
@@ -224,7 +230,11 @@ internal fun QueryCard(
                             {
                                 val label = stringResource(R.string.clear_query)
                                 IconButton(
-                                    onClick = { onQueryChange("") },
+                                    onClick = {
+                                        onQueryChange("")
+                                        fieldFocus.requestFocus()
+                                        keyboard?.show()
+                                    },
                                     modifier = Modifier.semantics { contentDescription = label },
                                 ) { Text("×", style = MaterialTheme.typography.titleLarge) }
                             }
