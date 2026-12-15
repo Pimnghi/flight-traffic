@@ -55,8 +55,7 @@ internal class AmapLineSearch(private val app: Context) : LineSearch {
 
     private suspend fun <T> request(block: () -> T): T = withContext(Dispatchers.IO) {
         try {
-            ServiceSettings.updatePrivacyShow(app, true, true)
-            ServiceSettings.updatePrivacyAgree(app, true)
+            prepareSearch(app)
             block()
         } catch (e: AMapException) {
             throw LineFailure(lineIssue(e.errorCode), e.errorCode)
@@ -92,4 +91,13 @@ internal fun lineIssue(code: Int) = when (code) {
     CODE_AMAP_CLIENT_NETWORK_EXCEPTION, CODE_AMAP_CLIENT_SOCKET_TIMEOUT_EXCEPTION,
     CODE_AMAP_ENGINE_CONNECT_TIMEOUT, CODE_AMAP_ENGINE_RETURN_TIMEOUT -> LineIssue.NETWORK
     else -> LineIssue.SERVICE
+}
+
+internal fun prepareSearch(app: Context) {
+    ServiceSettings.updatePrivacyShow(app, true, true)
+    ServiceSettings.updatePrivacyAgree(app, true)
+    ServiceSettings.getInstance().apply {
+        setConnectionTimeOut(8_000)
+        setSoTimeOut(12_000)
+    }
 }

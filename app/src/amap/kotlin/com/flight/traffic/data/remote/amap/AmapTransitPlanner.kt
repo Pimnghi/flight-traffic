@@ -3,7 +3,6 @@ package com.flight.traffic.data.remote.amap
 import android.content.Context
 import com.amap.api.services.core.AMapException
 import com.amap.api.services.core.LatLonPoint
-import com.amap.api.services.core.ServiceSettings
 import com.amap.api.services.route.BusPathV2
 import com.amap.api.services.route.RouteSearchV2
 import com.flight.traffic.domain.model.BusStop
@@ -17,8 +16,7 @@ import kotlin.math.roundToInt
 internal class AmapTransitPlanner(private val app: Context) : TransitPlanner {
     override suspend fun plan(start: BusStop, end: BusStop) = withContext(Dispatchers.IO) {
         try {
-            ServiceSettings.updatePrivacyShow(app, true, true)
-            ServiceSettings.updatePrivacyAgree(app, true)
+            prepareSearch(app)
             val city = City.ZHUHAI.code
             fun BusStop.coordinate(): LatLonPoint {
                 require(key.network.city == city && key.network.source in setOf("amap", "device"))

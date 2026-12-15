@@ -8,7 +8,6 @@ import com.amap.api.maps.MapsInitializer
 import com.amap.api.maps.model.LatLng
 import com.amap.api.services.core.AMapException
 import com.amap.api.services.core.LatLonPoint
-import com.amap.api.services.core.ServiceSettings
 import com.amap.api.services.poisearch.PoiSearchV2
 import com.flight.traffic.core.location.*
 import com.flight.traffic.domain.model.*
@@ -66,8 +65,7 @@ internal class AmapNearby(private val app: Context) : NearbySource {
         if (located !is NearbyStatus.Ready) return@withContext located
         val center = checkNotNull(located.center)
         try {
-            ServiceSettings.updatePrivacyShow(app, true, true)
-            ServiceSettings.updatePrivacyAgree(app, true)
+            prepareSearch(app)
             val query = PoiSearchV2.Query("", "150700", network.city).apply {
                 setCityLimit(true)
                 pageSize = 25

@@ -70,9 +70,9 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
                     item {
                         Text(stop.name, Modifier.testTag("stationName"), style = MaterialTheme.typography.headlineSmall)
                         Text(stop.locationLabel(), Modifier.testTag("stationLocation"))
-                        if (model.local) {
-                            Text("本地缓存 · 仅显示已缓存完整站序的线路")
-                            TextButton(onClick = { model.open(stop.name) }) { Text("在线查询站点") }
+                        if (model.local && !state.loading) {
+                            CacheNotice(model, stop.updatedAt)
+                            if (!state.refreshed) Text("仅显示已缓存完整站序的线路")
                         }
                         if (latitude != null) {
                             TextButton(onClick = { if (showMap) showMap = false else consent = true }) {

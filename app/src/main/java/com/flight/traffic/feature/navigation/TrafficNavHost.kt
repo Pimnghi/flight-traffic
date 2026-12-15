@@ -211,6 +211,7 @@ private fun TrafficContent(
             }
             composable(Tab.SETTINGS.route) {
                 SettingsScreen(
+                    cache = if (state.demo) null else viewModel { CacheViewModel(repository, network) },
                     state = preferences,
                     model = settings,
                     onPrivacy = { nav.navigate("privacy") },

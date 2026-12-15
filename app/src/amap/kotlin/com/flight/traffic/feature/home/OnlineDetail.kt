@@ -51,14 +51,11 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel) {
                         }) { Text(if (saved.failed) "重载收藏" else if (exists) "取消收藏" else "收藏") }
                     }
                 }
-                if (model.local) {
-                    Text("本地缓存 · ${android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", selected.route.updatedAt)}")
-                    TextButton(onClick = { model.open(selected.route.number ?: selected.route.name) }) {
-                        Text("在线查询线路")
-                    }
+                if ((model.local || selected.offline) && selected.data != null) {
+                    CacheNotice(model, selected.data.detail.route.updatedAt)
                 }
                 if (selected.error != null) {
-                    Text(if (model.local) "无法读取本地线路" else selected.error.description() +
+                    Text(if (model.local && selected.offline && selected.data == null) "无法读取本地线路" else selected.error.description() +
                         if (selected.offline) " · 当前显示本地缓存" else "")
                     TextButton(onClick = { model.select(selected.route) }) { Text("重试") }
                 }
@@ -73,7 +70,7 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel) {
                             if (showMap) showMap = false else consent = true
                         }) { Text(if (showMap) "收起地图" else "查看线路地图") }
                     }
-                    key(data.detail.route.key) { LineBody(data, showMap, model::fromLine) }
+                    key(data.detail.route.key, data.detail.route.updatedAt) { LineBody(data, showMap, model::fromLine) }
                 }
             }
         }

@@ -45,7 +45,10 @@ internal data class SelectedStation(
     val loading: Boolean = true,
     val cached: Boolean = false,
     val incomplete: Boolean = false,
+    val refreshed: Boolean = false,
 )
+
+internal data class RefreshState(val busy: Boolean = false, val message: String? = null)
 
 internal class LineViewModel(
     private val source: LineSearch,
@@ -62,9 +65,56 @@ internal class LineViewModel(
     private val currentStation = MutableStateFlow<SelectedStation?>(null)
     val station = currentStation.asStateFlow()
     private val parents = ArrayDeque<Pair<SelectedLine, SelectedStation?>>()
+    private val refreshState = MutableStateFlow(RefreshState())
+    val refresh = refreshState.asStateFlow()
+
+    fun refreshDetail() {
+        if (refreshState.value.busy) return
+        val line = selection.value
+        val station = currentStation.value
+        if (line?.data == null && station == null) return
+        refreshState.value = RefreshState(busy = true)
+        job = viewModelScope.launch {
+            refreshState.value = try {
+                if (line != null) {
+                    val data = source.detail(line.route)
+                    if (data.detail.route.key != line.route.key || data.detail.stops.size < 2) {
+                        throw LineFailure(LineIssue.INVALID_DATA)
+                    }
+                    cache.saveRoute(data.detail)
+                    selection.value = line.copy(
+                        route = data.detail.route, data = data, cached = true, offline = false, error = null,
+                    )
+                } else {
+                    val previous = checkNotNull(station)
+                    val stop = previous.info.stop
+                    val keyword = stop.name.removeSuffix("(公交站)").removeSuffix("（公交站）")
+                    val match = source.stations(City.ZHUHAI, keyword, 1).stations
+                        .singleOrNull { it.stop.key == stop.key } ?: throw LineFailure(LineIssue.INVALID_DATA)
+                    cache.saveStop(match.stop)
+                    currentStation.value = previous.copy(
+                        info = match, incomplete = false, cached = true, refreshed = true,
+                    )
+                }
+                RefreshState(message = "已更新")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: LineFailure) {
+                val reason = if (e.issue == LineIssue.INVALID_DATA) "未找到匹配的完整数据" else e.description()
+                RefreshState(message = "$reason，已保留原缓存")
+            } catch (_: Exception) {
+                RefreshState(message = "更新失败，已保留原缓存")
+            }
+        }
+    }
+
+    private fun cancelRequest() {
+        job?.cancel()
+        refreshState.value = RefreshState()
+    }
 
     fun leaveStation() {
-        job?.cancel()
+        cancelRequest()
         val parent = parents.removeLastOrNull()
         if (parent == null && direct) return close()
         selection.value = parent?.first
@@ -78,7 +128,7 @@ internal class LineViewModel(
     }
 
     fun openStation(info: StationInfo, lookup: Boolean = false) {
-        job?.cancel()
+        cancelRequest()
         val pending = SelectedStation(info)
         currentStation.value = pending
         selection.value = null
@@ -121,23 +171,24 @@ internal class LineViewModel(
 
     fun back() {
         if (direct && currentStation.value == null) return close()
-        job?.cancel()
+        cancelRequest()
         selection.value = null
     }
 
     fun select(route: BusRoute) {
         val results = (mutable.value as? LineState.Query)?.result ?: return
         val candidates = currentStation.value?.info?.routes ?: (results as? LinePage)?.routes.orEmpty()
-        val pending = SelectedLine(route, route.reverseIn(candidates), offline = local)
-        job?.cancel()
+        val fromCache = local && currentStation.value?.refreshed != true
+        val pending = SelectedLine(route, route.reverseIn(candidates), offline = fromCache)
+        cancelRequest()
         selection.value = pending
         job = viewModelScope.launch {
             val response = try {
-                val data = if (local) {
+                val data = if (fromCache) {
                     LineGeometry(checkNotNull(cache.route(route.key)), emptyList())
                 } else source.detail(route)
-                if (local) {
-                    selection.value = pending.copy(data = data, cached = true)
+                if (fromCache) {
+                    selection.value = pending.copy(route = data.detail.route, data = data, cached = true)
                     return@launch
                 }
                 val saved = try {
@@ -160,6 +211,7 @@ internal class LineViewModel(
                     null
                 }
                 pending.copy(
+                    route = previous?.route ?: route,
                     data = previous?.let { LineGeometry(it, emptyList()) },
                     cached = previous != null,
                     offline = previous != null,
@@ -208,7 +260,7 @@ internal class LineViewModel(
     }
 
     fun close() {
-        job?.cancel()
+        cancelRequest()
         parents.clear()
         currentStation.value = null
         selection.value = null

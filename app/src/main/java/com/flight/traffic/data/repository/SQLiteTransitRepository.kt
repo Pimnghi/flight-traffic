@@ -20,6 +20,16 @@ class SQLiteTransitRepository internal constructor(
     override suspend fun saveRoute(detail: RouteDetail) =
         access { saveRoute(detail) }
 
+    override suspend fun cacheStats(network: Network) = access { cacheStats(network) }
+
+    override suspend fun clearCache(network: Network, cleanup: Cleanup) =
+        access { clearCache(network, cleanup) }
+
+    override suspend fun cachedStations(network: Network, keyword: String) = access {
+        require(keyword.isNotBlank())
+        cachedStations(network, keyword.trim())
+    }
+
     override suspend fun saveStop(stop: BusStop) =
         access { saveStop(stop) }
 

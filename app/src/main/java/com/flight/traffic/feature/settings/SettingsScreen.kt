@@ -30,6 +30,7 @@ internal fun settingsViewModel(): SettingsViewModel {
 
 @Composable
 internal fun SettingsScreen(
+    cache: CacheViewModel?,
     state: SettingsState,
     model: SettingsViewModel,
     onPrivacy: () -> Unit,
@@ -78,6 +79,7 @@ internal fun SettingsScreen(
                 Preference(R.string.map_stops, R.string.map_help, values.showMapStops, model::mapStops)
             }
         }
+        if (cache != null) CacheSettings(cache)
         Surface(shape = MaterialTheme.shapes.large) {
             Column {
                 LinkRow(R.string.privacy, onPrivacy)

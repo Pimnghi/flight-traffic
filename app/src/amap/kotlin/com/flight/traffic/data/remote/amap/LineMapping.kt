@@ -58,7 +58,10 @@ internal fun BusLineItem.toGeometry(summary: BusRoute, now: Long): LineGeometry 
     if (stops.size < 2) invalidLine()
     val time = SimpleDateFormat("HH:mm", Locale.CHINA)
     val route = summary.copy(
-        number = summary.name.lineName().takeIf { it.any(Char::isDigit) },
+        name = busLineName?.takeIf { it.isNotBlank() } ?: summary.name,
+        origin = originatingStation?.takeIf { it.isNotBlank() } ?: summary.origin,
+        destination = terminalStation?.takeIf { it.isNotBlank() } ?: summary.destination,
+        number = (busLineName?.takeIf { it.isNotBlank() } ?: summary.name).lineName().takeIf { it.any(Char::isDigit) },
         firstBus = firstBusTime?.let(time::format),
         lastBus = lastBusTime?.let(time::format),
         fare = fareLabel(basicPrice, totalPrice),

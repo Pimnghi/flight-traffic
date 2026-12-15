@@ -24,10 +24,62 @@ class TransitDatabaseTest {
     private val b = BusStop(StopKey(network, "b"), "测试站", 10)
     private val loop = RouteDetail(route, listOf(a, b, a))
 
+    @Test
+    fun clockCorrectionAllowsRefreshButOlderUpdatesStayIgnored() = runBlocking {
+        val now = System.currentTimeMillis()
+        repo.saveStop(a.copy(updatedAt = now + CachePolicy.MAX_AGE_MS))
+        val fixed = a.copy(name = "校正", updatedAt = now)
+        repo.saveStop(fixed)
+        repo.saveStop(a)
+        assertEquals(fixed, repo.stop(a.key))
+    }
+
     @After
     fun cleanup() {
         helper.close()
         context.deleteDatabase(file)
+    }
+
+    @Test
+    fun cleanupProtectsFavoriteGraphsAndOtherScopes() = runBlocking {
+        val other = network.copy(city = "other")
+        val elsewhere = a.copy(key = StopKey(other, "a"))
+        val remote = a.copy(key = StopKey(network.copy(source = "other"), "a"))
+        repo.saveStop(elsewhere)
+        repo.saveStop(remote)
+        repo.saveRoute(loop)
+        repo.setFavorite(route.key, true)
+        val orphan = a.copy(key = StopKey(network, "c"))
+        val preserved = b.copy(key = StopKey(network, "d"))
+        val fresh = route.copy(key = route.key.copy(id = "fresh"), updatedAt = System.currentTimeMillis())
+        repo.saveRoute(RouteDetail(fresh, listOf(orphan)))
+        repo.saveRoute(RouteDetail(route.copy(key = route.key.copy(id = "old")), listOf(preserved)))
+        repo.setFavorite(preserved.key, true)
+        repo.recordSearch(network.city, SearchKind.STOP, "测试站")
+        assertEquals(CacheStats(3, 4, 6), repo.cacheStats(network))
+        assertEquals(1, repo.clearCache(network, Cleanup.EXPIRED))
+        assertEquals(orphan, repo.stop(orphan.key))
+        assertEquals(2, repo.clearCache(network, Cleanup.ALL_UNUSED))
+        assertNull(repo.stop(orphan.key))
+        assertEquals(loop, repo.route(route.key))
+        assertEquals(listOf(route), repo.favoriteRoutes(network))
+        assertEquals(listOf(preserved), repo.favoriteStops(network))
+        assertEquals(elsewhere, repo.stop(elsewhere.key))
+        assertEquals(remote, repo.stop(remote.key))
+        assertEquals("测试站", repo.history(network.city).single().keyword)
+        assertEquals(0, repo.clearCache(network, Cleanup.ALL_UNUSED))
+    }
+
+    @Test
+    fun failedCleanupRestoresRouteAndSequence() = runBlocking {
+        repo.saveRoute(loop)
+        helper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_cleanup BEFORE DELETE ON bus_stops BEGIN SELECT RAISE(ABORT,'test'); END",
+        )
+        assertThrows(SQLiteConstraintException::class.java) {
+            runBlocking { repo.clearCache(network, Cleanup.ALL_UNUSED) }
+        }
+        assertEquals(loop, repo.route(route.key))
     }
 
     @Test

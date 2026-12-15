@@ -37,9 +37,7 @@ internal class TransitSearch(
         return try {
             val result = when (kind) {
                 SearchKind.ROUTE -> LinePage(cache.searchRoutes(network, keyword), false)
-                SearchKind.STOP -> StationPage(cache.searchStops(network, keyword).map {
-                    StationInfo(it, cache.routesAt(it.key))
-                }, false)
+                SearchKind.STOP -> StationPage(cache.cachedStations(network, keyword), false)
             }
             SearchPage(result, failure, local = true)
         } catch (e: CancellationException) {

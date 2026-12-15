@@ -58,6 +58,15 @@ internal fun DetailScreen(
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.bodyMedium,
         )
+        val updatedAt = when (state) {
+            is DetailState.Line -> state.detail.route.updatedAt
+            is DetailState.Station -> state.stop.updatedAt
+            else -> null
+        }
+        if (!demo && updatedAt != null) {
+            Text(android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", updatedAt).toString())
+            if (CachePolicy.stale(updatedAt)) Text("缓存时间较早或异常，建议联网更新")
+        }
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = PaddingValues(16.dp),

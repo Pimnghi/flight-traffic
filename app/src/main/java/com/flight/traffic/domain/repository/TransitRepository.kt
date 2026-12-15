@@ -3,6 +3,9 @@ package com.flight.traffic.domain.repository
 import com.flight.traffic.domain.model.*
 
 interface TransitRepository {
+    suspend fun cacheStats(network: Network): CacheStats
+    suspend fun clearCache(network: Network, cleanup: Cleanup): Int
+    suspend fun cachedStations(network: Network, keyword: String): List<StationInfo>
     suspend fun saveRoute(detail: RouteDetail)
     suspend fun saveStop(stop: BusStop)
     suspend fun route(key: RouteKey): RouteDetail?

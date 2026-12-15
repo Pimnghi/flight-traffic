@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.core.content.contentValuesOf
 import androidx.core.database.sqlite.transaction
 import com.flight.traffic.domain.model.*
+import com.flight.traffic.domain.repository.StationInfo
 
 internal class TransitDao(private val db: SQLiteDatabase) {
     private val scope = "city=? AND source=?"
@@ -13,6 +14,50 @@ internal class TransitDao(private val db: SQLiteDatabase) {
     private val stopWhere = "$scope AND stop_id=?"
 
     private fun Network.args() = arrayOf(city, source)
+
+    private val expired = "(updated_at <= ? OR updated_at > ?)"
+
+    fun cacheStats(network: Network) = db.transaction {
+        val now = System.currentTimeMillis()
+        val args = arrayOf((now - CachePolicy.MAX_AGE_MS).toString(), now.toString()) + network.args()
+        fun counts(table: String) = rows(
+            "SELECT COUNT(*), COUNT(CASE WHEN $expired THEN 1 END) FROM $table WHERE $scope", args,
+        ) { getInt(0) to getInt(1) }.single()
+        val routes = counts("bus_routes")
+        val stops = counts("bus_stops")
+        CacheStats(routes.first, stops.first, routes.second + stops.second)
+    }
+
+    fun clearCache(network: Network, cleanup: Cleanup) = db.transaction {
+        val now = System.currentTimeMillis()
+        val byAge = cleanup == Cleanup.EXPIRED
+        val filter = if (byAge) "$scope AND $expired" else scope
+        val args = if (byAge) network.args() + (now - CachePolicy.MAX_AGE_MS).toString() + now.toString()
+            else network.args()
+        // Cascading the route deletion removes only its own station sequence.
+        val routes = delete("bus_routes", """$filter AND NOT EXISTS (
+            SELECT 1 FROM favorite_routes f WHERE f.city=bus_routes.city AND f.source=bus_routes.source
+            AND f.route_id=bus_routes.route_id AND f.direction=bus_routes.direction)""", args)
+        val stops = delete("bus_stops", """$filter AND NOT EXISTS (
+            SELECT 1 FROM favorite_stops f WHERE f.city=bus_stops.city AND f.source=bus_stops.source
+            AND f.stop_id=bus_stops.stop_id) AND NOT EXISTS (
+            SELECT 1 FROM route_stops s WHERE s.city=bus_stops.city AND s.source=bus_stops.source
+            AND s.stop_id=bus_stops.stop_id)""", args)
+        routes + stops
+    }
+
+    fun cachedStations(network: Network, keyword: String) = db.transaction {
+        val stops = searchStops(network, keyword)
+        val lines = rows(
+            """SELECT DISTINCT s.stop_id, r.* FROM bus_stops s
+               JOIN route_stops rs USING(city,source,stop_id)
+               JOIN bus_routes r USING(city,source,route_id,direction)
+               WHERE s.city=? AND s.source=? AND instr(s.name,?)>0
+               ORDER BY s.stop_id,r.name,r.route_id,r.direction""",
+            network.args() + keyword,
+        ) { text("stop_id") to readRoute() }.groupBy({ it.first }, { it.second })
+        stops.map { StationInfo(it, lines[it.key.id].orEmpty()) }
+    }
     private fun RouteKey.args() = network.args() + id + direction
     private fun StopKey.args() = network.args() + id
     private fun RouteKey.values() = contentValuesOf(
@@ -57,7 +102,9 @@ internal class TransitDao(private val db: SQLiteDatabase) {
         updatedAt: Long,
     ): Boolean {
         val previous = rows("SELECT updated_at FROM $table WHERE $where", args) { getLong(0) }
-        if (previous.isNotEmpty() && previous.first() > updatedAt) return false
+        // A corrected device clock must not leave a future-dated snapshot locked.
+        val existing = previous.firstOrNull()
+        if (existing != null && existing > updatedAt && existing <= System.currentTimeMillis()) return false
         values.put("updated_at", updatedAt)
         if (previous.isEmpty()) db.insertOrThrow(table, null, values)
         else db.update(table, values, where, args)

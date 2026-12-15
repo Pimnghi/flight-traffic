@@ -61,7 +61,7 @@
     <string name="privacy_location">定位与第三方服务</string>
     <string name="privacy_location_text">高德版本仅在你主动选择「定位查站」或换乘页「使用当前位置」并同意后申请前台定位权限。可授权大致位置或精确位置。系统定位坐标经高德 SDK 转换后用于附近站点或所选换乘端点，不申请后台定位，不写入定位历史。可在系统设置中撤销权限。\n\n同意对应服务后，高德 SDK 可能获取设备信息、IP 地址、网络状态及地图浏览区域。在线查询会发送关键词、城市、站名和所选线路 ID，换乘查询还会发送起终点坐标。首页和搜索页的线上及缓存查询会在本机保存历史。附近站台核对及换乘查询不写入历史。线路详情、站序和站点坐标缓存在本机。应用不会上传本地历史和收藏。仅独立演示版使用标注的测试数据。</string>
     <string name="privacy_manage">管理数据</string>
-    <string name="privacy_manage_text">在首页进入「全部记录」可删除单条记录或清空历史。在「收藏」中可取消收藏。隐藏首页记录不会停止记录搜索。在系统设置中清除应用存储会移除本机应用数据和偏好。</string>
+    <string name="privacy_manage_text">在首页进入「全部记录」可删除单条记录或清空历史。在「收藏」中可取消收藏。隐藏首页记录不会停止记录搜索。在应用设置中清理公交缓存会保留收藏及搜索历史。在系统设置中清除应用存储会移除本机应用数据和偏好。</string>
     <string name="search_label">公交查询</string>
     <string name="location_off">尚未定位</string>
     <string name="routes">查线路</string>

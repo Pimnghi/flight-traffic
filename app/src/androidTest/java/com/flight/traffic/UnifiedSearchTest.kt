@@ -79,6 +79,21 @@ class UnifiedSearchTest {
     }
 
     @Test
+    fun cleanupRequiresConfirmation() {
+        val repo = isolated()
+        val stop = BusStop(StopKey(network, "test"), "待清理的测试站", 1)
+        runBlocking { repo.saveStop(stop) }
+        click("设置")
+        waitNode(hasText("清理过期缓存")).performScrollTo().performClick()
+        click("取消")
+        runBlocking { assertEquals(stop, repo.stop(stop.key)) }
+        click("清理过期缓存")
+        click("确认清理")
+        waitNode(hasText("已清理 1 条线路或站点记录"))
+        runBlocking { assertNull(repo.stop(stop.key)) }
+    }
+
+    @Test
     fun authorizedUnifiedFlow() {
         assumeTrue(BuildConfig.HAS_MAP_KEY && InstrumentationRegistry.getArguments().getString("unifiedProbe") == "yes")
         val repo = isolated()
@@ -95,6 +110,10 @@ class UnifiedSearchTest {
         val route = runBlocking { repo.favoriteRoutes(network).single() }
         waitNode(hasText(route.name) and hasClickAction()).performScrollTo().performClick()
         waitNode(hasText("本地缓存", substring = true))
+        click("更新缓存")
+        click("同意并更新")
+        waitNode(hasText("已更新"))
+        runBlocking { assertTrue(repo.favoriteRoutes(network).single().updatedAt > route.updatedAt) }
         click("返回")
         compose.onNodeWithText("查站点").performScrollTo().performClick()
         input.performTextReplacement("香洲")
@@ -110,6 +129,10 @@ class UnifiedSearchTest {
         click("站点（1）")
         click(stop.name)
         waitNode(hasText("本地缓存", substring = true))
+        click("更新缓存")
+        click("同意并更新")
+        waitNode(hasText("已更新"))
+        runBlocking { assertTrue(repo.favoriteStops(network).single().updatedAt > stop.updatedAt) }
         click("取消收藏")
         waitNode(hasText("收藏站点"))
         click("返回")
