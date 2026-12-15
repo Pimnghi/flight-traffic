@@ -278,6 +278,7 @@ private fun TrafficContent(
                     onDelete = search::delete,
                     onClear = search::clear,
                     onReload = search::refresh,
+                    onMoreHistory = search::loadMoreHistory,
                 )
             }
             for (pattern in listOf("line/{city}/{source}/{id}/{direction}", "stop/{city}/{source}/{id}")) {

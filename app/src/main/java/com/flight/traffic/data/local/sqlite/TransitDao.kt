@@ -125,9 +125,34 @@ internal class TransitDao(private val db: SQLiteDatabase) {
 
     fun saveStop(stop: BusStop) = db.transaction { writeStop(stop) }
 
-    fun saveRoute(detail: RouteDetail) = db.transaction {
+    private fun persistentKey(detail: RouteDetail): RouteKey {
+        val key = detail.route.key
+        if (key.network.source != "amap" || detail.stops.size < 2) return key
+        val candidates = directions(key)
+        if (candidates.isEmpty() || candidates.any { it.key == key }) return key
+        val incoming = detail.stops.map { it.key.id }
+        if (incoming.distinct().size < 2) return key
+        return candidates.singleOrNull { candidate ->
+            if (candidate.origin != null && candidate.destination != null &&
+                candidate.origin != candidate.destination &&
+                candidate.origin == detail.route.destination && candidate.destination == detail.route.origin
+            ) return@singleOrNull false
+            val old = rows(
+                "SELECT stop_id FROM route_stops WHERE $routeWhere ORDER BY position",
+                candidate.key.args(),
+            ) { getString(0) }
+            // Allow renamed stops or a changed terminus, never infer identity from names alone.
+            if (old == incoming) return@singleOrNull true
+            if (old.size != incoming.size || old.size < 5) return@singleOrNull false
+            val middle = old.subList(1, old.lastIndex)
+            middle == incoming.subList(1, incoming.lastIndex) && middle.distinct().size >= 3 &&
+                middle != middle.asReversed()
+        }?.key ?: key
+    }
+
+    fun saveRoute(detail: RouteDetail): RouteKey = db.transaction {
         val route = detail.route
-        val key = route.key
+        val key = persistentKey(detail)
         val values = key.values().apply {
             put("name", route.name)
             put("number", route.number)
@@ -137,7 +162,7 @@ internal class TransitDao(private val db: SQLiteDatabase) {
             put("last_bus", route.lastBus)
             put("fare", route.fare)
         }
-        if (!save("bus_routes", values, routeWhere, key.args(), route.updatedAt)) return@transaction
+        if (!save("bus_routes", values, routeWhere, key.args(), route.updatedAt)) return@transaction key
         delete("route_stops", routeWhere, key.args())
         compileStatement(
             "INSERT INTO route_stops(city,source,route_id,direction,position,stop_id) VALUES(?,?,?,?,?,?)",
@@ -150,6 +175,7 @@ internal class TransitDao(private val db: SQLiteDatabase) {
                 statement.executeInsert()
             }
         }
+        key
     }
 
     fun route(key: RouteKey): RouteDetail? = db.transaction {

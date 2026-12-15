@@ -54,6 +54,60 @@ class TransitDatabaseTest {
         assertTrue(repo.searchRoutes(network, "Ｋ１１").isEmpty())
     }
 
+    @Test
+    fun renamedAmapRoutePreservesFavoriteButReverseRemainsSeparate() = runBlocking {
+        val scope = Network("440400", "amap")
+        val original = route.copy(key = RouteKey(scope, "id", "甲 → 乙"), origin = "甲", destination = "乙")
+        val stops = (1..5).map { BusStop(StopKey(scope, it.toString()), "测试站$it", 10) }
+        repo.saveRoute(RouteDetail(original, stops))
+        repo.setFavorite(original.key, true)
+        val changed = original.copy(
+            key = original.key.copy(direction = "甲 → 丙"), destination = "丙", name = "更名线路", updatedAt = 20,
+        )
+        val extended = stops.dropLast(1) + BusStop(StopKey(scope, "6"), "丙", 20)
+        val stable = repo.saveRoute(RouteDetail(changed, extended))
+        assertEquals(original.key, stable)
+        repo.setFavorite(stable, true)
+        val reverse = changed.copy(key = changed.key.copy(direction = "丙 → 甲"), origin = "丙", destination = "甲")
+        assertEquals(reverse.key, repo.saveRoute(RouteDetail(reverse, extended.reversed())))
+        helper.close()
+        assertEquals(changed.copy(key = stable), repo.favoriteRoutes(scope).single())
+        assertEquals(extended, repo.route(stable)?.stops)
+        assertEquals(2, repo.directions(stable).size)
+        repo.setFavorite(stable, false)
+        assertTrue(repo.favoriteRoutes(scope).isEmpty())
+    }
+
+    @Test
+    fun longHistoryUsesTimeIndexAndSurvivesReopen() = runBlocking {
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            db.compileStatement("INSERT INTO search_history(city,kind,keyword,searched_at) VALUES('A','STOP',?,1)").use {
+                for (i in 1..10000) {
+                    it.bindString(1, "站$i")
+                    it.executeInsert()
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        helper.close()
+        val recent = repo.history("A", 51)
+        assertEquals(51, recent.size)
+        assertEquals("站10000", recent.first().keyword)
+        assertEquals("站9950", recent.last().keyword)
+        helper.readableDatabase.rawQuery(
+            "EXPLAIN QUERY PLAN SELECT * FROM search_history WHERE city=? ORDER BY searched_at DESC,id DESC LIMIT ?",
+            arrayOf("A", "51"),
+        ).use {
+            assertTrue(it.moveToFirst())
+            assertTrue(it.getString(3).contains("history_by_time"))
+        }
+        assertEquals(10000, repo.history("A").size)
+    }
+
     @After
     fun cleanup() {
         helper.close()

@@ -6,7 +6,8 @@ interface TransitRepository {
     suspend fun cacheStats(network: Network): CacheStats
     suspend fun clearCache(network: Network, cleanup: Cleanup): Int
     suspend fun cachedStations(network: Network, keyword: String): List<StationInfo>
-    suspend fun saveRoute(detail: RouteDetail)
+    /** Returns the persistent key, which may predate an endpoint rename. */
+    suspend fun saveRoute(detail: RouteDetail): RouteKey
     suspend fun saveStop(stop: BusStop)
     suspend fun route(key: RouteKey): RouteDetail?
     suspend fun directions(key: RouteKey): List<BusRoute>

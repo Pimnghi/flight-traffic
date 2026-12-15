@@ -41,6 +41,7 @@ internal fun SearchScreen(
     onDelete: (Long) -> Unit,
     onClear: () -> Unit,
     onReload: () -> Unit,
+    onMoreHistory: () -> Unit,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -110,6 +111,11 @@ internal fun SearchScreen(
                 item { TrafficStatus(stringResource(R.string.recent_empty)) }
             }
             items(state.history, key = { it.id }) { entry -> HistoryRow(entry, onRepeat, onDelete) }
+            if (state.moreHistory && !state.historyFailed) item {
+                TextButton(onClick = onMoreHistory, enabled = !state.expandingHistory, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.more_history))
+                }
+            }
         }
     }
     if (confirming) {

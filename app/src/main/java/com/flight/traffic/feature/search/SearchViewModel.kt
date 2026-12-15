@@ -19,6 +19,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 internal const val RECENT_COUNT = 3
+private const val HISTORY_BATCH = 50
 
 internal interface SearchActions {
     fun submit(kind: SearchKind, keyword: String)
@@ -37,6 +38,8 @@ data class SearchState(
     val results: Results = Results.Idle,
     val history: List<HistoryEntry> = emptyList(),
     val historyFailed: Boolean = false,
+    val moreHistory: Boolean = false,
+    val expandingHistory: Boolean = false,
 )
 
 class SearchViewModel(
@@ -49,12 +52,23 @@ class SearchViewModel(
     private val mutex = Mutex()
     private var queryJob: Job? = null
     private var fullHistory = false
+    private var historyLimit = RECENT_COUNT
 
     fun showFullHistory(show: Boolean) {
         if (fullHistory == show) return
         fullHistory = show
+        historyLimit = if (show) HISTORY_BATCH else RECENT_COUNT
         if (show) refresh()
-        else mutable.update { it.copy(history = it.history.take(RECENT_COUNT)) }
+        else mutable.update {
+            it.copy(history = it.history.take(RECENT_COUNT), moreHistory = false, expandingHistory = false)
+        }
+    }
+
+    fun loadMoreHistory() {
+        if (!fullHistory || !mutable.value.moreHistory || mutable.value.expandingHistory) return
+        mutable.update { it.copy(expandingHistory = true) }
+        historyLimit += HISTORY_BATCH
+        refresh()
     }
 
     init {
@@ -100,14 +114,22 @@ class SearchViewModel(
     private suspend fun updateHistory(action: suspend () -> Unit) {
         try {
             action()
-            val history = repository.history(city, if (fullHistory) null else RECENT_COUNT)
+            val limit = historyLimit
+            val history = repository.history(city, if (fullHistory) limit + 1 else limit)
+            if (limit < historyLimit) return
+            val visible = historyLimit
             mutable.update {
-                it.copy(history = if (fullHistory) history else history.take(RECENT_COUNT), historyFailed = false)
+                it.copy(
+                    history = history.take(visible),
+                    historyFailed = false,
+                    moreHistory = fullHistory && history.size > visible,
+                    expandingHistory = false,
+                )
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            mutable.update { it.copy(historyFailed = true) }
+            mutable.update { it.copy(historyFailed = true, expandingHistory = false) }
         }
     }
 }

@@ -132,4 +132,5 @@
     <string name="same_terminus_match">%1$s · 首尾同站</string>
     <string name="route_stop_count">沿途 %1$d 站</string>
     <string name="station_details">站点详情</string>
+    <string name="more_history">加载更多搜索记录</string>
 </resources>

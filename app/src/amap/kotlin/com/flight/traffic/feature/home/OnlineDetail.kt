@@ -36,6 +36,9 @@ import kotlinx.coroutines.launch
 internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel) {
     val favorites = LocalOnlineFavorites.current
     val saved = favorites?.state?.collectAsStateWithLifecycle()?.value
+    LaunchedEffect(selected.cached, selected.route) {
+        if (selected.cached && !model.local && !selected.offline) favorites?.reload()
+    }
     var showMap by rememberSaveable { mutableStateOf(false) }
     var consent by remember { mutableStateOf(false) }
     val station by model.station.collectAsStateWithLifecycle()

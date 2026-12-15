@@ -31,6 +31,33 @@ class RecoveryTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
+    fun historyExpandsInBatchesAndReturnsToThree() {
+        DatabaseHelper(compose.activity, null).use { db ->
+            val repo = SQLiteTransitRepository(db)
+            val network = Network("test", "fixture")
+            runBlocking {
+                repeat(101) { repo.recordSearch(network.city, SearchKind.STOP, "站$it") }
+            }
+            val model = SearchViewModel(repo, SearchCatalog(repo, network, false))
+            fun awaitSize(count: Int) = compose.waitUntil(5000) { model.state.value.history.size == count }
+            awaitSize(3)
+            compose.runOnIdle { model.showFullHistory(true) }
+            awaitSize(50)
+            compose.runOnIdle { model.loadMoreHistory() }
+            awaitSize(100)
+            compose.runOnIdle { model.loadMoreHistory() }
+            awaitSize(101)
+            assertFalse(model.state.value.moreHistory)
+            assertEquals(101, model.state.value.history.distinctBy { it.id }.size)
+            compose.runOnIdle {
+                model.showFullHistory(false)
+                assertEquals(3, model.state.value.history.size)
+                model.viewModelScope.cancel()
+            }
+        }
+    }
+
+    @Test
     fun resetDiscardsLateSearchWithoutWritingHistory() {
         DatabaseHelper(compose.activity, null).use { db ->
             val network = Network("test", "fixture")

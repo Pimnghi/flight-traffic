@@ -194,15 +194,19 @@ internal class LineViewModel(
                     selection.value = pending.copy(route = data.detail.route, data = data, cached = true)
                     return@launch
                 }
-                val saved = try {
+                val savedKey = try {
                     cache.saveRoute(data.detail)
-                    true
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    false
+                    null
                 }
-                pending.copy(data = data, cached = saved)
+                val stored = data.detail.route.copy(key = savedKey ?: route.key)
+                pending.copy(
+                    route = stored,
+                    data = data.copy(detail = data.detail.copy(route = stored)),
+                    cached = savedKey != null,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
