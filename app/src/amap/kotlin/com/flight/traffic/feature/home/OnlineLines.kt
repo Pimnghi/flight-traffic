@@ -30,9 +30,6 @@ internal fun OnlineLines(input: String, mode: SearchMode) {
     val model = viewModel(key = "online-$mode") {
         LineViewModel(AmapLineSearch(app), (app as FLightTrafficApplication).transitRepository, mode)
     }
-    val station by model.station.collectAsStateWithLifecycle()
-    val selected by model.detail.collectAsStateWithLifecycle()
-    val state by model.state.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     OutlinedButton(
         onClick = {
@@ -42,6 +39,14 @@ internal fun OnlineLines(input: String, mode: SearchMode) {
         enabled = input.isNotBlank(),
         modifier = Modifier.fillMaxWidth(),
     ) { Text(if (mode == SearchMode.STOP) "高德在线查站点" else "高德在线查线路") }
+    OnlineDialogs(model, mode)
+}
+
+@Composable
+internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode) {
+    val station by model.station.collectAsStateWithLifecycle()
+    val selected by model.detail.collectAsStateWithLifecycle()
+    val state by model.state.collectAsStateWithLifecycle()
     val uri = LocalUriHandler.current
     var linkFailed by remember { mutableStateOf(false) }
     when (val current = state) {

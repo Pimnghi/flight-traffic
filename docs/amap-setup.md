@@ -4,7 +4,7 @@
 
 2026-12-15 核对。[地图更新日志](https://lbs.amap.com/api/android-sdk/changelog/3d)已列出 11.3.300，[Maven Central 合包元数据](https://repo.maven.apache.org/maven2/com/amap/api/3dmap-location-search/maven-metadata.xml)当时的 release 为 `11.3.100_loc11.3.101_sea9.8.1`。按[官方远程依赖说明](https://lbs.amap.com/api/android-sdk/guide/create-project/android-studio-create-project)使用 Maven Central，在版本目录锁定已下载验证的合包，避免动态版本以及单独引入重复的搜索或定位组件。
 
-Debug 和 Release 分别根据对应 Key 是否非空自动启用高德。修改 Key 后请同步 Gradle。`-PwithAmap=false` 强制离线且不读取密钥，`-PwithAmap=true` 强制启用两种构建的高德依赖。「查看珠海地图」与「高德在线查线路」分别征求同意，确认后才初始化对应服务并联网。未配置 Key 时仅显示提示。地图不叠加演示公交数据，不申请定位权限。合包包含定位组件，后续仍优先使用原生定位，接入前需评估全部组件的隐私披露。
+Debug 和 Release 分别根据对应 Key 是否非空自动启用高德。修改 Key 后请同步 Gradle。`-PwithAmap=false` 强制离线且不读取密钥，`-PwithAmap=true` 强制启用两种构建的高德依赖。「查看珠海地图」与「高德在线查线路」分别征求同意，确认后才初始化对应服务并联网。未配置 Key 时仅显示提示。普通地图不申请定位权限。只有「定位查站」使用 Android 原生前台定位，未调用高德定位组件。
 
 ## 申请与配置
 
@@ -60,3 +60,13 @@ Medium_Phone 上验证了珠海 1 路双向详情、方向切换和地图加载�
 SQLite 保存打开过的站点及收藏。高德线路摘要不能证明完整站序，故不将摘要写成 route_stops 关联。收藏中的站点仅列出本机已缓存完整站序的关联线路。再次在线查询可以查看供应商返回的途经线路。
 
 2026-12-15 使用 Medium_Phone 验证香洲站、站点地图、关联线路详情与返回流程。该样本不能代表全部站点覆盖。StationSearchTest 默认不发起网络请求，仅在明确获准时传入 stationProbe=yes 验证。
+
+## Phase 4.6 附近站点
+
+仅高德构建声明 ACCESS_COARSE_LOCATION 和 ACCESS_FINE_LOCATION。打开附近页不会定位。每次确认后使用 LocationManagerCompat 获取单次前台位置，优先系统融合提供者，失败时尝试允许的 GPS 或网络提供者。停止页面时取消定位，不申请后台权限。上次查询仅保留在内存，首页显示上次定位状态。大致位置可能导致最近站点与实际不同。
+
+使用高德 CoordinateConverter 将系统 GPS 坐标转换到地图坐标系。通过 [POI 周边检索](https://lbs.amap.com/api/android-sdk/guide/map-data/poi) 查询 150700 类别，限定珠海，单页最多 25 条。结果按行政区代码和 1 公里直线距离过滤、去重、排序，不代表步行距离或所有站点。外层经纬度范围只排除明显异地坐标，不用于确认行政区归属。
+
+POI ID 不作为公交站点 ID。点击「核对站台」后按站名查询，用户选择站台后才使用公交站点详情与收藏。地图的蓝色标记为本次参考位置。系统报告的模拟位置和常见 Android 模拟器标注为模拟位置。
+
+NearbyDeviceTest 联网验证需获得明确授权，使用珠海模拟位置、模拟器前台权限及参数 nearbyProbe=yes。模拟坐标与直线距离仅用于验证查询链路。默认测试不会发送定位请求。

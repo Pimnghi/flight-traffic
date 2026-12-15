@@ -6,12 +6,22 @@ import com.flight.traffic.domain.model.Network
 data class NearbyStop(val stop: BusStop, val meters: Int, val lines: List<String>)
 
 sealed interface NearbyStatus {
+    data object Idle : NearbyStatus
+    data object Timeout : NearbyStatus
+    data object OutsideCity : NearbyStatus
+    data class SearchError(val failure: LineFailure) : NearbyStatus
     data object Loading : NearbyStatus
     data object Unavailable : NearbyStatus
     data object PermissionRequired : NearbyStatus
     data object LocationDisabled : NearbyStatus
     data object Failed : NearbyStatus
-    data class Ready(val stops: List<NearbyStop>) : NearbyStatus
+    data class Ready(
+        val stops: List<NearbyStop>,
+        val center: GeoPoint? = null,
+        val accuracy: Int? = null,
+        val approximate: Boolean = false,
+        val mock: Boolean = false,
+    ) : NearbyStatus
 }
 
 fun interface NearbySource {

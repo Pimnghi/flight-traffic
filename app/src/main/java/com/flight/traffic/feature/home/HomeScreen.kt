@@ -59,7 +59,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val section = Modifier.widthIn(max = 600.dp).fillMaxWidth()
-        Box(section) { CityBanner(state.city) }
+        Box(section) { CityBanner(state.city, nearby as? NearbyStatus.Ready) }
         CityMapEntry()
         Box(section) { QueryCard(state, search.demo, onModeChange, onQueryChange, onSearch) }
         Surface(modifier = section, shape = MaterialTheme.shapes.large) {
@@ -73,7 +73,7 @@ fun HomeScreen(
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.nearby), style = MaterialTheme.typography.titleMedium)
                         if (nearby is NearbyStatus.Ready && nearby.stops.isNotEmpty()) {
-                            if (search.demo) Text(stringResource(R.string.nearby_demo), style = MaterialTheme.typography.bodySmall)
+                            if (nearby.center == null && search.demo) Text(stringResource(R.string.nearby_demo), style = MaterialTheme.typography.bodySmall)
                             val first = nearby.stops.first()
                             Text(
                                 first.stop.name + " · " + stringResource(R.string.nearby_distance, first.meters),
@@ -133,7 +133,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun CityBanner(city: String) {
+private fun CityBanner(city: String, nearby: NearbyStatus.Ready?) {
     Row(
         Modifier.fillMaxWidth().background(Color(0xFF005B61), MaterialTheme.shapes.large),
         verticalAlignment = Alignment.CenterVertically,
@@ -142,7 +142,13 @@ private fun CityBanner(city: String) {
             Text(stringResource(R.string.app_name), color = Color(0xFFACEEE2), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(12.dp))
             Text(city, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.location_off), color = Color.White, style = MaterialTheme.typography.bodySmall)
+            val location = when {
+                nearby?.center == null -> stringResource(R.string.location_off)
+                nearby.mock -> "上次定位 · 模拟位置"
+                nearby.approximate -> "上次定位 · 大致位置"
+                else -> "上次定位 · 精确定位已授权"
+            }
+            Text(location, color = Color.White, style = MaterialTheme.typography.bodySmall)
         }
         Canvas(Modifier.weight(1f).height(108.dp)) {
             fun point(x: Float, y: Float) = Offset(size.width * x, size.height * y)

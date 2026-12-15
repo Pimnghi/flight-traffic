@@ -10,6 +10,9 @@ import com.flight.traffic.feature.favorite.FavoriteScreen
 import com.flight.traffic.feature.favorite.FavoriteViewModel
 import com.flight.traffic.feature.nearby.NearbyScreen
 import com.flight.traffic.feature.nearby.NearbyViewModel
+import com.flight.traffic.feature.nearby.DeviceNearby
+import com.flight.traffic.feature.nearby.nearbySource
+import com.flight.traffic.domain.repository.NearbySource
 import com.flight.traffic.feature.transfer.TransferScreen
 import com.flight.traffic.feature.transfer.TransferViewModel
 
@@ -66,18 +69,25 @@ fun TrafficNavHost() {
     val network = Network(City.ZHUHAI.code, "amap")
     val online = viewModel(key = "favorites:$network") { FavoriteViewModel(app.transitRepository, network) }
     CompositionLocalProvider(LocalOnlineFavorites provides online) {
-        TrafficNavHost(search, app.searchRepository, app.searchNetwork)
+        TrafficNavHost(search, app.searchRepository, app.searchNetwork, nearbySource(app))
     }
 }
 
 @Composable
-internal fun TrafficNavHost(search: SearchViewModel, repository: TransitRepository, network: Network) {
+internal fun TrafficNavHost(
+    search: SearchViewModel,
+    repository: TransitRepository,
+    network: Network,
+    device: NearbySource? = null,
+) {
     val favorites = viewModel(key = "favorites:$network") { FavoriteViewModel(repository, network) }
     val saved by favorites.state.collectAsStateWithLifecycle()
     val online = LocalOnlineFavorites.current ?: favorites
     val onlineSaved by online.state.collectAsStateWithLifecycle()
     val realRepository = (LocalContext.current.applicationContext as FLightTrafficApplication).transitRepository
-    val nearby = viewModel(key = "nearby:$network") { NearbyViewModel(search.catalog, repository) }
+    val nearby = viewModel(key = "nearby:$network:${device != null}") {
+        NearbyViewModel(search.catalog, repository, device)
+    }
     val nearbyState by nearby.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
@@ -163,7 +173,8 @@ internal fun TrafficNavHost(search: SearchViewModel, repository: TransitReposito
                 TransferScreen(transfer, state.demo)
             }
             composable("nearby") {
-                NearbyScreen(
+                if (device != null) DeviceNearby(nearby) { nav.popBackStack() }
+                else NearbyScreen(
                     state = nearbyState,
                     demo = state.demo,
                     onBack = { nav.popBackStack() },
