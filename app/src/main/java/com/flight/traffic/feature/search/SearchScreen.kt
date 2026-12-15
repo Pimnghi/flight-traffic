@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.domain.model.RouteKey
+import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.ui.TrafficStatus
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.ui.semantics.contentDescription
@@ -79,8 +81,11 @@ internal fun SearchScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium,
                         ) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(result.title, style = MaterialTheme.typography.titleMedium)
+                            TransitLabel(
+                                if (result.key is RouteKey) R.drawable.ic_bus else R.drawable.ic_pin,
+                                result.title,
+                                Modifier.padding(16.dp),
+                            ) {
                                 if (result.subtitle.isNotBlank()) {
                                     Text(result.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.runtime.remember
@@ -38,6 +39,7 @@ import com.flight.traffic.BuildConfig
 import com.flight.traffic.R
 import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.feature.search.HistoryRow
+import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.feature.search.RECENT_COUNT
 import com.flight.traffic.feature.search.SearchState
 
@@ -104,8 +106,10 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     else -> favorites.routes.take(3).forEach { route ->
-                        Column(Modifier.fillMaxWidth().clickable { onRoute(route.key) }.padding(vertical = 10.dp)) {
-                            Text(route.name, style = MaterialTheme.typography.titleMedium)
+                        TransitLabel(
+                            R.drawable.ic_bus, route.name,
+                            Modifier.fillMaxWidth().clickable { onRoute(route.key) }.padding(vertical = 10.dp),
+                        ) {
                             Text(route.directionLabel(), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
@@ -140,7 +144,10 @@ fun HomeScreen(
 @Composable
 private fun CityBanner(city: String, nearby: NearbyStatus.Ready?) {
     Row(
-        Modifier.fillMaxWidth().background(Color(0xFF005B61), MaterialTheme.shapes.large),
+        Modifier.fillMaxWidth().background(
+            Brush.linearGradient(listOf(Color(0xFF073A46), Color(0xFF006B65))),
+            MaterialTheme.shapes.large,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(start = 20.dp, top = 18.dp, bottom = 18.dp)) {
@@ -155,7 +162,8 @@ private fun CityBanner(city: String, nearby: NearbyStatus.Ready?) {
             }
             Text(location, color = Color.White, style = MaterialTheme.typography.bodySmall)
         }
-        Canvas(Modifier.weight(1f).height(108.dp)) {
+        val compact = LocalDensity.current.fontScale > 1.25f
+        Canvas(Modifier.weight(if (compact) 0.5f else 0.88f).height(108.dp)) {
             fun point(x: Float, y: Float) = Offset(size.width * x, size.height * y)
             val mint = Color(0xFF79DACE)
             drawCircle(Color(0xFFFFCF79), size.minDimension * .16f, point(.73f, .28f))

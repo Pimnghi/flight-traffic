@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.res.stringResource
 import com.flight.traffic.R
+import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.ui.TrafficStatus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -130,8 +131,10 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
                     }
                     result is LinePage -> items(result.routes) { route ->
                         HorizontalDivider()
-                        Column(Modifier.fillMaxWidth().testTag("onlineRow").clickable { model.select(route) }.padding(vertical = 8.dp)) {
-                            Text(route.name, style = MaterialTheme.typography.titleMedium)
+                        TransitLabel(
+                            R.drawable.ic_bus, route.name,
+                            Modifier.fillMaxWidth().testTag("onlineRow").clickable { model.select(route) }.padding(vertical = 8.dp),
+                        ) {
                             Text("${route.origin ?: "起点未知"} → ${route.destination ?: "终点未知"}", Modifier.testTag("onlineDirection"))
                         }
                     }

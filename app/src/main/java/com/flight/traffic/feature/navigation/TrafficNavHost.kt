@@ -23,6 +23,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.LaunchedEffect
 import com.flight.traffic.feature.search.Results
 import androidx.compose.runtime.getValue
@@ -182,6 +185,8 @@ private fun TrafficContent(
         NavHost(
             navController = nav,
             startDestination = Tab.HOME.route,
+            enterTransition = { fadeIn(tween(180)) },
+            exitTransition = { fadeOut(tween(120)) },
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(Tab.TRANSFER.route) {

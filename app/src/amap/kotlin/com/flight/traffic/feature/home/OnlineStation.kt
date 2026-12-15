@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import com.flight.traffic.ui.TransitLabel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -29,8 +30,10 @@ private fun BusStop.locationLabel(): String =
 @Composable
 internal fun StationRow(info: StationInfo, open: () -> Unit) {
     HorizontalDivider()
-    Column(Modifier.fillMaxWidth().testTag("stationRow").clickable(onClick = open).padding(vertical = 10.dp)) {
-        Text(info.stop.name, style = MaterialTheme.typography.titleMedium)
+    TransitLabel(
+        com.flight.traffic.R.drawable.ic_pin, info.stop.name,
+        Modifier.fillMaxWidth().testTag("stationRow").clickable(onClick = open).padding(vertical = 10.dp),
+    ) {
         Text(info.stop.locationLabel(), style = MaterialTheme.typography.bodySmall)
         if (info.routes.isNotEmpty()) {
             Text(info.routes.joinToString("、", limit = 3, truncated = "…") { it.name },

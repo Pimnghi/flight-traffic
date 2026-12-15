@@ -13,6 +13,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.domain.model.RouteKey
+import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.ui.TrafficStatus
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -100,8 +102,11 @@ private fun FavoriteRow(
 ) {
     Surface(shape = MaterialTheme.shapes.medium) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).clickable { onOpen(key) }.padding(16.dp)) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
+            TransitLabel(
+                if (key is RouteKey) R.drawable.ic_bus else R.drawable.ic_pin,
+                name,
+                Modifier.weight(1f).clickable { onOpen(key) }.padding(start = 14.dp, top = 14.dp, bottom = 14.dp),
+            ) {
                 if (subtitle != null) {
                     Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.domain.repository.TransitPlan
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -87,9 +88,14 @@ internal fun TransferScreen(
                 itemsIndexed(plans) { index, plan ->
                     Surface(shape = MaterialTheme.shapes.medium) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(R.string.plan_number, index + 1), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.plan_metrics, plan.minutes, plan.transfers, plan.walkingMeters),
-                                Modifier.testTag("planMetrics"))
+                            TransitLabel(R.drawable.ic_transfer, stringResource(R.string.plan_number, index + 1)) {
+                                Text(
+                                    stringResource(R.string.plan_metrics, plan.minutes, plan.transfers, plan.walkingMeters),
+                                    Modifier.testTag("planMetrics"),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             plan.legs.forEach {
                                 Text(stringResource(R.string.plan_leg, it.line, it.board, it.alight), Modifier.testTag("planLeg"))
                             }

@@ -5,6 +5,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 internal val DayColors = lightColorScheme(
+    tertiaryContainer = Color(0xFFFFEAC4),
+    onTertiaryContainer = Color(0xFF784400),
     errorContainer = Color(0xFFFFE5DE),
     onErrorContainer = Color(0xFF76281D),
     surfaceVariant = Color(0xFFE2EFED),
@@ -27,6 +29,8 @@ internal val DayColors = lightColorScheme(
 )
 
 internal val NightColors = darkColorScheme(
+    tertiaryContainer = Color(0xFF523B18),
+    onTertiaryContainer = Color(0xFFFFD898),
     errorContainer = Color(0xFF562822),
     onErrorContainer = Color(0xFFFFDAD1),
     surfaceVariant = Color(0xFF294043),
