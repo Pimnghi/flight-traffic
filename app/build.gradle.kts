@@ -7,8 +7,14 @@ plugins {
 
 // Keep offline builds free of SDK code.
 val mapOverride = providers.gradleProperty("withAmap").orNull?.toBooleanStrict()
+val candidate = providers.gradleProperty("rc").orNull
+if (candidate != null) {
+    require(candidate.matches(Regex("[1-9][0-9]{0,3}"))) { "rc 必须是 1 至 9999 的整数。" }
+    require(mapOverride != null) { "候选构建请显式指定 -PwithAmap=true 或 false。" }
+}
+val candidateSuffix = candidate?.let { "-rc.$it" }.orEmpty()
 val amapKeys = Properties().apply {
-    if (mapOverride != false) {
+    if (mapOverride != false && candidate == null) {
         providers.fileContents(rootProject.layout.projectDirectory.file("secrets.properties"))
             .asText.orNull?.reader()?.use { load(it) }
     }
@@ -23,6 +29,7 @@ val releaseMaps = mapOverride ?: releaseAmapKey.isNotEmpty()
 // Only an explicit distribution build may read the local signing credentials.
 val signRelease = providers.gradleProperty("signRelease").orNull?.toBooleanStrict() ?: false
 val acceptance = providers.gradleProperty("acceptance").orNull?.toBooleanStrict() ?: false
+check(candidate == null || (!demo && !signRelease)) { "无凭据候选构建不能启用演示或正式签名。" }
 check(!acceptance || (!signRelease && !demo)) { "独立验收包不能与正式签名或演示模式同时启用。" }
 val distributionKeys = if (signRelease) {
     check(!demo && releaseMaps && releaseAmapKey.isNotBlank()) {
@@ -89,6 +96,7 @@ android {
             buildConfigField("boolean", "HAS_MAP_KEY", (debugMaps && debugAmapKey.isNotBlank()).toString())
         }
         release {
+            versionNameSuffix = candidateSuffix
             if (distribution != null) signingConfig = distribution
             buildConfigField("boolean", "DEMO", "false")
             buildConfigField("boolean", "WITH_AMAP", releaseMaps.toString())
@@ -117,7 +125,7 @@ android {
         buildTypes.create("acceptance") {
             initWith(buildTypes.getByName("release"))
             applicationIdSuffix = ".qa"
-            versionNameSuffix = "-qa"
+            versionNameSuffix = "$candidateSuffix-qa"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             manifestPlaceholders["amapKey"] = ""

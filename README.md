@@ -25,6 +25,10 @@
 
 按[高德配置说明](docs/amap-setup.md)在本机配置 `secrets.properties`。调试和发布 Key 分开管理。不要提交密钥、签名材料或含密钥的构建产物。普通 Release 默认未签名，发布前按[验收流程](docs/release-acceptance.md)核对最终 APK。
 
+## 内部候选版本
+
+参见[首版更新日志](CHANGELOG.md)和[发布前清单](docs/rc-checklist.md)。默认构建不启用候选版本号。
+
 ## 测试
 
 ```powershell

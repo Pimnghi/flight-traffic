@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('Acceptance','Unsigned','Distribution')][string]$Mode,
     [Parameter(Mandatory)][ValidateSet('Amap','Offline')][string]$Service,
     [string]$BuildTools,
+    [ValidateRange(1,9999)][int]$Candidate,
     [string]$ExpectedSha1
 )
 
@@ -32,6 +33,25 @@ $info = & "$BuildTools/aapt.exe" dump badging $Apk
 Assert-ApkRule ($LASTEXITCODE -eq 0) '无法读取 APK 信息'
 $tree = & "$BuildTools/aapt.exe" dump xmltree $Apk AndroidManifest.xml
 Assert-ApkRule ($LASTEXITCODE -eq 0) '无法读取清单'
+$packageLine = $info | Where-Object { $_ -like 'package: *' } | Select-Object -First 1
+Assert-ApkRule ($packageLine -match "versionCode='(\d+)' versionName='([^']+)'") '无法读取版本'
+$code = [int]$Matches[1]
+$version = $Matches[2]
+if ($Candidate) {
+    $suffix = if ($qa) { '-qa' } else { '' }
+    Assert-ApkRule ($Mode -ne 'Distribution' -and $version -ceq "1.0-rc.$Candidate$suffix" -and $code -eq 1) '候选版本名、版本码或模式不符'
+}
+if ($Mode -eq 'Distribution') {
+    Assert-ApkRule ($version -notmatch '-(rc|qa|demo|debug)') '测试版本不能作为正式包验收'
+}
+Assert-ApkRule (!($tree -match 'E: instrumentation\s')) '应用清单包含测试入口'
+$zip = [IO.Compression.ZipFile]::OpenRead($Apk)
+try {
+    $privateFiles = $zip.Entries.FullName -match '(^|/)((local|secrets|keystore)\.properties|[^/]+\.(jks|keystore|p12|pem))$'
+    Assert-ApkRule (!$privateFiles) 'APK 包含本地配置或签名材料'
+} finally {
+    $zip.Dispose()
+}
 Assert-ApkRule ($info -match "^package: name='$([regex]::Escape($id))'").Count '包名与验收模式不符'
 Assert-ApkRule ($info -match "^launchable-activity: name='com\.flight\.traffic\.MainActivity'").Count '启动入口不符'
 Assert-ApkRule (($info -contains "sdkVersion:'26'") -and ($info -contains "targetSdkVersion:'37'")) 'SDK 范围变更，需复核兼容性矩阵'
@@ -54,7 +74,7 @@ if ($online) {
     $value = $meta[0].Context.PostContext[0]
     Assert-ApkRule ($value -match 'android:value\([^)]+\)="([^"]*)"') '无法识别高德配置'
     $hasKey = ![string]::IsNullOrWhiteSpace($Matches[1])
-    if ($qa) { Assert-ApkRule (!$hasKey) '验收包不得携带高德 Key' }
+    if ($qa -or $Candidate) { Assert-ApkRule (!$hasKey) '验收包和无凭据候选包不得携带高德 Key' }
     if ($Mode -eq 'Distribution') { Assert-ApkRule $hasKey '正式高德包缺少 Key' }
 }
 & "$BuildTools/zipalign.exe" -c -P 16 4 $Apk
@@ -72,6 +92,8 @@ if ($Mode -ne 'Unsigned') {
 }
 [pscustomobject]@{
     Package = $id
+    VersionName = $version
+    VersionCode = $code
     Service = $Service
     Mode = $Mode
     SignatureVerified = $Mode -ne 'Unsigned'
