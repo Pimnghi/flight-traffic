@@ -16,7 +16,7 @@ class SettingsNavigationTest {
     }
 
     private fun back() {
-        compose.onNodeWithText("返回").performClick()
+        compose.onNodeWithContentDescription("返回").performClick()
     }
 
     @Test

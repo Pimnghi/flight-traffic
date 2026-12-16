@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.home
 
+import com.flight.traffic.ui.BackButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -52,7 +53,7 @@ internal fun CityMapEntry(close: () -> Unit) {
                     Button(onClick = { agreed = true }) { Text("同意并打开") }
                 }
             },
-            dismissButton = { TextButton(onClick = close) { Text("返回") } },
+            dismissButton = { BackButton(close) },
         )
         return
     }
@@ -61,7 +62,7 @@ internal fun CityMapEntry(close: () -> Unit) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = dismiss) { Text("返回") }
+                    BackButton(dismiss)
                     Text("珠海市 · 在线地图", style = MaterialTheme.typography.titleMedium)
                 }
                 var attempt by remember { mutableIntStateOf(0) }

@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.settings
 
+import com.flight.traffic.ui.BackButton
 import android.content.pm.PackageManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -199,7 +200,7 @@ private fun Hint(label: Int) {
 @Composable
 internal fun InfoScreen(privacy: Boolean, demo: Boolean, back: () -> Unit) {
     SettingsColumn {
-        TextButton(onClick = back) { Text(stringResource(R.string.detail_back)) }
+        BackButton(back)
         if (privacy) {
             Text(stringResource(R.string.privacy), style = MaterialTheme.typography.headlineLarge)
             Heading(R.string.privacy_local)

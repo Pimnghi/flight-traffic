@@ -39,7 +39,7 @@ class ResultPositionTest {
             compose.onNodeWithText("重新读取").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("线路编号 57").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("detailName").assertTextEquals("测试线路")
-            compose.onNodeWithText("返回").performClick()
+            compose.onNodeWithContentDescription("返回").performClick()
         }
     }
 
@@ -64,7 +64,7 @@ class ResultPositionTest {
             compose.runOnIdle { model.load("测试", 1) }
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("测试线路1-20"))
             compose.onNodeWithText("测试线路1-20").performClick()
-            compose.onNodeWithText("返回线路").performClick()
+            compose.onNodeWithContentDescription("返回线路").performClick()
             compose.onNodeWithText("测试线路1-20").assertIsDisplayed()
             compose.onNodeWithText("下一页").performClick()
             compose.onNodeWithText("测试线路2-1").assertIsDisplayed()

@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.transfer
 
+import com.flight.traffic.ui.BackButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,7 +23,7 @@ internal fun TransferMap(plan: TransitPlan, close: () -> Unit) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
                 Row {
-                    TextButton(onClick = dismiss) { Text("返回方案") }
+                    BackButton(dismiss, "返回方案")
                     Text("蓝色乘车 · 橙色步行", Modifier.padding(14.dp))
                 }
                 key(attempt) {

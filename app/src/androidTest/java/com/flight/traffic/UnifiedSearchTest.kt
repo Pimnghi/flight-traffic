@@ -108,7 +108,7 @@ class UnifiedSearchTest {
         waitNode(hasTestTag("detailName"))
         waitNode(hasText("收藏") and hasAnyAncestor(isDialog())).performClick()
         waitNode(hasText("取消收藏"))
-        click("返回线路")
+        waitNode(hasContentDescription("返回线路") and hasClickAction()).performClick()
         click("关闭")
         val route = runBlocking { repo.favoriteRoutes(network).single() }
         waitNode(hasText(route.name) and hasClickAction()).performScrollTo().performClick()
@@ -117,7 +117,7 @@ class UnifiedSearchTest {
         click("同意并更新")
         waitNode(hasText("已更新"))
         runBlocking { assertTrue(repo.favoriteRoutes(network).single().updatedAt > route.updatedAt) }
-        click("返回")
+        waitNode(hasContentDescription("返回") and hasClickAction()).performClick()
         compose.onNodeWithText("查站点").performScrollTo().performClick()
         input.performTextReplacement("香洲")
         click("查询")
@@ -125,7 +125,7 @@ class UnifiedSearchTest {
         waitNode(hasTestTag("stationRow")).performClick()
         click("收藏站点")
         waitNode(hasText("取消收藏"))
-        click("返回")
+        waitNode(hasContentDescription("返回") and hasClickAction()).performClick()
         click("关闭")
         val stop = runBlocking { repo.favoriteStops(network).single() }
         click("收藏")
@@ -138,7 +138,7 @@ class UnifiedSearchTest {
         runBlocking { assertTrue(repo.favoriteStops(network).single().updatedAt > stop.updatedAt) }
         click("取消收藏")
         waitNode(hasText("收藏站点"))
-        click("返回")
+        waitNode(hasContentDescription("返回") and hasClickAction()).performClick()
         runBlocking {
             assertTrue(repo.favoriteStops(network).isEmpty())
             assertEquals(listOf(SearchKind.STOP, SearchKind.ROUTE), repo.history(network.city).map { it.kind })

@@ -61,9 +61,9 @@ class StationSearchTest {
         report("stopCount")
         waitFor("openStop-0").performScrollTo().performClick()
         report("stationName")
-        compose.onNodeWithText("返回").performClick()
+        compose.onNodeWithContentDescription("返回").performClick()
         report("detailName")
-        compose.onNodeWithText("返回站点").performClick()
+        compose.onNodeWithContentDescription("返回站点").performClick()
         check(report("stationName") == name)
     }
 }

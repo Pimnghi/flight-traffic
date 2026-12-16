@@ -74,7 +74,7 @@ class TransitPlanTest {
         compose.onAllNodesWithText("查看换乘地图")[0].performScrollTo().performClick()
         click("同意并打开")
         report("transferMap")
-        click("返回方案")
+        compose.onNodeWithContentDescription("返回方案").performClick()
         compose.onNodeWithText("使用当前位置").performScrollTo().performClick()
         click("同意并定位")
         waitFor(hasText("当前位置（模拟位置）"))

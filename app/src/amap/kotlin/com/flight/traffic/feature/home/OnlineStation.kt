@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.home
 
+import com.flight.traffic.ui.BackButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,7 +56,7 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = dismiss) { Text("返回") }
+                    BackButton(dismiss)
                     Text("高德公交站点", Modifier.weight(1f))
                     if (state.cached && favorites != null && saved != null) {
                         val exists = stop.key in saved

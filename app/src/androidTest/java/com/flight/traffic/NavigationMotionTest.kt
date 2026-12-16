@@ -3,6 +3,7 @@ package com.flight.traffic
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -24,7 +25,7 @@ class NavigationMotionTest {
         clock.autoAdvance = false
         val page = compose.onNode(hasText(incoming) and !hasClickAction())
         val during = try {
-            compose.onNodeWithText(button).performClick()
+            compose.onNode(hasText(button) or hasContentDescription(button)).performClick()
             clock.advanceTimeBy(PAGE_SLIDE_MS / 2L)
             page.getUnclippedBoundsInRoot().left
         } finally {
