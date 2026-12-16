@@ -32,6 +32,11 @@ class SettingsNavigationTest {
         compose.onNodeWithText("清理过期缓存").assertDoesNotExist()
 
         open("默认城市")
+        "IOUV".forEach { compose.onNodeWithText(it.toString()).assertDoesNotExist() }
+        compose.onNodeWithText("当前仅支持珠海市").assertIsDisplayed()
+        compose.onNodeWithText("阿坝藏族羌族自治州").assertIsNotEnabled().assertHasNoClickAction()
+        compose.onNode(hasText("Z") and hasClickAction()).performClick()
+        compose.onNodeWithText("珠海市").performScrollTo().assertIsSelected()
         compose.onNodeWithText("珠海市").assertIsSelected().performClick()
         open("外观")
         compose.onNodeWithText("主题模式").assertIsDisplayed()

@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,7 +22,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flight.traffic.R
 import com.flight.traffic.data.local.datastore.SettingsRepository
 import com.flight.traffic.domain.model.ThemeMode
-import com.flight.traffic.domain.model.City
 import com.flight.traffic.ui.PageTitle
 import com.flight.traffic.ui.TrafficHeader
 import kotlinx.coroutines.Dispatchers
@@ -93,29 +90,18 @@ internal fun SettingsDetail(
     val values = state.values
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TrafficHeader(stringResource(section.title), back)
+        if (section == SettingsSection.CITY) {
+            if (state.failed) SettingsError(model::reload)
+            CityPicker(values.city) { city ->
+                model.city(city)
+                back()
+            }
+            return@Column
+        }
         SettingsColumn {
             if (state.failed) SettingsError(model::reload)
             when (section) {
-                SettingsSection.CITY -> {
-                    Hint(R.string.city_only)
-                    Surface(shape = MaterialTheme.shapes.large) {
-                        Column(Modifier.selectableGroup()) {
-                            City.entries.forEach { city ->
-                                val selected = values.city == city
-                                Row(
-                                    Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) {
-                                        model.city(city)
-                                        back()
-                                    }.padding(18.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(city.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                    RadioButton(selected, onClick = null)
-                                }
-                            }
-                        }
-                    }
-                }
+                SettingsSection.CITY -> Unit
                 SettingsSection.THEME -> {
                     Heading(R.string.theme_mode)
                     ThemeModeSelector(values.theme, model::theme)
