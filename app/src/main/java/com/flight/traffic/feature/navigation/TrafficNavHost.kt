@@ -234,16 +234,20 @@ private fun TrafficContent(
             }
             composable(Tab.SETTINGS.route) {
                 SettingsScreen(
-                    cache = if (state.demo) null else viewModel { CacheViewModel(repository, network) },
                     state = preferences,
-                    model = settings,
-                    onTheme = { nav.navigate("theme") },
+                    onReload = settings::reload,
+                    onOpen = { section -> nav.navigate(section.route) { launchSingleTop = true } },
                     onPrivacy = { nav.navigate("privacy") },
                     onAbout = { nav.navigate("about") },
                 )
             }
-            composable("theme") {
-                ThemeScreen(preferences, settings) { nav.popBackStack() }
+            for (section in SettingsSection.entries) {
+                composable(section.route) {
+                    val cache = if (section == SettingsSection.DATA && !state.demo) {
+                        viewModel { CacheViewModel(repository, network) }
+                    } else null
+                    SettingsDetail(section, preferences, settings, cache) { nav.popBackStack() }
+                }
             }
             composable("privacy") { InfoScreen(privacy = true, demo = state.demo) { nav.popBackStack() } }
             composable("about") { InfoScreen(privacy = false, demo = state.demo) { nav.popBackStack() } }

@@ -44,9 +44,9 @@ class NavigationMotionTest {
         checkSlide("出行", "公交查询", fromRight = true)
         checkSlide("收藏", "收藏", fromRight = true)
         checkSlide("出行", "公交查询", fromRight = false)
-        checkSlide("设置", "主题模式", fromRight = true)
+        checkSlide("设置", "设置", fromRight = true)
         compose.onNodeWithText("隐私政策").performScrollTo()
         checkSlide("隐私政策", "本地存储", fromRight = true)
-        checkSlide("返回", "主题模式", fromRight = false)
+        checkSlide("返回", "设置", fromRight = false)
     }
 }

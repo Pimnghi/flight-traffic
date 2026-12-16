@@ -85,6 +85,7 @@ class UnifiedSearchTest {
         val stop = BusStop(StopKey(network, "test"), "待清理的测试站", 1)
         runBlocking { repo.saveStop(stop) }
         click("设置")
+        waitNode(hasText("数据")).performScrollTo().performClick()
         waitNode(hasText("清理过期缓存")).performScrollTo().performClick()
         click("取消")
         runBlocking { assertEquals(stop, repo.stop(stop.key)) }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flight.traffic.data.local.datastore.SettingsRepository
 import com.flight.traffic.domain.model.AppSettings
+import com.flight.traffic.domain.model.City
 import com.flight.traffic.domain.model.ThemeMode
 import java.io.IOException
 import kotlinx.coroutines.Job
@@ -38,6 +39,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
         }
     }
 
+    fun city(selected: City) = save { repository.setCity(selected) }
     fun theme(mode: ThemeMode) = save { repository.setTheme(mode) }
     fun themeColor(argb: Int?) = save { repository.setThemeColor(argb) }
     fun recent(show: Boolean) = save { repository.setRecent(show) }

@@ -165,7 +165,7 @@ class HomeScreenTest {
         compose.onNodeWithText("隐私政策").performScrollTo().performClick()
         compose.onNodeWithText("本地存储").assertIsDisplayed()
         compose.onNodeWithText("返回").performClick()
-        compose.onNodeWithText("关于应用").performScrollTo().performClick()
+        compose.onNodeWithText("关于").performScrollTo().performClick()
         val context = compose.activity
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         awaitText(context.getString(R.string.version_label, info.versionName,
@@ -199,7 +199,7 @@ class HomeScreenTest {
         compose.onNodeWithText("收藏").performClick()
         compose.onNode(hasText("收藏") and !hasClickAction()).assertIsDisplayed()
         compose.onNodeWithText("设置").performClick()
-        compose.onNodeWithText("主题模式").assertIsDisplayed()
+        compose.onNodeWithText("主题样式").assertIsDisplayed()
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText("首页").assertIsSelected()
         compose.onNodeWithText("出行").performClick()

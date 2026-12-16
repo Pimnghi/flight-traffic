@@ -38,6 +38,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         )
     }
 
+    suspend fun setCity(selected: City) {
+        store.edit { it[city] = selected.code }
+    }
+
     suspend fun setTheme(mode: ThemeMode) {
         store.edit { it[theme] = mode.name }
     }

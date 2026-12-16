@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.flight.traffic.R
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,7 +56,7 @@ internal fun CacheSettings(model: CacheViewModel) {
     LaunchedEffect(model) { model.update() }
     Surface(shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("公交数据缓存", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_cache), style = MaterialTheme.typography.titleMedium)
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             state.stats?.let { stats ->
                 Text("${stats.routes} 条线路 · ${stats.stops} 个站点")

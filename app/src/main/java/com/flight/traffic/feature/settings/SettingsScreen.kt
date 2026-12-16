@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
@@ -19,6 +22,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flight.traffic.R
 import com.flight.traffic.data.local.datastore.SettingsRepository
 import com.flight.traffic.domain.model.ThemeMode
+import com.flight.traffic.domain.model.City
+import com.flight.traffic.ui.PageTitle
+import com.flight.traffic.ui.TrafficHeader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -28,62 +34,102 @@ internal fun settingsViewModel(): SettingsViewModel {
     return viewModel { SettingsViewModel(SettingsRepository(app)) }
 }
 
+internal enum class SettingsSection(val route: String, val title: Int, val icon: Int) {
+    CITY("settings/city", R.string.settings_city, R.drawable.ic_pin),
+    THEME("theme", R.string.theme_style, R.drawable.ic_brush),
+    TRAVEL("settings/travel", R.string.travel, R.drawable.ic_bus),
+    MAP("settings/map", R.string.settings_map, R.drawable.ic_map),
+    DATA("settings/data", R.string.settings_data, R.drawable.ic_data),
+}
+
 @Composable
 internal fun SettingsScreen(
-    cache: CacheViewModel?,
     state: SettingsState,
-    model: SettingsViewModel,
-    onTheme: () -> Unit,
+    onReload: () -> Unit,
+    onOpen: (SettingsSection) -> Unit,
     onPrivacy: () -> Unit,
     onAbout: () -> Unit,
 ) {
     val values = state.values
     SettingsColumn {
-        Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineLarge)
-        if (state.failed) {
-            Text(stringResource(R.string.settings_failure), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = model::reload) { Text(stringResource(R.string.reload)) }
-        }
-        Surface(shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Heading(R.string.settings_city)
-                        Hint(R.string.city_only)
-                    }
-                    Text(values.city.label, color = MaterialTheme.colorScheme.primary)
-                }
-                HorizontalDivider()
-                Heading(R.string.theme_mode)
-                ThemeModeSelector(values.theme, model::theme)
-                HorizontalDivider()
-                Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onTheme).heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    PalettePreview(MaterialTheme.colorScheme, false, Modifier.size(40.dp))
-                    Column(Modifier.weight(1f)) {
-                        Heading(R.string.theme_color)
-                        Text(currentColorName(values), style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Text("›")
-                }
+        PageTitle(R.string.settings)
+        if (state.failed) SettingsError(onReload)
+        SettingsSection.entries.forEach { section ->
+            Surface(shape = MaterialTheme.shapes.large) {
+                LinkRow(
+                    label = section.title,
+                    icon = section.icon,
+                    summary = if (section == SettingsSection.CITY) values.city.label else null,
+                    onOpen = { onOpen(section) },
+                )
             }
         }
         Surface(shape = MaterialTheme.shapes.large) {
             Column {
-                Preference(R.string.show_recent, R.string.recent_help, values.showRecent, model::recent)
+                LinkRow(R.string.privacy, R.drawable.ic_privacy, onOpen = onPrivacy)
                 HorizontalDivider(Modifier.padding(horizontal = 18.dp))
-                Preference(R.string.map_stops, R.string.map_help, values.showMapStops, model::mapStops)
+                LinkRow(R.string.about, R.drawable.ic_info, onOpen = onAbout)
             }
         }
-        if (cache != null) CacheSettings(cache)
-        Surface(shape = MaterialTheme.shapes.large) {
-            Column {
-                LinkRow(R.string.privacy, onPrivacy)
-                HorizontalDivider(Modifier.padding(horizontal = 18.dp))
-                LinkRow(R.string.about, onAbout)
+    }
+}
+
+@Composable
+private fun SettingsError(reload: () -> Unit) {
+    Text(stringResource(R.string.settings_failure), color = MaterialTheme.colorScheme.error)
+    TextButton(onClick = reload) { Text(stringResource(R.string.reload)) }
+}
+
+@Composable
+internal fun SettingsDetail(
+    section: SettingsSection,
+    state: SettingsState,
+    model: SettingsViewModel,
+    cache: CacheViewModel?,
+    back: () -> Unit,
+) {
+    val values = state.values
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        TrafficHeader(stringResource(section.title), back)
+        SettingsColumn {
+            if (state.failed) SettingsError(model::reload)
+            when (section) {
+                SettingsSection.CITY -> {
+                    Hint(R.string.city_only)
+                    Surface(shape = MaterialTheme.shapes.large) {
+                        Column(Modifier.selectableGroup()) {
+                            City.entries.forEach { city ->
+                                val selected = values.city == city
+                                Row(
+                                    Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) {
+                                        model.city(city)
+                                        back()
+                                    }.padding(18.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(city.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                    RadioButton(selected, onClick = null)
+                                }
+                            }
+                        }
+                    }
+                }
+                SettingsSection.THEME -> {
+                    Heading(R.string.theme_mode)
+                    ThemeModeSelector(values.theme, model::theme)
+                    HorizontalDivider()
+                    Heading(R.string.theme_color)
+                    ColorSelector(values, model::themeColor)
+                }
+                SettingsSection.TRAVEL -> Preference(
+                    R.string.show_recent, R.string.recent_help, values.showRecent, model::recent,
+                )
+                SettingsSection.MAP -> Preference(
+                    R.string.map_stops, R.string.map_help, values.showMapStops, model::mapStops,
+                )
+                SettingsSection.DATA -> {
+                    if (cache == null) Hint(R.string.settings_demo_cache) else CacheSettings(cache)
+                }
             }
         }
     }
@@ -102,25 +148,36 @@ private fun SettingsColumn(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun Preference(title: Int, hint: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Heading(title)
-            Hint(hint)
+    Surface(shape = MaterialTheme.shapes.large) {
+        Row(
+            Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Heading(title)
+                Hint(hint)
+            }
+            Switch(checked = checked, onCheckedChange = null)
         }
-        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
 @Composable
-private fun LinkRow(label: Int, onOpen: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(18.dp)) {
-        Heading(label)
-        Spacer(Modifier.weight(1f))
-        Text("›")
+private fun LinkRow(label: Int, icon: Int, summary: String? = null, onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 20.dp, vertical = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f)) {
+            Heading(label)
+            if (summary != null) {
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text("›", style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -166,22 +223,23 @@ internal fun InfoScreen(privacy: Boolean, demo: Boolean, back: () -> Unit) {
     }
 }
 
+private fun ThemeMode.label() = when (this) {
+    ThemeMode.SYSTEM -> R.string.theme_system
+    ThemeMode.LIGHT -> R.string.theme_light
+    ThemeMode.DARK -> R.string.theme_dark
+}
+
 @Composable
-internal fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         ThemeMode.entries.forEachIndexed { index, mode ->
-            val label = when (mode) {
-                ThemeMode.SYSTEM -> R.string.theme_system
-                ThemeMode.LIGHT -> R.string.theme_light
-                ThemeMode.DARK -> R.string.theme_dark
-            }
             SegmentedButton(
                 selected = mode == selected,
                 onClick = { onSelect(mode) },
                 shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
                 icon = {},
                 contentPadding = PaddingValues(horizontal = 4.dp),
-            ) { Text(stringResource(label)) }
+            ) { Text(stringResource(mode.label())) }
         }
     }
 }

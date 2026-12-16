@@ -9,12 +9,10 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -45,32 +43,6 @@ private val palettes = listOf(
 )
 private const val PALETTE_COLUMNS = 4
 private val paletteRows = palettes.chunked(PALETTE_COLUMNS)
-
-@Composable
-internal fun currentColorName(values: AppSettings): String = when {
-    values.dynamicColor -> stringResource(if (Build.VERSION.SDK_INT >= 31) R.string.color_dynamic else R.string.color_default)
-    else -> palettes.find { it.argb == values.presetColor }?.name ?: stringResource(R.string.color_default)
-}
-
-@Composable
-internal fun ThemeScreen(state: SettingsState, model: SettingsViewModel, back: () -> Unit) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 64.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = back) { Text(stringResource(R.string.detail_back)) }
-            Text(stringResource(R.string.choose_theme), style = MaterialTheme.typography.titleLarge)
-        }
-        Column(
-            Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (state.failed) TextButton(onClick = model::reload) { Text(stringResource(R.string.reload)) }
-            Text(stringResource(R.string.theme_mode), style = MaterialTheme.typography.titleMedium)
-            ThemeModeSelector(state.values.theme, model::theme)
-            ColorSelector(state.values, model::themeColor)
-        }
-    }
-}
 
 @Composable
 internal fun ColumnScope.ColorSelector(values: AppSettings, onSelect: (Int?) -> Unit) {
@@ -121,7 +93,7 @@ internal fun ColumnScope.ColorSelector(values: AppSettings, onSelect: (Int?) -> 
 }
 
 @Composable
-internal fun PalettePreview(colors: ColorScheme, selected: Boolean, modifier: Modifier) {
+private fun PalettePreview(colors: ColorScheme, selected: Boolean, modifier: Modifier) {
     val tile = lerp(colors.background, colors.primary, 0.1f)
     Box(modifier.background(tile, RoundedCornerShape(22)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize(0.76f)) {

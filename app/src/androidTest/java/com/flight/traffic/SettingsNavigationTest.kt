@@ -1,0 +1,55 @@
+package com.flight.traffic
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import org.junit.Rule
+import org.junit.Test
+
+class SettingsNavigationTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private fun open(label: String) {
+        // The travel card and the bottom bar share a label.
+        compose.onNode(hasText(label) and hasAnyAncestor(hasScrollAction()))
+            .performScrollTo().performClick()
+    }
+
+    private fun back() {
+        compose.onNodeWithText("返回").performClick()
+    }
+
+    @Test
+    fun fiveCardsOpenSeparateSettings() {
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("设置").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("设置").performClick()
+        compose.onNodeWithText("珠海市").assertIsDisplayed()
+        compose.onNodeWithText("公交数据缓存").assertDoesNotExist()
+        compose.onNodeWithText("关于").assertExists()
+        compose.onNodeWithText("主题模式").assertDoesNotExist()
+        compose.onNodeWithText("出行页显示最近搜索").assertDoesNotExist()
+        compose.onNodeWithText("地图显示公交站点").assertDoesNotExist()
+        compose.onNodeWithText("清理过期缓存").assertDoesNotExist()
+
+        open("默认城市")
+        compose.onNodeWithText("珠海市").assertIsSelected().performClick()
+        open("主题样式")
+        compose.onNodeWithText("主题模式").assertIsDisplayed()
+        compose.onNodeWithText("主题色").assertIsDisplayed()
+        back()
+
+        open("出行")
+        compose.onNodeWithText("地图显示公交站点").assertDoesNotExist()
+        compose.onNodeWithText("出行页显示最近搜索").assertIsDisplayed()
+        back()
+        open("地图")
+        compose.onNodeWithText("出行页显示最近搜索").assertDoesNotExist()
+        compose.onNodeWithText("地图显示公交站点").assertIsDisplayed()
+        back()
+        open("数据")
+        val cache = if (BuildConfig.DEMO) R.string.settings_demo_cache else R.string.settings_cache
+        compose.onNodeWithText(compose.activity.getString(cache)).assertIsDisplayed()
+        back()
+        compose.onNode(hasText("设置") and hasClickAction()).assertIsSelected()
+    }
+}
