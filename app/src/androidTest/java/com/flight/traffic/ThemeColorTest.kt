@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.performClick
@@ -46,12 +47,13 @@ class ThemeColorTest {
                 }
             }
         }
-        val system = compose.onNodeWithText(if (Build.VERSION.SDK_INT >= 31) "动态取色" else "默认配色")
-        val pink = compose.onNodeWithText("粉红色")
+        val system = compose.onNodeWithContentDescription(if (Build.VERSION.SDK_INT >= 31) "动态取色" else "默认配色")
+        val pink = compose.onNodeWithContentDescription("粉红色")
+        compose.onNodeWithText("粉红色").assertDoesNotExist()
         compose.onNodeWithText("Material 3 调色板").assertDoesNotExist()
         compose.onNodeWithText("自定义").assertDoesNotExist()
         system.assertIsSelected()
-        compose.onNodeWithText("蓝色").assertIsNotSelected()
+        compose.onNodeWithContentDescription("蓝色").assertIsNotSelected()
         pink.assertIsNotSelected().performClick()
         pink.assertIsSelected()
         system.assertIsNotSelected().performClick()

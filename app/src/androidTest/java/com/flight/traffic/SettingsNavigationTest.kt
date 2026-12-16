@@ -40,7 +40,15 @@ class SettingsNavigationTest {
         compose.onNodeWithText("珠海市").performScrollTo().assertIsSelected()
         compose.onNodeWithText("珠海市").assertIsSelected().performClick()
         open("外观")
-        compose.onNodeWithText("主题模式").assertIsDisplayed()
+        val mode = compose.onNodeWithText("主题模式")
+        mode.assertIsDisplayed().performClick()
+        compose.onNode(hasText("浅色") and hasAnyAncestor(isPopup())).assertIsDisplayed()
+        compose.onNode(hasText("深色") and hasAnyAncestor(isPopup())).performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("主题模式") and hasText("深色")).fetchSemanticsNodes().isNotEmpty()
+        }
+        mode.performClick()
+        compose.onNode(hasText("跟随系统") and hasAnyAncestor(isPopup())).performClick()
         compose.onNodeWithText("主题色").assertIsDisplayed()
         val floating = compose.onNodeWithText("使用悬浮导航栏")
         floating.performScrollTo().assertIsOff().performClick()

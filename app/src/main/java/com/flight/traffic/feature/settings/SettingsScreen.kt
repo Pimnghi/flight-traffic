@@ -103,12 +103,10 @@ internal fun SettingsDetail(
             when (section) {
                 SettingsSection.CITY -> Unit
                 SettingsSection.THEME -> {
-                    SettingsGroup(R.string.theme_mode) {
-                        ThemeModeSelector(values.theme, model::theme)
-                    }
+                    ThemeModeSelector(values.theme, model::theme)
                     SettingsGroup(R.string.theme_color) {
                         Surface(shape = MaterialTheme.shapes.large) {
-                            Box(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Box(Modifier.fillMaxWidth().padding(SettingsTextInset)) {
                                 ColorSelector(values, model::themeColor)
                             }
                         }
@@ -188,14 +186,23 @@ internal fun CardNote(text: String) {
 }
 
 @Composable
-internal fun SettingValueRow(label: String, value: String) {
+internal fun SettingValueRow(label: String, value: String, showDropdown: Boolean = false) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = SettingsTextInset, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (showDropdown) {
+                Icon(
+                    painterResource(R.drawable.ic_chevrons_vertical),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
@@ -277,15 +284,28 @@ private fun ThemeMode.label() = when (this) {
 
 @Composable
 private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        ThemeMode.entries.forEachIndexed { index, mode ->
-            SegmentedButton(
-                selected = mode == selected,
-                onClick = { onSelect(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
-                icon = {},
-                contentPadding = PaddingValues(horizontal = 4.dp),
-            ) { Text(stringResource(mode.label())) }
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Surface(onClick = { expanded = true }, shape = MaterialTheme.shapes.large) {
+            SettingValueRow(stringResource(R.string.theme_mode), stringResource(selected.label()), showDropdown = true)
+        }
+        Box(Modifier.align(Alignment.BottomEnd)) {
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                shape = MaterialTheme.shapes.large,
+            ) {
+                ThemeMode.entries.forEach { mode ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(mode.label())) },
+                        trailingIcon = { RadioButton(selected = mode == selected, onClick = null) },
+                        onClick = {
+                            expanded = false
+                            if (mode != selected) onSelect(mode)
+                        },
+                    )
+                }
+            }
         }
     }
 }

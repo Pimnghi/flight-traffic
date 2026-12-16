@@ -24,6 +24,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.domain.model.AppSettings
@@ -53,32 +56,24 @@ internal fun ColorSelector(values: AppSettings, onSelect: (Int?) -> Unit) {
     )
     val selectedColor = if (values.dynamicColor) null else values.presetColor
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        paletteRows.forEach { row ->
-            Row(Modifier.fillMaxWidth()) {
-                row.forEach { preset ->
-                    val selected = selectedColor == preset?.argb
-                    val colors = trafficColors(dark, dynamic = preset == null, presetColor = preset?.argb)
-                    Column(
-                        Modifier.weight(1f).selectable(selected, role = Role.RadioButton) {
-                            onSelect(preset?.argb)
-                        }.padding(vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = (maxWidth / 16).coerceAtMost(16.dp)
+        val tileSize = ((maxWidth - gap * (PALETTE_COLUMNS - 1)) / PALETTE_COLUMNS).coerceAtMost(68.dp)
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            paletteRows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    row.forEach { preset ->
+                        val selected = selectedColor == preset?.argb
                         PalettePreview(
-                            colors, selected,
-                            modifier = Modifier.widthIn(max = 68.dp).fillMaxWidth(0.88f).aspectRatio(1f),
+                            colors = trafficColors(dark, dynamic = preset == null, presetColor = preset?.argb),
+                            selected = selected,
+                            modifier = Modifier.size(tileSize).clip(RoundedCornerShape(22))
+                                .semantics { contentDescription = preset?.name ?: systemLabel }
+                                .selectable(selected, role = Role.RadioButton) { onSelect(preset?.argb) },
                             dynamic = preset == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-                        )
-                        Text(
-                            preset?.name ?: systemLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) colors.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                repeat(PALETTE_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
