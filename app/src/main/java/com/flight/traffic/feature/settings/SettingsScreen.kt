@@ -119,10 +119,15 @@ internal fun SettingsDetail(
                 SettingsSection.THEME -> {
                     Heading(R.string.theme_mode)
                     ThemeModeSelector(values.theme, model::theme)
-                    HorizontalDivider()
-                    Heading(R.string.theme_color)
-                    ColorSelector(values, model::themeColor)
-                    HorizontalDivider()
+                    Surface(shape = MaterialTheme.shapes.large) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Heading(R.string.theme_color)
+                            ColorSelector(values, model::themeColor)
+                        }
+                    }
                     Preference(
                         R.string.floating_navigation, R.string.floating_navigation_help,
                         values.floatingNavigation, model::floatingNavigation,

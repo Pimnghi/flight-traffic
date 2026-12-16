@@ -55,8 +55,7 @@
     <string name="settings_data">数据</string>
     <string name="settings_cache">公交数据缓存</string>
     <string name="settings_demo_cache">演示版使用独立测试数据，不提供公交缓存清理。</string>
-    <string name="dynamic_toggle">动态取色</string>
-    <string name="palette_style">Material 3 调色板</string>
+    <string name="dynamic_color">动态取色</string>
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>

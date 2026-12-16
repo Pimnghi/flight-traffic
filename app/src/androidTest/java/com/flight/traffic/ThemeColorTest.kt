@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.performClick
 import com.flight.traffic.feature.settings.ColorSelector
 import com.flight.traffic.domain.model.AppSettings
@@ -30,7 +31,7 @@ class ThemeColorTest {
     val compose = createComposeRule()
 
     @Test
-    fun dynamicColorHidesPaletteAndRetainsPreset() {
+    fun systemAndPresetColorsShareOneSelection() {
         val settings = mutableStateOf(AppSettings())
         compose.setContent {
             val current = settings.value
@@ -45,22 +46,18 @@ class ThemeColorTest {
                 }
             }
         }
-        val toggle = compose.onNodeWithText(if (Build.VERSION.SDK_INT >= 31) "动态取色" else "默认配色")
-        val heading = compose.onNodeWithText("Material 3 调色板")
+        val system = compose.onNodeWithText(if (Build.VERSION.SDK_INT >= 31) "动态取色" else "默认配色")
         val pink = compose.onNodeWithText("粉红色")
-        heading.assertDoesNotExist()
-        pink.assertDoesNotExist()
-        toggle.performClick()
-        heading.assertExists()
+        compose.onNodeWithText("Material 3 调色板").assertDoesNotExist()
         compose.onNodeWithText("自定义").assertDoesNotExist()
-        compose.onNodeWithText("蓝色").assertIsSelected()
-        pink.performClick()
+        system.assertIsSelected()
+        compose.onNodeWithText("蓝色").assertIsNotSelected()
+        pink.assertIsNotSelected().performClick()
         pink.assertIsSelected()
-        toggle.performClick()
-        heading.assertDoesNotExist()
-        pink.assertDoesNotExist()
-        toggle.performClick()
-        pink.assertIsSelected()
+        system.assertIsNotSelected().performClick()
+        system.assertIsSelected()
+        pink.assertIsNotSelected()
+        compose.runOnIdle { assertEquals(0xFFC94373.toInt(), settings.value.presetColor) }
     }
 
     @Test

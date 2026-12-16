@@ -11,7 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -42,45 +43,36 @@ private val palettes = listOf(
     Preset("灰色", 0xFF747474),
 )
 private const val PALETTE_COLUMNS = 4
-private val paletteRows = palettes.chunked(PALETTE_COLUMNS)
+// A null color selects the system palette, just as in SettingsRepository.
+private val paletteRows = (listOf<Preset?>(null) + palettes).chunked(PALETTE_COLUMNS)
 
 @Composable
-internal fun ColumnScope.ColorSelector(values: AppSettings, onSelect: (Int?) -> Unit) {
-    val toggle: (Boolean) -> Unit = { enabled ->
-        onSelect(if (enabled) null else values.presetColor)
-    }
-    Row(
-        Modifier.fillMaxWidth().toggleable(values.dynamicColor, role = Role.Switch, onValueChange = toggle)
-            .heightIn(min = 56.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(if (Build.VERSION.SDK_INT >= 31) R.string.dynamic_toggle else R.string.color_default),
-            Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-        )
-        Switch(checked = values.dynamicColor, onCheckedChange = null)
-    }
-    if (values.dynamicColor) return
-
+internal fun ColorSelector(values: AppSettings, onSelect: (Int?) -> Unit) {
+    val systemLabel = stringResource(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) R.string.dynamic_color else R.string.color_default,
+    )
+    val selectedColor = if (values.dynamicColor) null else values.presetColor
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    HorizontalDivider()
-    Text(stringResource(R.string.palette_style), style = MaterialTheme.typography.titleMedium)
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         paletteRows.forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { preset ->
-                    val selected = values.presetColor == preset.argb
-                    val colors = trafficColors(dark, false, preset.argb)
+                    val selected = selectedColor == preset?.argb
+                    val colors = trafficColors(dark, dynamic = preset == null, presetColor = preset?.argb)
                     Column(
                         Modifier.weight(1f).selectable(selected, role = Role.RadioButton) {
-                            onSelect(preset.argb)
+                            onSelect(preset?.argb)
                         }.padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        PalettePreview(colors, selected, Modifier.widthIn(max = 68.dp).fillMaxWidth(0.88f).aspectRatio(1f))
+                        PalettePreview(
+                            colors, selected,
+                            modifier = Modifier.widthIn(max = 68.dp).fillMaxWidth(0.88f).aspectRatio(1f),
+                            dynamic = preset == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                        )
                         Text(
-                            preset.name,
+                            preset?.name ?: systemLabel,
                             style = MaterialTheme.typography.labelLarge,
                             color = if (selected) colors.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -93,7 +85,7 @@ internal fun ColumnScope.ColorSelector(values: AppSettings, onSelect: (Int?) -> 
 }
 
 @Composable
-private fun PalettePreview(colors: ColorScheme, selected: Boolean, modifier: Modifier) {
+private fun PalettePreview(colors: ColorScheme, selected: Boolean, modifier: Modifier, dynamic: Boolean) {
     val tile = lerp(colors.background, colors.primary, 0.1f)
     Box(modifier.background(tile, RoundedCornerShape(22)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize(0.76f)) {
@@ -109,6 +101,15 @@ private fun PalettePreview(colors: ColorScheme, selected: Boolean, modifier: Mod
                 drawLine(colors.primary, Offset(size.width * .3f, center.y), bend, stroke, StrokeCap.Round)
                 drawLine(colors.primary, bend, Offset(size.width * .71f, size.height * .36f), stroke, StrokeCap.Round)
             }
+        }
+        if (dynamic) {
+            Icon(
+                painter = painterResource(R.drawable.ic_eyedropper),
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.align(Alignment.BottomEnd).fillMaxSize(0.38f)
+                    .background(colors.background, CircleShape).padding(2.dp),
+            )
         }
     }
 }
