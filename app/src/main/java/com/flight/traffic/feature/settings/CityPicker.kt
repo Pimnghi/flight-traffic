@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flight.traffic.R
 import com.flight.traffic.domain.model.City
+import com.flight.traffic.ui.theme.sectionTitle
 
 private val initials = cityDirectory.keys.toList()
 
@@ -47,7 +48,7 @@ internal fun CityPicker(current: City, onSelect: (City) -> Unit) {
                         Text(
                             letter.toString(),
                             Modifier.padding(start = SettingsTextInset).semantics { heading() },
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.sectionTitle,
                             color = MaterialTheme.colorScheme.primary,
                         )
                         Surface(shape = MaterialTheme.shapes.large) {
@@ -77,7 +78,7 @@ private fun CityRow(name: String, current: City, onSelect: (City) -> Unit) {
     ) {
         Text(
             name, Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
+            style = if (city != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
             color = if (city == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
         )
         if (city != null) RadioButton(city == current, onClick = null)

@@ -24,6 +24,8 @@ import com.flight.traffic.data.local.datastore.SettingsRepository
 import com.flight.traffic.domain.model.ThemeMode
 import com.flight.traffic.ui.PageTitle
 import com.flight.traffic.ui.TrafficHeader
+import com.flight.traffic.ui.theme.sectionTitle
+import com.flight.traffic.ui.theme.pageHeaderTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -139,7 +141,7 @@ internal fun SettingsGroup(title: Int, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(SettingsNoteGap)) {
         Text(
             stringResource(title), Modifier.padding(horizontal = SettingsTextInset),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.sectionTitle,
         )
         content()
     }
@@ -226,7 +228,7 @@ private fun LinkRow(label: Int, icon: Int, summary: String? = null, onOpen: () -
 
 @Composable
 private fun Heading(label: Int) {
-    Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(label), style = MaterialTheme.typography.sectionTitle)
 }
 
 @Composable
@@ -239,7 +241,7 @@ internal fun InfoScreen(privacy: Boolean, demo: Boolean, back: () -> Unit) {
     if (privacy) {
         SettingsColumn {
             BackButton(back)
-            Text(stringResource(R.string.privacy), style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(R.string.privacy), style = MaterialTheme.typography.pageHeaderTitle)
             Heading(R.string.privacy_local)
             Hint(R.string.privacy_local_text)
             Heading(R.string.privacy_location)

@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.theme.pageHeaderTitle
 
 @Composable
 internal fun PageTitle(@StringRes title: Int, modifier: Modifier = Modifier) {
@@ -69,5 +70,5 @@ internal fun TrafficHeader(
 
 @Composable
 private fun HeaderTitle(title: String, modifier: Modifier) {
-    Text(title, modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    Text(title, modifier.semantics { heading() }, style = MaterialTheme.typography.pageHeaderTitle)
 }
