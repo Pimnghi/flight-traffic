@@ -1,6 +1,6 @@
 package com.flight.traffic.feature.home
 
-import com.flight.traffic.ui.BackButton
+import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import com.flight.traffic.R
 import androidx.compose.ui.res.stringResource
 import com.flight.traffic.ui.TransitLabel
@@ -55,9 +54,7 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
     SlidingPageDialog(model::leaveStation) { dismiss ->
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    BackButton(dismiss)
-                    Text("高德公交站点", Modifier.weight(1f))
+                TrafficHeader("高德公交站点", dismiss) {
                     if (state.cached && favorites != null && saved != null) {
                         val exists = stop.key in saved
                         TextButton(enabled = !saved.busy, onClick = {

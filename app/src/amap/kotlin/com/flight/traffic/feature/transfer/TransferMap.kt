@@ -1,6 +1,6 @@
 package com.flight.traffic.feature.transfer
 
-import com.flight.traffic.ui.BackButton
+import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,10 +22,7 @@ internal fun TransferMap(plan: TransitPlan, close: () -> Unit) {
     SlidingPageDialog(close) { dismiss ->
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
-                Row {
-                    BackButton(dismiss, "返回方案")
-                    Text("蓝色乘车 · 橙色步行", Modifier.padding(14.dp))
-                }
+                TrafficHeader("蓝色乘车 · 橙色步行", dismiss, "返回方案")
                 key(attempt) {
                     val start = plan.segments.first().points.first().latLng()
                     val camera = remember { mutableStateOf(CameraPosition(start, 13f, 0f, 0f)) }

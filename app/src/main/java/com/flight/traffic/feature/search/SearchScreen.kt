@@ -49,7 +49,7 @@ internal fun SearchScreen(
         if (state.results is Results.Loading) scroll.scrollToItem(0)
     }
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        TrafficHeader(input.city, onBack, R.string.back_home)
+        TrafficHeader(input.city, onBack, stringResource(R.string.back_home))
         LazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
             state = scroll,

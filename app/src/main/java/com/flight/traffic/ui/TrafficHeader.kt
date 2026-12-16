@@ -10,7 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -48,27 +49,37 @@ internal fun MenuChevron() {
 internal fun TrafficHeader(
     title: String,
     onBack: () -> Unit,
-    @StringRes backLabel: Int = R.string.detail_back,
+    backLabel: String = stringResource(R.string.detail_back),
     action: @Composable () -> Unit = {},
 ) {
-    BoxWithConstraints(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 8.dp)) {
-        val stacked = maxWidth < 270.dp * LocalDensity.current.fontScale
-        Column {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BackButton(onBack, stringResource(backLabel))
-                if (!stacked) {
-                    HeaderTitle(title, Modifier.weight(1f))
-                } else {
-                    Spacer(Modifier.weight(1f))
-                }
-                action()
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Layout(
+            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 8.dp),
+            content = {
+                BackButton(onBack, backLabel)
+                Row { action() }
+                Text(
+                    title, Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.pageHeaderTitle,
+                    textAlign = TextAlign.Center,
+                )
+            },
+        ) { children, constraints ->
+            val width = constraints.maxWidth
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val back = children[0].measure(loose)
+            val end = children[1].measure(loose.copy(maxWidth = (width - back.width).coerceAtLeast(0)))
+            val label = children[2].measure(loose)
+            // Reserve equal space on both sides, even when only one side has an action.
+            val stacked = label.width + 2 * maxOf(back.width, end.width) > width
+            val controls = maxOf(back.height, end.height)
+            val height = if (stacked) controls + label.height else maxOf(controls, label.height)
+            layout(width, height) {
+                val rowHeight = if (stacked) controls else height
+                back.placeRelative(0, (rowHeight - back.height) / 2)
+                end.placeRelative(width - end.width, (rowHeight - end.height) / 2)
+                label.placeRelative((width - label.width) / 2, if (stacked) controls else (height - label.height) / 2)
             }
-            if (stacked) HeaderTitle(title, Modifier.padding(start = 12.dp))
         }
     }
-}
-
-@Composable
-private fun HeaderTitle(title: String, modifier: Modifier) {
-    Text(title, modifier.semantics { heading() }, style = MaterialTheme.typography.pageHeaderTitle)
 }

@@ -1,6 +1,5 @@
 package com.flight.traffic.feature.settings
 
-import com.flight.traffic.ui.BackButton
 import com.flight.traffic.ui.MenuChevron
 import android.content.pm.PackageManager
 import androidx.compose.foundation.clickable
@@ -25,7 +24,6 @@ import com.flight.traffic.domain.model.ThemeMode
 import com.flight.traffic.ui.PageTitle
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.ui.theme.sectionTitle
-import com.flight.traffic.ui.theme.pageHeaderTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -241,8 +239,7 @@ private fun Hint(label: Int) {
 internal fun InfoScreen(privacy: Boolean, demo: Boolean, back: () -> Unit) {
     if (privacy) {
         SettingsColumn {
-            BackButton(back)
-            Text(stringResource(R.string.privacy), style = MaterialTheme.typography.pageHeaderTitle)
+            TrafficHeader(stringResource(R.string.privacy), back)
             Heading(R.string.privacy_local)
             Hint(R.string.privacy_local_text)
             Heading(R.string.privacy_location)

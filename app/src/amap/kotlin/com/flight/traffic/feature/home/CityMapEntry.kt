@@ -1,6 +1,7 @@
 package com.flight.traffic.feature.home
 
 import com.flight.traffic.ui.BackButton
+import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -61,10 +62,7 @@ internal fun CityMapEntry(close: () -> Unit) {
     SlidingPageDialog(close) { dismiss ->
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    BackButton(dismiss)
-                    Text("珠海市 · 在线地图", style = MaterialTheme.typography.titleMedium)
-                }
+                TrafficHeader("珠海市 · 在线地图", dismiss)
                 var attempt by remember { mutableIntStateOf(0) }
                 key(attempt) { CityMap(camera) { attempt++ } }
             }
