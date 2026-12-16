@@ -14,6 +14,7 @@ class StationSearchTest {
 
     private fun consent() {
         assumeTrue(BuildConfig.WITH_AMAP && BuildConfig.HAS_MAP_KEY)
+        compose.onNodeWithText("出行").performClick()
         compose.onNodeWithText("查站点").performScrollTo().performClick()
         compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("香洲")
         compose.onNodeWithText("查询").performScrollTo().performClick()

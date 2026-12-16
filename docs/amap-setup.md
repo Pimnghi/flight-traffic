@@ -4,7 +4,7 @@
 
 2026-12-15 核对。[地图更新日志](https://lbs.amap.com/api/android-sdk/changelog/3d)已列出 11.3.300，[Maven Central 合包元数据](https://repo.maven.apache.org/maven2/com/amap/api/3dmap-location-search/maven-metadata.xml)当时的 release 为 `11.3.100_loc11.3.101_sea9.8.1`。按[官方远程依赖说明](https://lbs.amap.com/api/android-sdk/guide/create-project/android-studio-create-project)使用 Maven Central，在版本目录锁定已下载验证的合包，避免动态版本以及单独引入重复的搜索或定位组件。
 
-Debug 和 Release 分别根据对应 Key 是否非空自动启用高德。修改 Key 后请同步 Gradle。`-PwithAmap=false` 强制离线且不读取密钥，`-PwithAmap=true` 强制启用两种构建的高德依赖。「查看珠海地图」与「查询」分别征求同意，确认后才初始化对应服务并联网。未配置 Key 时仅显示提示。普通地图不申请定位权限。「定位查站」和换乘的「使用当前位置」使用 Android 原生前台定位，未调用高德定位组件。
+Debug 和 Release 分别根据对应 Key 是否非空自动启用高德。修改 Key 后请同步 Gradle。`-PwithAmap=false` 强制离线且不读取密钥，`-PwithAmap=true` 强制启用两种构建的高德依赖。点击首页珠海卡片与点击出行页「查询」分别征求同意，确认后才初始化对应服务并联网。未配置 Key 时仅显示提示。普通地图不申请定位权限。「定位查站」和换乘的「使用当前位置」使用 Android 原生前台定位，未调用高德定位组件。
 
 ## 申请与配置
 
@@ -55,15 +55,15 @@ apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-relea
 
 2026-12-15 在 Medium_Phone 的 Debug 包中用「1路」进行授权查询。高德结果弹窗显示多个方向，包括香洲与青茂口岸总站之间的双向结果。关键词检索会包含相关线路，不能把整页都标成 1 路。仅验证本次搜索和结果展示，不代表全市覆盖或站序、班次完整。
 
-首页及搜索页的按钮和键盘提交使用相同的查询路径。「查询」确认后通过 ServiceSettings 完成隐私设置，在 IO 线程调用 BusLineSearch.searchBusLine，保留供应商 ID 及起终点。在线摘要仅在当前页面展示，不写入演示库或线路缓存，不覆盖后续详情的站序。
+出行页及搜索页的按钮和键盘提交使用相同的查询路径。「查询」确认后通过 ServiceSettings 完成隐私设置，在 IO 线程调用 BusLineSearch.searchBusLine，保留供应商 ID 及起终点。在线摘要仅在当前页面展示，不写入演示库或线路缓存，不覆盖后续详情的站序。
 
-LineSearchTest 的联网用例默认跳过。只有用户明确授权后才可向 instrumentation 传入 consentZhuhaiLineProbe=yes。断言限定为在线弹窗专用标记，避免读到首页收藏。
+LineSearchTest 的联网用例默认跳过。只有用户明确授权后才可向 instrumentation 传入 consentZhuhaiLineProbe=yes。断言限定为在线弹窗专用标记，避免读到出行页收藏。
 
 ## Phase 4.4 线路详情
 
 点击在线结果后按高德线路 ID 查询扩展详情。仅当本页存在唯一同名、不同 ID、起终点反向的候选时提供切换，不自动配对环线。缺失的班次与票价显示为暂无。没有有效轨迹时不以站点直线代替。线路地图需另行同意，站点标记遵循设置页开关。
 
-使用正式库按城市、来源、线路 ID 和方向保存详情与站序。缺少站点标识、名称或不足两站时不写入。请求失败时尝试读取同一方向的缓存。轨迹仅在内存中使用。收藏页与首页共用正式库，可离线查看已收藏线路的站序。
+使用正式库按城市、来源、线路 ID 和方向保存详情与站序。缺少站点标识、名称或不足两站时不写入。请求失败时尝试读取同一方向的缓存。轨迹仅在内存中使用。收藏页与出行页共用正式库，可离线查看已收藏线路的站序。
 
 Medium_Phone 上验证了珠海 1 路双向详情、方向切换和地图加载，不推断其他线路覆盖情况。联网测试 authorizedLineDetails 默认跳过，仅在授权后传入 consentLineDetails=yes。
 
@@ -103,9 +103,9 @@ Medium_Phone 上已验证香洲至青茂口岸总站的直达方案、模拟位�
 
 演示开关只影响 Debug，优先于高德开关。可用 `.\gradlew.bat -Pdemo=true :app:installDebug` 单独安装。旧版 search_demo.db 不迁入正式库，也不会自动删除。Release 始终禁用演示数据。
 
-首页、搜索页的按钮、键盘和历史重查共用「查询」。高德版每次联网前确认，可改选「仅查本地缓存」。第一页请求失败时展示错误和已有缓存，翻页失败只重试当前页。详情优先使用对应来源。收藏和首页常用线路从真实缓存打开，只有再次选择在线查询并确认后才发送搜索请求。缓存不包含地图轨迹和未打开过的线路详情。
+出行页、搜索页的按钮、键盘和历史重查共用「查询」。高德版每次联网前确认，可改选「仅查本地缓存」。第一页请求失败时展示错误和已有缓存，翻页失败只重试当前页。详情优先使用对应来源。收藏和出行页常用线路从真实缓存打开，只有再次选择在线查询并确认后才发送搜索请求。缓存不包含地图轨迹和未打开过的线路详情。
 
-首页和搜索页获得查询结果（含空结果）后记录城市、类型、关键词、时间。同一查询翻页、重试不重复记录，取消确认不写入。附近站台核对和换乘输入不写入。隐藏首页历史不停止记录。联网测试 UnifiedSearchTest 使用独立内存库和独立 ViewModel 作用域，只有明确获准后才传入 unifiedProbe=yes。
+出行页和搜索页获得查询结果（含空结果）后记录城市、类型、关键词、时间。同一查询翻页、重试不重复记录，取消确认不写入。附近站台核对和换乘输入不写入。隐藏出行页历史不停止记录。联网测试 UnifiedSearchTest 使用独立内存库和独立 ViewModel 作用域，只有明确获准后才传入 unifiedProbe=yes。
 
 ## Phase 5.1 公交缓存
 

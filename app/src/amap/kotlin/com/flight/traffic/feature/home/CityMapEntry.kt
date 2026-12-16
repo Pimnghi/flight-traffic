@@ -27,12 +27,7 @@ import kotlinx.coroutines.delay
 internal const val POLICY = "https://lbs.amap.com/pages/privacy/"
 
 @Composable
-internal fun CityMapEntry() {
-    var opened by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { opened = true }) { Text("查看珠海地图") }
-    if (!opened) return
-
-    val close = { opened = false }
+internal fun CityMapEntry(close: () -> Unit) {
     var agreed by rememberSaveable { mutableStateOf(false) }
     val uri = LocalUriHandler.current
     var linkFailed by remember { mutableStateOf(false) }

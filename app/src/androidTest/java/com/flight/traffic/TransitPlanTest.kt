@@ -46,6 +46,7 @@ class TransitPlanTest {
     @Test
     fun authorizedConnection() {
         assumeTrue(BuildConfig.HAS_MAP_KEY && InstrumentationRegistry.getArguments().getString("changeProbe") == "yes")
+        click("出行")
         click("换乘")
         click("同意并选择站点")
         pick("选择起点站", "珠海渔女")
@@ -62,6 +63,7 @@ class TransitPlanTest {
     @Test
     fun authorizedTransit() {
         assumeTrue(BuildConfig.HAS_MAP_KEY && InstrumentationRegistry.getArguments().getString("planProbe") == "yes")
+        click("出行")
         click("换乘")
         click("同意并选择站点")
         pick("选择起点站", "香洲")

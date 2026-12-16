@@ -51,13 +51,14 @@ import com.flight.traffic.R
 import com.flight.traffic.data.repository.DefaultCityRepository
 import com.flight.traffic.feature.home.onlineSearch
 import com.flight.traffic.feature.home.HomeScreen
+import com.flight.traffic.feature.home.TravelScreen
 import com.flight.traffic.feature.home.HomeViewModel
 
 internal val LocalOnlineFavorites = staticCompositionLocalOf<FavoriteViewModel?> { null }
 
 private enum class Tab(val route: String, val label: Int, val icon: Int) {
     HOME("home", R.string.home, R.drawable.ic_home),
-    TRANSFER("transfer", R.string.transfer, R.drawable.ic_transfer),
+    TRAVEL("transfer", R.string.travel, R.drawable.ic_transfer),
     SAVED("saved", R.string.saved, R.drawable.ic_favorite),
     SETTINGS("settings", R.string.settings, R.drawable.ic_settings),
 }
@@ -189,13 +190,6 @@ private fun TrafficContent(
             exitTransition = { fadeOut(tween(120)) },
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
-            composable(Tab.TRANSFER.route) {
-                if (device != null) OnlineTransfer(search.catalog)
-                else {
-                    val transfer = viewModel { TransferViewModel(search.catalog, saved = createSavedStateHandle()) }
-                    TransferScreen(transfer, state.demo)
-                }
-            }
             composable("nearby") {
                 if (device != null) DeviceNearby(nearby) { nav.popBackStack() }
                 else NearbyScreen(
@@ -227,7 +221,17 @@ private fun TrafficContent(
             composable("privacy") { InfoScreen(privacy = true, demo = state.demo) { nav.popBackStack() } }
             composable("about") { InfoScreen(privacy = false, demo = state.demo) { nav.popBackStack() } }
             composable(Tab.HOME.route) {
-                HomeScreen(
+                HomeScreen(input.city, nearbyState)
+            }
+            composable(Tab.TRAVEL.route) {
+                TravelScreen(
+                    transfer = {
+                        if (device != null) OnlineTransfer(search.catalog)
+                        else {
+                            val transfer = viewModel { TransferViewModel(search.catalog, saved = createSavedStateHandle()) }
+                            TransferScreen(transfer, state.demo)
+                        }
+                    },
                     state = input,
                     search = state,
                     showRecent = preferences.values.showRecent,

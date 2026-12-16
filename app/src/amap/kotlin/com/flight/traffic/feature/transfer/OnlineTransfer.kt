@@ -5,8 +5,6 @@ import android.Manifest.permission.ACCESS_FINE_LOCATION
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,9 +38,9 @@ internal fun OnlineTransfer(catalog: SearchCatalog) {
     var accepted by rememberSaveable { mutableStateOf(false) }
     if (!accepted) {
         var failed by remember { mutableStateOf(false) }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("公交换乘", style = MaterialTheme.typography.headlineLarge)
+            Text("公交换乘", style = MaterialTheme.typography.titleLarge)
             Text("珠海市 · 高德公交规划", color = MaterialTheme.colorScheme.primary)
             Text("选择起终点，比较乘车线路、预计时间和步行距离。")
             Text("搜索时向高德发送城市和站名，规划时发送起终点坐标。高德 SDK 可能收集设备和网络信息。位置和地图另行授权，换乘记录不保存到本地数据库。")

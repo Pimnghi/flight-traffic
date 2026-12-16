@@ -128,6 +128,7 @@ class RecoveryTest {
 
     @Test
     fun activityRecreationKeepsUnsubmittedStationInput() {
+        compose.onNodeWithText("出行").performClick()
         compose.onNodeWithText("查站点").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("测试站点")
         compose.waitForIdle()

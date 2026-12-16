@@ -8,7 +8,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -33,76 +32,66 @@ internal fun TransferScreen(
     routeMap: @Composable (TransitPlan) -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            Modifier.widthIn(max = 600.dp).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item {
-                Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.headlineLarge)
-                Text(
-                    if (model.available) "珠海市 · 高德公交规划" else stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            item {
-                Surface(shape = MaterialTheme.shapes.large) {
-                    Column(Modifier.padding(16.dp)) {
-                        EndpointRow(R.string.origin, state.start?.name, R.string.select_start) {
-                            model.pick(Endpoint.START)
-                        }
-                        position()
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            HorizontalDivider(Modifier.weight(1f))
-                            TextButton(onClick = model::swap, enabled = state.start != null || state.end != null) {
-                                Icon(painterResource(R.drawable.ic_transfer), null)
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.swap_stops))
-                            }
-                        }
-                        EndpointRow(R.string.destination, state.end?.name, R.string.select_end) {
-                            model.pick(Endpoint.END)
-                        }
-                        if (state.sameStop) Text(stringResource(R.string.same_stop), color = MaterialTheme.colorScheme.error)
-                        Spacer(Modifier.height(12.dp))
-                        Button(
-                            onClick = model::plan,
-                            enabled = model.available && state.valid && !state.loading,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) { Text(stringResource(R.string.plan_trip)) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.titleLarge)
+        Text(
+            if (model.available) "珠海市 · 高德公交规划" else stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Surface(shape = MaterialTheme.shapes.large) {
+            Column(Modifier.padding(16.dp)) {
+                EndpointRow(R.string.origin, state.start?.name, R.string.select_start) {
+                    model.pick(Endpoint.START)
+                }
+                position()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HorizontalDivider(Modifier.weight(1f))
+                    TextButton(onClick = model::swap, enabled = state.start != null || state.end != null) {
+                        Icon(painterResource(R.drawable.ic_transfer), null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.swap_stops))
                     }
                 }
-            }
-            if (!model.available) item {
-                Text(stringResource(R.string.transfer_note), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.plan_hint), style = MaterialTheme.typography.bodyMedium)
-            }
-            if (state.picking == null) {
-                if (state.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                if (state.failed) item { Text(stringResource(R.string.plan_failed) + state.errorCode.suffix()) }
-                if (state.plans?.isEmpty() == true) item { Text(stringResource(R.string.plan_none)) }
-                val plans = state.plans.orEmpty()
-                if (plans.isNotEmpty()) item {
-                    Text("共 ${plans.size} 个方案 · 时间为行程估算", Modifier.testTag("planCount"),
-                        style = MaterialTheme.typography.bodyMedium)
+                EndpointRow(R.string.destination, state.end?.name, R.string.select_end) {
+                    model.pick(Endpoint.END)
                 }
-                itemsIndexed(plans) { index, plan ->
-                    Surface(shape = MaterialTheme.shapes.medium) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TransitLabel(R.drawable.ic_transfer, stringResource(R.string.plan_number, index + 1)) {
-                                Text(
-                                    stringResource(R.string.plan_metrics, plan.minutes, plan.transfers, plan.walkingMeters),
-                                    Modifier.testTag("planMetrics"),
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            plan.legs.forEach {
-                                Text(stringResource(R.string.plan_leg, it.line, it.board, it.alight), Modifier.testTag("planLeg"))
-                            }
-                            routeMap(plan)
+                if (state.sameStop) Text(stringResource(R.string.same_stop), color = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = model::plan,
+                    enabled = model.available && state.valid && !state.loading,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.plan_trip)) }
+            }
+        }
+        if (!model.available) {
+            Text(stringResource(R.string.transfer_note), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.plan_hint), style = MaterialTheme.typography.bodyMedium)
+        }
+        if (state.picking == null) {
+            if (state.loading) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (state.failed) { Text(stringResource(R.string.plan_failed) + state.errorCode.suffix()) }
+            if (state.plans?.isEmpty() == true) { Text(stringResource(R.string.plan_none)) }
+            val plans = state.plans.orEmpty()
+            if (plans.isNotEmpty()) {
+                Text("共 ${plans.size} 个方案 · 时间为行程估算", Modifier.testTag("planCount"),
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+            plans.forEachIndexed { index, plan ->
+                Surface(shape = MaterialTheme.shapes.medium) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TransitLabel(R.drawable.ic_transfer, stringResource(R.string.plan_number, index + 1)) {
+                            Text(
+                                stringResource(R.string.plan_metrics, plan.minutes, plan.transfers, plan.walkingMeters),
+                                Modifier.testTag("planMetrics"),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        plan.legs.forEach {
+                            Text(stringResource(R.string.plan_leg, it.line, it.board, it.alight), Modifier.testTag("planLeg"))
+                        }
+                        routeMap(plan)
                     }
                 }
             }

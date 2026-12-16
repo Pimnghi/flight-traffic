@@ -15,6 +15,7 @@ class NearbyDeviceTest {
 
     private fun start() {
         assumeTrue(BuildConfig.WITH_AMAP && BuildConfig.HAS_MAP_KEY)
+        compose.onNodeWithText("出行").performClick()
         compose.onNodeWithText("查看附近").performScrollTo().performClick()
         compose.onNodeWithText("定位查站").performClick()
     }

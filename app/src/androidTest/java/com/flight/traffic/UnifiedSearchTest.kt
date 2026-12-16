@@ -66,6 +66,7 @@ class UnifiedSearchTest {
     @Test
     fun cancelAndLocalOnly() {
         val repo = isolated()
+        click("出行")
         val input = compose.onNode(hasSetTextAction())
         input.performTextReplacement("测试")
         input.performImeAction()
@@ -97,6 +98,7 @@ class UnifiedSearchTest {
     fun authorizedUnifiedFlow() {
         assumeTrue(BuildConfig.HAS_MAP_KEY && InstrumentationRegistry.getArguments().getString("unifiedProbe") == "yes")
         val repo = isolated()
+        click("出行")
         val input = compose.onNode(hasSetTextAction())
         input.performTextReplacement("1路")
         input.performImeAction()
@@ -140,7 +142,7 @@ class UnifiedSearchTest {
             assertTrue(repo.favoriteStops(network).isEmpty())
             assertEquals(listOf(SearchKind.STOP, SearchKind.ROUTE), repo.history(network.city).map { it.kind })
         }
-        click("首页")
+        click("出行")
         compose.onNodeWithText("全部记录").performScrollTo().performClick()
         waitNode(hasContentDescription("删除搜索记录 1路")).performScrollTo().performClick()
         waitNode(hasContentDescription("删除搜索记录 香洲")).performScrollTo().performClick()
