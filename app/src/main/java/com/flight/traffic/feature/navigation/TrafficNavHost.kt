@@ -24,8 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.LaunchedEffect
 import com.flight.traffic.feature.search.Results
 import androidx.compose.runtime.getValue
@@ -61,6 +61,15 @@ private enum class Tab(val route: String, val label: Int, val icon: Int) {
     TRAVEL("transfer", R.string.travel, R.drawable.ic_transfer),
     SAVED("saved", R.string.saved, R.drawable.ic_favorite),
     SETTINGS("settings", R.string.settings, R.drawable.ic_settings),
+}
+
+internal const val PAGE_SLIDE_MS = 280
+
+private fun slideDirection(from: String?, to: String?, popping: Boolean): Int {
+    val source = Tab.entries.indexOfFirst { it.route == from }
+    val target = Tab.entries.indexOfFirst { it.route == to }
+    if (source >= 0 && target >= 0) return target.compareTo(source)
+    return if (popping) -1 else 1
 }
 
 @Composable
@@ -186,8 +195,22 @@ private fun TrafficContent(
         NavHost(
             navController = nav,
             startDestination = Tab.HOME.route,
-            enterTransition = { fadeIn(tween(180)) },
-            exitTransition = { fadeOut(tween(120)) },
+            enterTransition = {
+                val direction = slideDirection(initialState.destination.route, targetState.destination.route, false)
+                slideInHorizontally(tween(PAGE_SLIDE_MS)) { it * direction }
+            },
+            exitTransition = {
+                val direction = slideDirection(initialState.destination.route, targetState.destination.route, false)
+                slideOutHorizontally(tween(PAGE_SLIDE_MS)) { -it * direction }
+            },
+            popEnterTransition = {
+                val direction = slideDirection(initialState.destination.route, targetState.destination.route, true)
+                slideInHorizontally(tween(PAGE_SLIDE_MS)) { it * direction }
+            },
+            popExitTransition = {
+                val direction = slideDirection(initialState.destination.route, targetState.destination.route, true)
+                slideOutHorizontally(tween(PAGE_SLIDE_MS)) { -it * direction }
+            },
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable("nearby") {

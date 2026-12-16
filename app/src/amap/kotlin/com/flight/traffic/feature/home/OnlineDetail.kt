@@ -20,8 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.flight.traffic.feature.navigation.SlidingPageDialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.model.*
@@ -42,11 +41,11 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel) {
     var showMap by rememberSaveable { mutableStateOf(false) }
     var consent by remember { mutableStateOf(false) }
     val station by model.station.collectAsStateWithLifecycle()
-    Dialog(onDismissRequest = model::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    SlidingPageDialog(model::back) { dismiss ->
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = model::back) {
+                    TextButton(onClick = dismiss) {
                         Text(if (station != null) "返回站点" else if (model.direct) "返回" else "返回线路")
                     }
                     Text("高德公交", Modifier.weight(1f))

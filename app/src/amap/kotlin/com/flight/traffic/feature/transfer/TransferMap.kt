@@ -6,8 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.flight.traffic.feature.navigation.SlidingPageDialog
 import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.model.*
 import com.flight.traffic.domain.repository.GeoPoint
@@ -19,11 +18,11 @@ private fun GeoPoint.latLng() = LatLng(latitude, longitude)
 @Composable
 internal fun TransferMap(plan: TransitPlan, close: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    SlidingPageDialog(close) { dismiss ->
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 Row {
-                    TextButton(onClick = close) { Text("返回方案") }
+                    TextButton(onClick = dismiss) { Text("返回方案") }
                     Text("蓝色乘车 · 橙色步行", Modifier.padding(14.dp))
                 }
                 key(attempt) {

@@ -14,8 +14,7 @@ import com.flight.traffic.ui.TransitLabel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.flight.traffic.feature.navigation.SlidingPageDialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amap.api.maps.model.CameraPosition
 import com.amap.api.maps.model.LatLng
@@ -52,11 +51,11 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
     val saved = favorites?.state?.collectAsStateWithLifecycle()?.value
     var consent by remember { mutableStateOf(false) }
     var showMap by rememberSaveable(stop.key.id) { mutableStateOf(false) }
-    Dialog(onDismissRequest = model::leaveStation, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    SlidingPageDialog(model::leaveStation) { dismiss ->
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = model::leaveStation) { Text("返回") }
+                    TextButton(onClick = dismiss) { Text("返回") }
                     Text("高德公交站点", Modifier.weight(1f))
                     if (state.cached && favorites != null && saved != null) {
                         val exists = stop.key in saved

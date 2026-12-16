@@ -12,8 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.flight.traffic.feature.navigation.SlidingPageDialog
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.AMap
@@ -58,11 +57,11 @@ internal fun CityMapEntry(close: () -> Unit) {
         return
     }
     val camera = rememberSaveable { mutableStateOf(CameraPosition(LatLng(22.271, 113.577), 12f, 0f, 0f)) }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    SlidingPageDialog(close) { dismiss ->
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = close) { Text("返回") }
+                    TextButton(onClick = dismiss) { Text("返回") }
                     Text("珠海市 · 在线地图", style = MaterialTheme.typography.titleMedium)
                 }
                 var attempt by remember { mutableIntStateOf(0) }
