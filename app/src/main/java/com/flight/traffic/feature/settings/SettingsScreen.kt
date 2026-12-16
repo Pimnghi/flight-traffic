@@ -33,6 +33,7 @@ internal fun SettingsScreen(
     cache: CacheViewModel?,
     state: SettingsState,
     model: SettingsViewModel,
+    onTheme: () -> Unit,
     onPrivacy: () -> Unit,
     onAbout: () -> Unit,
 ) {
@@ -54,21 +55,19 @@ internal fun SettingsScreen(
                 }
                 HorizontalDivider()
                 Heading(R.string.theme_mode)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    ThemeMode.entries.forEachIndexed { index, mode ->
-                        val label = when (mode) {
-                            ThemeMode.SYSTEM -> R.string.theme_system
-                            ThemeMode.LIGHT -> R.string.theme_light
-                            ThemeMode.DARK -> R.string.theme_dark
-                        }
-                        SegmentedButton(
-                            selected = mode == values.theme,
-                            onClick = { model.theme(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
-                            icon = {},
-                            contentPadding = PaddingValues(horizontal = 4.dp),
-                        ) { Text(stringResource(label)) }
+                ThemeModeSelector(values.theme, model::theme)
+                HorizontalDivider()
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onTheme).heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    PalettePreview(MaterialTheme.colorScheme, false, Modifier.size(40.dp))
+                    Column(Modifier.weight(1f)) {
+                        Heading(R.string.theme_color)
+                        Text(currentColorName(values), style = MaterialTheme.typography.bodyMedium)
                     }
+                    Text("›")
                 }
             }
         }
@@ -163,6 +162,26 @@ internal fun InfoScreen(privacy: Boolean, demo: Boolean, back: () -> Unit) {
             version?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
             if (demo) Heading(R.string.demo_notice)
             Hint(R.string.app_summary)
+        }
+    }
+}
+
+@Composable
+internal fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        ThemeMode.entries.forEachIndexed { index, mode ->
+            val label = when (mode) {
+                ThemeMode.SYSTEM -> R.string.theme_system
+                ThemeMode.LIGHT -> R.string.theme_light
+                ThemeMode.DARK -> R.string.theme_dark
+            }
+            SegmentedButton(
+                selected = mode == selected,
+                onClick = { onSelect(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
+                icon = {},
+                contentPadding = PaddingValues(horizontal = 4.dp),
+            ) { Text(stringResource(label)) }
         }
     }
 }

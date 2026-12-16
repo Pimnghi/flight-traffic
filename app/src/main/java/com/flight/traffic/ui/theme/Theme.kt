@@ -16,10 +16,12 @@ private val TrafficShapes = Shapes(
 @Composable
 fun FLightTrafficTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = true,
+    presetColor: Int? = null,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) NightColors else DayColors,
+        colorScheme = trafficColors(darkTheme, dynamicColor, presetColor),
         shapes = TrafficShapes,
         typography = Typography,
         content = content,

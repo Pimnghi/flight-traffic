@@ -19,7 +19,7 @@ private fun GeoPoint.latLng() = LatLng(latitude, longitude)
 internal fun TransferMap(plan: TransitPlan, close: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     SlidingPageDialog(close) { dismiss ->
-        Surface(Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
                 Row {
                     TextButton(onClick = dismiss) { Text("返回方案") }

@@ -11,4 +11,10 @@ data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val showRecent: Boolean = true,
     val showMapStops: Boolean = true,
-)
+    val dynamicColor: Boolean = true,
+    val presetColor: Int = DEFAULT_PRESET,
+) {
+    companion object {
+        val DEFAULT_PRESET = 0xFF1976D2.toInt()
+    }
+}

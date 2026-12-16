@@ -58,7 +58,7 @@ internal fun CityMapEntry(close: () -> Unit) {
     }
     val camera = rememberSaveable { mutableStateOf(CameraPosition(LatLng(22.271, 113.577), 12f, 0f, 0f)) }
     SlidingPageDialog(close) { dismiss ->
-        Surface(Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = dismiss) { Text("返回") }

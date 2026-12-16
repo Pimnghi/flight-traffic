@@ -40,14 +40,30 @@ class SettingsRepositoryTest {
         open {
             assertEquals(AppSettings(), it.settings.first())
             it.setTheme(ThemeMode.DARK)
+            it.setThemeColor(0xFFC94373.toInt())
             it.setRecent(false)
             it.setMapStops(false)
         }
         open {
             val stored = it.settings.first()
-            assertEquals(AppSettings(theme = ThemeMode.DARK, showRecent = false, showMapStops = false), stored)
+            assertEquals(
+                AppSettings(
+                    theme = ThemeMode.DARK, showRecent = false, showMapStops = false,
+                    dynamicColor = false, presetColor = 0xFFC94373.toInt(),
+                ),
+                stored,
+            )
             it.setTheme(ThemeMode.LIGHT)
             assertEquals(stored.copy(theme = ThemeMode.LIGHT), it.settings.first())
+            it.setThemeColor(null)
+            assertEquals(stored.copy(theme = ThemeMode.LIGHT, dynamicColor = true), it.settings.first())
+        }
+        open {
+            val restored = it.settings.first()
+            assertEquals(true, restored.dynamicColor)
+            assertEquals(0xFFC94373.toInt(), restored.presetColor)
+            it.setThemeColor(restored.presetColor)
+            assertEquals(restored.copy(dynamicColor = false), it.settings.first())
         }
     }
 }

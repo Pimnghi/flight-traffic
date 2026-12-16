@@ -52,7 +52,7 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
     var consent by remember { mutableStateOf(false) }
     var showMap by rememberSaveable(stop.key.id) { mutableStateOf(false) }
     SlidingPageDialog(model::leaveStation) { dismiss ->
-        Surface(Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = dismiss) { Text("返回") }

@@ -17,22 +17,36 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     private val city = stringPreferencesKey("default_city")
     private val theme = stringPreferencesKey("theme_mode")
+    private val dynamicColor = booleanPreferencesKey("dynamic_color")
+    private val presetColor = intPreferencesKey("preset_color_argb")
     private val recent = booleanPreferencesKey("show_recent")
     private val mapStops = booleanPreferencesKey("show_map_stops")
 
     val settings = store.data.onStart {
-        store.edit { if (it[city] == null) it[city] = City.ZHUHAI.code }
+        store.edit {
+            if (it[city] == null) it[city] = City.ZHUHAI.code
+            it.remove(intPreferencesKey("custom_color_argb"))
+        }
     }.map { values ->
         AppSettings(
             city = City.entries.find { it.code == values[city] } ?: City.ZHUHAI,
             theme = ThemeMode.entries.find { it.name == values[theme] } ?: ThemeMode.SYSTEM,
             showRecent = values[recent] ?: true,
             showMapStops = values[mapStops] ?: true,
+            dynamicColor = values[dynamicColor] ?: true,
+            presetColor = values[presetColor] ?: AppSettings.DEFAULT_PRESET,
         )
     }
 
     suspend fun setTheme(mode: ThemeMode) {
         store.edit { it[theme] = mode.name }
+    }
+
+    suspend fun setThemeColor(argb: Int?) {
+        store.edit {
+            it[dynamicColor] = argb == null
+            if (argb != null) it[presetColor] = argb
+        }
     }
 
     suspend fun setRecent(enabled: Boolean) {

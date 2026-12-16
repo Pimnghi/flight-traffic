@@ -32,7 +32,13 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            FLightTrafficTheme(darkTheme = dark) { TrafficNavHost() }
+            FLightTrafficTheme(
+                darkTheme = dark,
+                dynamicColor = settings.values.dynamicColor,
+                presetColor = settings.values.presetColor,
+            ) {
+                TrafficNavHost()
+            }
         }
     }
 }

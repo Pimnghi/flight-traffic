@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <color name="launch_surface">#F2F7F6</color>
+    <color name="light_background">#FFFFFF</color>
+    <color name="dark_background">#1A1A1A</color>
+    <color name="launch_surface">@color/light_background</color>
     <style name="Theme.FLightTraffic" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/launch_surface</item>
     </style>

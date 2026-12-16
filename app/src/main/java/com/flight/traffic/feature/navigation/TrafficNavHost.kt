@@ -237,9 +237,13 @@ private fun TrafficContent(
                     cache = if (state.demo) null else viewModel { CacheViewModel(repository, network) },
                     state = preferences,
                     model = settings,
+                    onTheme = { nav.navigate("theme") },
                     onPrivacy = { nav.navigate("privacy") },
                     onAbout = { nav.navigate("about") },
                 )
+            }
+            composable("theme") {
+                ThemeScreen(preferences, settings) { nav.popBackStack() }
             }
             composable("privacy") { InfoScreen(privacy = true, demo = state.demo) { nav.popBackStack() } }
             composable("about") { InfoScreen(privacy = false, demo = state.demo) { nav.popBackStack() } }

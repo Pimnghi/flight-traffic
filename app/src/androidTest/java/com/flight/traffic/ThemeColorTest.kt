@@ -1,0 +1,97 @@
+package com.flight.traffic
+
+import android.os.Build
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.performClick
+import com.flight.traffic.feature.settings.ColorSelector
+import com.flight.traffic.domain.model.AppSettings
+import com.flight.traffic.ui.theme.readableAccent
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.flight.traffic.ui.theme.FLightTrafficTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Rule
+import org.junit.Test
+
+class ThemeColorTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun dynamicColorHidesPaletteAndRetainsPreset() {
+        val settings = mutableStateOf(AppSettings())
+        compose.setContent {
+            val current = settings.value
+            FLightTrafficTheme(dynamicColor = current.dynamicColor, presetColor = current.presetColor) {
+                Column {
+                    ColorSelector(current) { color ->
+                        settings.value = current.copy(
+                            dynamicColor = color == null,
+                            presetColor = color ?: current.presetColor,
+                        )
+                    }
+                }
+            }
+        }
+        val toggle = compose.onNodeWithText(if (Build.VERSION.SDK_INT >= 31) "动态取色" else "默认配色")
+        val heading = compose.onNodeWithText("Material 3 调色板")
+        val pink = compose.onNodeWithText("粉红色")
+        heading.assertDoesNotExist()
+        pink.assertDoesNotExist()
+        toggle.performClick()
+        heading.assertExists()
+        compose.onNodeWithText("自定义").assertDoesNotExist()
+        compose.onNodeWithText("蓝色").assertIsSelected()
+        pink.performClick()
+        pink.assertIsSelected()
+        toggle.performClick()
+        heading.assertDoesNotExist()
+        pink.assertDoesNotExist()
+        toggle.performClick()
+        pink.assertIsSelected()
+    }
+
+    @Test
+    fun extremeSeedsStayReadableOnNeutralCards() {
+        for (seed in listOf(Color.White, Color.Black, Color.Yellow, Color.Blue, Color.Red, Color.Green)) {
+            val light = readableAccent(seed, false).luminance()
+            val dark = readableAccent(seed, true).luminance()
+            assertTrue((Color(0xFFF5F5F5).luminance() + .05f) / (light + .05f) >= 4.5f)
+            assertTrue((dark + .05f) / (Color(0xFF262626).luminance() + .05f) >= 4.5f)
+        }
+    }
+
+    @Test
+    fun accentAndBackgroundAreIndependent() {
+        compose.setContent {
+            val context = LocalContext.current
+            for (dark in listOf(false, true)) {
+                for (dynamic in listOf(false, true)) {
+                    val expected = if (dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+                    } else {
+                        if (dark) darkColorScheme() else lightColorScheme()
+                    }
+                    FLightTrafficTheme(darkTheme = dark, dynamicColor = dynamic) {
+                        val colors = MaterialTheme.colorScheme
+                        assertEquals(expected.primary, colors.primary)
+                        assertEquals(if (dark) Color(0xFF1A1A1A) else Color.White, colors.background)
+                        assertNotEquals(colors.background, colors.surface)
+                    }
+                }
+            }
+        }
+    }
+}

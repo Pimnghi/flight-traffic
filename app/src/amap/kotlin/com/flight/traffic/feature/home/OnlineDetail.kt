@@ -42,7 +42,7 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel) {
     var consent by remember { mutableStateOf(false) }
     val station by model.station.collectAsStateWithLifecycle()
     SlidingPageDialog(model::back) { dismiss ->
-        Surface(Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = dismiss) {

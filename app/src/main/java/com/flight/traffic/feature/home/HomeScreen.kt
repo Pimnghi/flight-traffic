@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -185,47 +184,49 @@ internal fun TravelScreen(
 
 @Composable
 private fun CityBanner(city: String, nearby: NearbyStatus.Ready?, open: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val ink = colors.onPrimary
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(
-            Brush.linearGradient(listOf(Color(0xFF073A46), Color(0xFF006B65))),
+            Brush.linearGradient(listOf(colors.primary, colors.secondary)),
         ).clickable(onClickLabel = stringResource(R.string.city_map_action), role = Role.Button, onClick = open)
             .padding(vertical = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(start = 20.dp, top = 18.dp, bottom = 18.dp)) {
-            Text(stringResource(R.string.app_name), color = Color(0xFFACEEE2), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.app_name), color = ink.copy(alpha = 0.9f), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(12.dp))
-            Text(city, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text(city, color = ink, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
             val location = when {
                 nearby?.center == null -> stringResource(R.string.location_off)
                 nearby.mock -> "上次定位 · 模拟位置"
                 nearby.approximate -> "上次定位 · 大致位置"
                 else -> "上次定位 · 精确定位已授权"
             }
-            Text(location, color = Color.White, style = MaterialTheme.typography.bodySmall)
+            Text(location, color = ink, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(24.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(18.dp), tint = Color(0xFFACEEE2))
+                Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(18.dp), tint = ink.copy(alpha = 0.9f))
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.city_map_hint), color = Color.White, style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.city_map_hint), color = ink, style = MaterialTheme.typography.labelLarge)
             }
         }
         val compact = LocalDensity.current.fontScale > 1.25f
         Canvas(Modifier.weight(if (compact) 0.5f else 0.88f).height(134.dp)) {
             fun point(x: Float, y: Float) = Offset(size.width * x, size.height * y)
-            val mint = Color(0xFF79DACE)
-            drawCircle(Color(0xFFFFCF79), size.minDimension * .16f, point(.73f, .28f))
+            val accent = ink.copy(alpha = 0.65f)
+            drawCircle(colors.tertiaryContainer, size.minDimension * .16f, point(.73f, .28f))
             for (tower in listOf(.28f, .6f)) {
                 for (step in 1..3) {
                     for (side in listOf(-1, 1)) {
-                        drawLine(mint, point(tower, .24f), point(tower + side * step * .055f, .7f), 1.dp.toPx())
+                        drawLine(accent, point(tower, .24f), point(tower + side * step * .055f, .7f), 1.dp.toPx())
                     }
                 }
-                drawLine(Color.White, point(tower, .18f), point(tower, .82f), 3.dp.toPx(), StrokeCap.Round)
+                drawLine(ink, point(tower, .18f), point(tower, .82f), 3.dp.toPx(), StrokeCap.Round)
             }
-            drawLine(Color.White, point(.02f, .7f), point(1f, .7f), 3.dp.toPx())
-            drawLine(mint, point(.14f, .84f), point(.85f, .84f), 2.dp.toPx(), StrokeCap.Round)
-            drawLine(mint, point(.38f, .94f), point(.69f, .94f), 2.dp.toPx(), StrokeCap.Round)
+            drawLine(ink, point(.02f, .7f), point(1f, .7f), 3.dp.toPx())
+            drawLine(accent, point(.14f, .84f), point(.85f, .84f), 2.dp.toPx(), StrokeCap.Round)
+            drawLine(accent, point(.38f, .94f), point(.69f, .94f), 2.dp.toPx(), StrokeCap.Round)
         }
     }
 }

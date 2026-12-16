@@ -46,6 +46,12 @@
     <string name="settings_city">默认城市</string>
     <string name="city_only">当前仅支持珠海市</string>
     <string name="theme_mode">主题模式</string>
+    <string name="theme_color">主题色</string>
+    <string name="color_dynamic">系统动态色</string>
+    <string name="color_default">默认配色</string>
+    <string name="choose_theme">选择应用主题</string>
+    <string name="dynamic_toggle">动态取色</string>
+    <string name="palette_style">Material 3 调色板</string>
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
