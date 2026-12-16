@@ -58,7 +58,7 @@ internal val LocalOnlineFavorites = staticCompositionLocalOf<FavoriteViewModel?>
 
 private enum class Tab(val route: String, val label: Int, val icon: Int) {
     HOME("home", R.string.home, R.drawable.ic_home),
-    TRAVEL("transfer", R.string.travel, R.drawable.ic_transfer),
+    TRAVEL("transfer", R.string.travel, R.drawable.ic_bus),
     SAVED("saved", R.string.saved, R.drawable.ic_favorite),
     SETTINGS("settings", R.string.settings, R.drawable.ic_settings),
 }

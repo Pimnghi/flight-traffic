@@ -3,6 +3,7 @@ package com.flight.traffic
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -34,7 +35,10 @@ class NavigationMotionTest {
 
     @Test
     fun tabOrderAndBackStackControlDirection() {
-        compose.waitForIdle()
+        // Wait for the initial DataStore read before pausing the animation clock.
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("出行").fetchSemanticsNodes().isNotEmpty()
+        }
         checkSlide("出行", "公交查询", fromRight = true)
         checkSlide("收藏", "我的收藏", fromRight = true)
         checkSlide("出行", "公交查询", fromRight = false)
