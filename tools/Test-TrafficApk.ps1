@@ -42,7 +42,7 @@ if ($Candidate) {
     Assert-ApkRule ($Mode -ne 'Distribution' -and $version -ceq "1.0-rc.$Candidate$suffix" -and $code -eq 1) '候选版本名、版本码或模式不符'
 }
 if ($Mode -eq 'Distribution') {
-    Assert-ApkRule ($version -notmatch '-(rc|qa|demo|debug)') '测试版本不能作为正式包验收'
+    Assert-ApkRule ($version -ceq '1.0' -and $code -eq 1) '正式包版本与 1.0 发布计划不符'
 }
 Assert-ApkRule (!($tree -match 'E: instrumentation\s')) '应用清单包含测试入口'
 $zip = [IO.Compression.ZipFile]::OpenRead($Apk)

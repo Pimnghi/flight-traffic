@@ -34,6 +34,24 @@
 
 ## 正式分发前
 
+### 1.0（1）正式签名验收记录 · 2026-12-16
+
+在独立 API 37 模拟器安装签名包，未覆盖日常调试数据。测试使用珠海模拟坐标。搜索「1」返回香洲与青茂口岸总站之间的双向 1 路。附近地图加载底图和站点标记，光明街站点查询显示 7 条途经线路。拼音 gongbei 未匹配，中文「拱北口岸总站」匹配成功，从模拟位置查询返回 3 个方案。结果仅代表本次抽测。
+
+Debug 单元测试 30 项通过。Release Lint 为 0 错误、5 警告，涉及 Lifecycle 检查跳过、依赖版本与 ChromeOS ABI。其他系统版本、真机及渠道重签包未测。未上传发布。
+
+实测 APK SHA-256 为 `7A49DCA86D762508B4191DCE1E2445F6FEADEE5AC15DB9286AFD52338C7387B8`。
+
+### 构建与归档
+
+在项目根目录执行，构建成功后立即归档同一次生成的 APK 和 mapping.txt。输出在 app/build/distribution/版本名/APK哈希/，执行 clean 前另行备份，仅分发 APK。
+
+```powershell
+.\gradlew.bat --no-configuration-cache -PwithAmap=true -PsignRelease=true :app:assembleRelease :app:testDebugUnitTest :app:lintRelease
+if ($LASTEXITCODE) { throw '构建失败' }
+.\tools\Export-Distribution.ps1 -ExpectedSha1 $env:FLIGHT_RELEASE_SHA1
+```
+
 按[签名配置](amap-setup.md)构建，不启用 acceptance。将高德控制台登记的最终证书 SHA-1 写入当前终端的 FLIGHT_RELEASE_SHA1，再检查最终分发 APK。该变量仅用于核对公开指纹。
 
 ```powershell
