@@ -86,6 +86,9 @@ class UnifiedSearchTest {
         runBlocking { repo.saveStop(stop) }
         click("设置")
         waitNode(hasText("数据")).performScrollTo().performClick()
+        waitNode(hasText("线路数量"))
+        waitNode(hasText("站点数量"))
+        waitNode(hasText("需核对数量"))
         waitNode(hasText("清理过期缓存")).performScrollTo().performClick()
         click("取消")
         runBlocking { assertEquals(stop, repo.stop(stop.key)) }

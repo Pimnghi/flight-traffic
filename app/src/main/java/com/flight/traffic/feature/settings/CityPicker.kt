@@ -28,28 +28,25 @@ internal fun CityPicker(current: City, onSelect: (City) -> Unit) {
         LazyColumn(
             modifier = Modifier.weight(1f),
             state = state,
-            contentPadding = PaddingValues(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
         ) {
             item(key = "current") {
-                Column {
-                    Surface(shape = MaterialTheme.shapes.large) {
-                        CityRow(current.label, current, onSelect)
+                SettingsGroup(R.string.settings_current_city) {
+                    Column {
+                        Surface(shape = MaterialTheme.shapes.large) {
+                            CityRow(current.label, current, onSelect)
+                        }
+                        CardNote(stringResource(R.string.city_only))
                     }
-                    Text(
-                        stringResource(R.string.city_only),
-                        Modifier.padding(start = 16.dp, top = 6.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
                 }
             }
             cityDirectory.forEach { (letter, names) ->
                 item(key = letter.toString()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(SettingsNoteGap)) {
                         Text(
                             letter.toString(),
-                            Modifier.padding(start = 16.dp).semantics { heading() },
+                            Modifier.padding(start = SettingsTextInset).semantics { heading() },
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -75,7 +72,7 @@ private fun CityRow(name: String, current: City, onSelect: (City) -> Unit) {
         Modifier.selectable(city == current, role = Role.RadioButton) { onSelect(city) }
     }
     Row(
-        Modifier.fillMaxWidth().then(action).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().then(action).heightIn(min = 48.dp).padding(horizontal = SettingsTextInset, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

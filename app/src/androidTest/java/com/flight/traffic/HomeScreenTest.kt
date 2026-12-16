@@ -168,6 +168,9 @@ class HomeScreenTest {
         compose.onNodeWithText("关于").performScrollTo().performClick()
         val context = compose.activity
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        awaitText("版本")
+        compose.onNodeWithText("关于").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.app_name)).assertIsDisplayed()
         awaitText(context.getString(R.string.version_label, info.versionName,
             androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)))
         compose.onNodeWithContentDescription("返回").performClick()

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import com.flight.traffic.R
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -54,27 +53,37 @@ internal fun CacheSettings(model: CacheViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     var pending by remember { mutableStateOf<Cleanup?>(null) }
     LaunchedEffect(model) { model.update() }
-    Surface(shape = MaterialTheme.shapes.large) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.settings_cache), style = MaterialTheme.typography.titleMedium)
-            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            state.stats?.let { stats ->
-                Text("${stats.routes} 条线路 · ${stats.stops} 个站点")
-                Text("满 ${CachePolicy.DAYS} 天提示更新，当前有 ${stats.stale} 条需核对（含受保护记录）。",
-                    style = MaterialTheme.typography.bodySmall)
-                Row {
-                    TextButton(onClick = { pending = Cleanup.EXPIRED }, enabled = stats.stale > 0) {
-                        Text("清理过期缓存")
-                    }
-                    TextButton(onClick = { pending = Cleanup.ALL_UNUSED }, enabled = stats.routes + stats.stops > 0) {
-                        Text("清理未收藏缓存")
-                    }
+    SettingsGroup(R.string.settings_cache) {
+        if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        state.stats?.let { stats ->
+            Surface(shape = MaterialTheme.shapes.large) {
+                Column {
+                    SettingValueRow("线路数量", stats.routes.toString())
+                    HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                    SettingValueRow("站点数量", stats.stops.toString())
+                    HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                    SettingValueRow("需核对数量", stats.stale.toString())
                 }
             }
-            state.message?.let { Text(it) }
-            if (!state.busy && state.stats == null) TextButton(onClick = { model.update() }) { Text("重试") }
+            Text(
+                "缓存满 ${CachePolicy.DAYS} 天提示更新，需核对数量含受保护记录。",
+                Modifier.padding(horizontal = SettingsTextInset),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
+    state.stats?.let { stats ->
+        Surface(shape = MaterialTheme.shapes.large) {
+            Column {
+                CleanupButton("清理过期缓存", stats.stale > 0) { pending = Cleanup.EXPIRED }
+                HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                CleanupButton("清理未收藏缓存", stats.routes + stats.stops > 0) { pending = Cleanup.ALL_UNUSED }
+            }
+        }
+    }
+    state.message?.let { Text(it) }
+    if (!state.busy && state.stats == null) TextButton(onClick = { model.update() }) { Text("重试") }
     pending?.let { cleanup ->
         AlertDialog(
             onDismissRequest = { pending = null },
@@ -83,5 +92,19 @@ internal fun CacheSettings(model: CacheViewModel) {
             confirmButton = { TextButton(onClick = { pending = null; model.update(cleanup) }) { Text("确认清理") } },
             dismissButton = { TextButton(onClick = { pending = null }) { Text("取消") } },
         )
+    }
+}
+
+@Composable
+private fun CleanupButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+    val red = MaterialTheme.colorScheme.error
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        contentPadding = PaddingValues(horizontal = SettingsTextInset, vertical = 8.dp),
+        colors = ButtonDefaults.textButtonColors(contentColor = red, disabledContentColor = red.copy(alpha = 0.55f)),
+    ) {
+        Text(label, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium)
     }
 }

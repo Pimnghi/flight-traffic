@@ -98,20 +98,19 @@ internal fun SettingsDetail(
             }
             return@Column
         }
-        SettingsColumn {
+        SettingsColumn(spacing = SettingsGroupGap) {
             if (state.failed) SettingsError(model::reload)
             when (section) {
                 SettingsSection.CITY -> Unit
                 SettingsSection.THEME -> {
-                    Heading(R.string.theme_mode)
-                    ThemeModeSelector(values.theme, model::theme)
-                    Surface(shape = MaterialTheme.shapes.large) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Heading(R.string.theme_color)
-                            ColorSelector(values, model::themeColor)
+                    SettingsGroup(R.string.theme_mode) {
+                        ThemeModeSelector(values.theme, model::theme)
+                    }
+                    SettingsGroup(R.string.theme_color) {
+                        Surface(shape = MaterialTheme.shapes.large) {
+                            Box(Modifier.fillMaxWidth().padding(16.dp)) {
+                                ColorSelector(values, model::themeColor)
+                            }
                         }
                     }
                     Preference(
@@ -133,12 +132,30 @@ internal fun SettingsDetail(
     }
 }
 
+internal val SettingsTextInset = 18.dp
+internal val SettingsGroupGap = 24.dp
+internal val SettingsNoteGap = 8.dp
+
 @Composable
-private fun SettingsColumn(content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsGroup(title: Int, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(SettingsNoteGap)) {
+        Text(
+            stringResource(title), Modifier.padding(horizontal = SettingsTextInset),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        content()
+    }
+}
+
+@Composable
+private fun SettingsColumn(
+    spacing: androidx.compose.ui.unit.Dp = 16.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )
     }
@@ -146,18 +163,39 @@ private fun SettingsColumn(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun Preference(title: Int, hint: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Surface(shape = MaterialTheme.shapes.large) {
-        Row(
-            Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Heading(title)
-                Hint(hint)
+    Column {
+        Surface(shape = MaterialTheme.shapes.large) {
+            Row(
+                Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange)
+                    .padding(horizontal = SettingsTextInset, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Switch(checked = checked, onCheckedChange = null)
             }
-            Switch(checked = checked, onCheckedChange = null)
         }
+        CardNote(stringResource(hint))
+    }
+}
+
+@Composable
+internal fun CardNote(text: String) {
+    Text(
+        text, Modifier.padding(horizontal = SettingsTextInset).padding(top = SettingsNoteGap),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+internal fun SettingValueRow(label: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = SettingsTextInset, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -191,9 +229,9 @@ private fun Hint(label: Int) {
 
 @Composable
 internal fun InfoScreen(privacy: Boolean, demo: Boolean, back: () -> Unit) {
-    SettingsColumn {
-        BackButton(back)
-        if (privacy) {
+    if (privacy) {
+        SettingsColumn {
+            BackButton(back)
             Text(stringResource(R.string.privacy), style = MaterialTheme.typography.headlineLarge)
             Heading(R.string.privacy_local)
             Hint(R.string.privacy_local_text)
@@ -201,7 +239,12 @@ internal fun InfoScreen(privacy: Boolean, demo: Boolean, back: () -> Unit) {
             Hint(R.string.privacy_location_text)
             Heading(R.string.privacy_manage)
             Hint(R.string.privacy_manage_text)
-        } else {
+        }
+        return
+    }
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        TrafficHeader(stringResource(R.string.about), back)
+        SettingsColumn(spacing = SettingsGroupGap) {
             val app = LocalContext.current.applicationContext
             val version by produceState<String?>(null, app) {
                 value = withContext(Dispatchers.IO) {
@@ -213,10 +256,15 @@ internal fun InfoScreen(privacy: Boolean, demo: Boolean, back: () -> Unit) {
                     }
                 }
             }
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
-            version?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-            if (demo) Heading(R.string.demo_notice)
-            Hint(R.string.app_summary)
+            SettingsGroup(R.string.app_name) {
+                Column {
+                    Surface(shape = MaterialTheme.shapes.large) {
+                        SettingValueRow(stringResource(R.string.version_title), version ?: "…")
+                    }
+                    if (demo) CardNote(stringResource(R.string.demo_notice))
+                    CardNote(stringResource(R.string.app_summary))
+                }
+            }
         }
     }
 }
