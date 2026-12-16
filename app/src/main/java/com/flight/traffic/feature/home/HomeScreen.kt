@@ -47,6 +47,7 @@ import com.flight.traffic.R
 import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.feature.search.HistoryRow
 import com.flight.traffic.ui.TransitLabel
+import com.flight.traffic.ui.PageTitle
 import com.flight.traffic.feature.search.RECENT_COUNT
 import com.flight.traffic.feature.search.SearchState
 
@@ -54,21 +55,26 @@ import com.flight.traffic.feature.search.SearchState
 fun HomeScreen(city: String, nearby: NearbyStatus) {
     var showMap by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+        PageTitle(R.string.home_title, Modifier.widthIn(max = 600.dp))
+        Column(
+            Modifier.weight(1f).widthIn(max = 576.dp).fillMaxWidth()
+                .verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
             CityBanner(city, nearby as? NearbyStatus.Ready) { showMap = true }
+            Spacer(Modifier.height(24.dp))
+            Text(
+                stringResource(R.string.home_intro),
+                modifier = Modifier.widthIn(max = 480.dp),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Spacer(Modifier.height(24.dp))
-        Text(
-            stringResource(R.string.home_intro),
-            modifier = Modifier.widthIn(max = 480.dp),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
     if (showMap) CityMapEntry { showMap = false }
 }
@@ -97,6 +103,7 @@ internal fun TravelScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val section = Modifier.widthIn(max = 600.dp).fillMaxWidth()
+        PageTitle(R.string.travel, section)
         var planning by rememberSaveable { mutableStateOf(false) }
         Box(section) {
             QueryCard(state, search.demo, onModeChange, onQueryChange, onSearch, planning) { planning = it }

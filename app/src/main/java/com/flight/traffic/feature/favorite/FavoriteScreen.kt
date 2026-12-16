@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.domain.model.RouteKey
 import com.flight.traffic.ui.TransitLabel
+import com.flight.traffic.ui.PageTitle
 import com.flight.traffic.ui.TrafficStatus
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,7 +38,7 @@ internal fun FavoriteScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text(stringResource(R.string.saved_title), style = MaterialTheme.typography.headlineLarge)
+                PageTitle(R.string.saved)
                 if (demo) Text(stringResource(R.string.demo_notice), color = MaterialTheme.colorScheme.primary)
             }
             item {

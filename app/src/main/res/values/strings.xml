@@ -4,6 +4,7 @@
     <string name="remove_history_label">删除搜索记录 %1$s</string>
     <string name="clear_query">清除输入</string>
     <string name="home">首页</string>
+    <string name="home_title">浮光出行</string>
     <string name="home_intro">查珠海公交，找附近站点，规划换乘。</string>
     <string name="city_map_action">查看珠海地图</string>
     <string name="city_map_hint">轻触查看地图</string>
@@ -34,7 +35,6 @@
     <string name="plan_hint">可先选择站点、调整方向。接入规划服务后，这里将显示行程时间、换乘次数和步行距离。</string>
     <string name="pick_hint">输入站名搜索本地缓存，或从收藏站点中选择</string>
     <string name="stop_id">站点编号 %1$s</string>
-    <string name="saved_title">我的收藏</string>
     <string name="save_item">收藏</string>
     <string name="remove_item">取消收藏</string>
     <string name="saved_stops_empty">暂无收藏站点</string>

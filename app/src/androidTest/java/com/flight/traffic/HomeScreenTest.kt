@@ -183,7 +183,9 @@ class HomeScreenTest {
         }
         compose.onNodeWithText("珠海市").assertIsDisplayed()
         compose.onNodeWithText("首页").assertIsSelected()
+        compose.onNodeWithText("浮光出行").assertIsDisplayed()
         compose.onNodeWithText("出行").performClick()
+        compose.onNode(hasText("出行") and !hasClickAction()).assertIsDisplayed()
         compose.onNodeWithText("查线路").assertIsSelected()
     }
 
@@ -195,7 +197,7 @@ class HomeScreenTest {
         compose.onNodeWithText("换乘").performClick()
         compose.onNodeWithText(if (BuildConfig.WITH_AMAP) "珠海市 · 高德公交规划" else "公交换乘规划暂未开放").assertIsDisplayed()
         compose.onNodeWithText("收藏").performClick()
-        compose.onNodeWithText("我的收藏").assertIsDisplayed()
+        compose.onNode(hasText("收藏") and !hasClickAction()).assertIsDisplayed()
         compose.onNodeWithText("设置").performClick()
         compose.onNodeWithText("主题模式").assertIsDisplayed()
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -248,7 +250,7 @@ class HomeScreenTest {
         compose.onNodeWithText("返回").performClick()
         awaitText("320 米")
         compose.onNodeWithText("返回").performClick()
-        compose.onNodeWithText("出行").assertIsSelected()
+        compose.onNode(hasText("出行") and hasClickAction()).assertIsSelected()
     }
 
     @Test

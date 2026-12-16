@@ -16,6 +16,15 @@ import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 
 @Composable
+internal fun PageTitle(@StringRes title: Int, modifier: Modifier = Modifier) {
+    Text(
+        stringResource(title),
+        modifier.fillMaxWidth().semantics { heading() },
+        style = MaterialTheme.typography.headlineLarge,
+    )
+}
+
+@Composable
 internal fun TrafficHeader(
     title: String,
     onBack: () -> Unit,
