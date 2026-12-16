@@ -18,6 +18,8 @@ import com.flight.traffic.feature.transfer.OnlineTransfer
 import com.flight.traffic.feature.transfer.TransferViewModel
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -71,6 +73,27 @@ internal enum class Tab(val route: String, val label: Int, val icon: Int, val se
 }
 
 internal const val PAGE_SLIDE_MS = 280
+
+private fun Modifier.tabSwipes(tab: Tab?, onSelect: (Tab) -> Unit): Modifier {
+    if (tab == null) return this
+    return pointerInput(tab) {
+        val threshold = 64.dp.toPx()
+        var distance = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { distance = 0f },
+            onHorizontalDrag = { _, delta -> distance += delta },
+            onDragEnd = {
+                val step = when {
+                    distance <= -threshold -> 1
+                    distance >= threshold -> -1
+                    else -> 0
+                }
+                if (step != 0) Tab.entries.getOrNull(tab.ordinal + step)?.let(onSelect)
+            },
+        )
+    }
+}
+
 internal val LocalPageOverlays = staticCompositionLocalOf<androidx.compose.runtime.MutableState<Int>?> { null }
 
 private fun slideDirection(from: String?, to: String?, popping: Boolean): Int {
@@ -236,7 +259,8 @@ private fun TrafficContent(
                 slideOutHorizontally(tween(PAGE_SLIDE_MS)) { -it * direction }
             },
             modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-                .windowInsetsPadding(NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom)),
+                .windowInsetsPadding(NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom))
+                .tabSwipes(currentTab.takeIf { showBar }) { selectTab(it) },
         ) {
             composable("nearby") {
                 if (device != null) DeviceNearby(nearby) { nav.popBackStack() }

@@ -1,6 +1,11 @@
 package com.flight.traffic
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -20,6 +25,30 @@ import org.junit.Test
 class NavigationMotionTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun swipesSelectAdjacentTabsOnlyOnTopLevelPages() {
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("设置").fetchSemanticsNodes().isNotEmpty()
+        }
+        fun swipe(left: Boolean, expected: String) {
+            compose.onRoot().performTouchInput { if (left) swipeLeft() else swipeRight() }
+            compose.onNode(hasText(expected) and hasClickAction() and androidx.compose.ui.test.isSelected())
+                .assertIsSelected()
+        }
+        swipe(false, "首页")
+        swipe(true, "出行")
+        swipe(true, "收藏")
+        swipe(true, "设置")
+        swipe(true, "设置")
+        compose.onNodeWithText("外观").performClick()
+        compose.onRoot().performTouchInput { swipeRight() }
+        compose.onNodeWithText("主题模式").assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").performClick()
+        swipe(false, "收藏")
+        swipe(false, "出行")
+        swipe(false, "首页")
+    }
 
     private fun checkSlide(button: String, incoming: String, fromRight: Boolean) {
         val clock = compose.mainClock
