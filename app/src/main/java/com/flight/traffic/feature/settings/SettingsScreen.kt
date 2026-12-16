@@ -215,13 +215,11 @@ private fun LinkRow(label: Int, icon: Int, summary: String? = null, onOpen: () -
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f)) {
-            Heading(label)
-            if (summary != null) {
-                Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.sectionTitle)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (summary != null) Text(summary, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MenuChevron()
         }
-        MenuChevron()
     }
 }
 
