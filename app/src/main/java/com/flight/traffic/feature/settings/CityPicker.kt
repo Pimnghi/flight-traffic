@@ -49,7 +49,7 @@ internal fun CityPicker(current: City, onSelect: (City) -> Unit) {
                             letter.toString(),
                             Modifier.padding(start = SettingsTextInset).semantics { heading() },
                             style = MaterialTheme.typography.sectionTitle,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Surface(shape = MaterialTheme.shapes.large) {
                             Column {

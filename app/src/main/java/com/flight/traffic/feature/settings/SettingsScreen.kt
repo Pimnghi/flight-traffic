@@ -142,6 +142,7 @@ internal fun SettingsGroup(title: Int, content: @Composable () -> Unit) {
         Text(
             stringResource(title), Modifier.padding(horizontal = SettingsTextInset),
             style = MaterialTheme.typography.sectionTitle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         content()
     }
