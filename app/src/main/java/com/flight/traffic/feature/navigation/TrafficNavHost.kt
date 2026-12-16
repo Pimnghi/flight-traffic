@@ -18,6 +18,13 @@ import com.flight.traffic.feature.transfer.OnlineTransfer
 import com.flight.traffic.feature.transfer.TransferViewModel
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import com.flight.traffic.feature.settings.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -64,6 +71,7 @@ internal enum class Tab(val route: String, val label: Int, val icon: Int, val se
 }
 
 internal const val PAGE_SLIDE_MS = 280
+internal val LocalPageOverlays = staticCompositionLocalOf<androidx.compose.runtime.MutableState<Int>?> { null }
 
 private fun slideDirection(from: String?, to: String?, popping: Boolean): Int {
     val source = Tab.entries.indexOfFirst { it.route == from }
@@ -89,7 +97,8 @@ internal fun TrafficNavHost(
     device: NearbySource? = null,
 ) {
     val favorites = viewModel(key = "favorites:$network") { FavoriteViewModel(repository, network) }
-    CompositionLocalProvider(LocalOnlineFavorites provides favorites) {
+    val overlays = remember { mutableStateOf(0) }
+    CompositionLocalProvider(LocalOnlineFavorites provides favorites, LocalPageOverlays provides overlays) {
         TrafficContent(search, repository, network, device, favorites)
     }
 }
@@ -111,7 +120,11 @@ private fun TrafficContent(
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val focus = LocalFocusManager.current
-    val selected = Tab.entries.find { it.route == entry?.destination?.route } ?: Tab.HOME
+    val currentTab = Tab.entries.find { it.route == entry?.destination?.route }
+    val lastTab = remember { mutableStateOf(Tab.HOME) }
+    if (currentTab != null) SideEffect { lastTab.value = currentTab }
+    val selected = currentTab ?: lastTab.value
+    val showBar = currentTab != null && LocalPageOverlays.current?.value == 0
     val settings = settingsViewModel()
     val preferences by settings.state.collectAsStateWithLifecycle()
     val home = viewModel { HomeViewModel(DefaultCityRepository(preferences.values.city), createSavedStateHandle()) }
@@ -121,6 +134,7 @@ private fun TrafficContent(
     LaunchedEffect(search, searching) { search.showFullHistory(searching) }
 
     fun selectTab(tab: Tab) {
+        if (!showBar) return
         focus.clearFocus()
         if (nav.currentDestination?.route != tab.route) {
             nav.navigate(tab.route) {
@@ -177,7 +191,13 @@ private fun TrafficContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (!compactKeyboard && Tab.entries.any { it.route == entry?.destination?.route }) {
+            // Scaffold anchors the slot to the bottom. Keeping the child at its top
+            // moves the whole bar by its measured height as the slot collapses.
+            if (!compactKeyboard) AnimatedVisibility(
+                visible = showBar,
+                enter = expandVertically(tween(PAGE_SLIDE_MS), expandFrom = Alignment.Top),
+                exit = shrinkVertically(tween(PAGE_SLIDE_MS), shrinkTowards = Alignment.Top),
+            ) {
                 if (preferences.values.floatingNavigation) {
                     FloatingTabBar(selected) { selectTab(it) }
                 } else NavigationBar {
@@ -215,7 +235,8 @@ private fun TrafficContent(
                 val direction = slideDirection(initialState.destination.route, targetState.destination.route, true)
                 slideOutHorizontally(tween(PAGE_SLIDE_MS)) { -it * direction }
             },
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding)
+                .windowInsetsPadding(NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom)),
         ) {
             composable("nearby") {
                 if (device != null) DeviceNearby(nearby) { nav.popBackStack() }

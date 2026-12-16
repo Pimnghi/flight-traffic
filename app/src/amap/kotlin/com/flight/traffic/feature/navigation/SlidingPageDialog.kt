@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,12 @@ internal fun SlidingPageDialog(
     content: @Composable (close: () -> Unit) -> Unit,
 ) {
     var closing by remember { mutableStateOf(false) }
+    val overlays = LocalPageOverlays.current
+    DisposableEffect(overlays, closing) {
+        val active = overlays?.takeUnless { closing }
+        if (active != null) active.value++
+        onDispose { if (active != null) active.value-- }
+    }
     val close = { closing = true }
     val dismiss by rememberUpdatedState(onDismiss)
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {

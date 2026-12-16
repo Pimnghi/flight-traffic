@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import org.junit.Assert.assertTrue
@@ -34,6 +35,32 @@ class NavigationMotionTest {
         val end = page.assertIsDisplayed().getUnclippedBoundsInRoot().left
         val delta = during - end
         assertTrue("$button → $incoming: $delta", if (fromRight) delta > 1.dp else delta < (-1).dp)
+    }
+
+    @Test
+    fun bottomBarSlidesBelowScreenAndReturns() {
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("设置").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("设置").performClick()
+        val bar = compose.onNodeWithText("首页")
+        val top = bar.getUnclippedBoundsInRoot().top
+        val clock = compose.mainClock
+        val privacy = compose.onNodeWithText("隐私政策").performScrollTo()
+        try {
+            clock.autoAdvance = false
+            privacy.performClick()
+            clock.advanceTimeBy(PAGE_SLIDE_MS / 2L)
+            assertTrue(bar.getUnclippedBoundsInRoot().top > top + 1.dp)
+            clock.advanceTimeBy(PAGE_SLIDE_MS * 2L)
+            bar.assertDoesNotExist()
+            compose.onNodeWithContentDescription("返回").performClick()
+            clock.advanceTimeBy(PAGE_SLIDE_MS / 2L)
+            assertTrue(bar.getUnclippedBoundsInRoot().top > top + 1.dp)
+        } finally {
+            clock.autoAdvance = true
+        }
+        assertTrue(bar.assertIsDisplayed().getUnclippedBoundsInRoot().top == top)
     }
 
     @Test
