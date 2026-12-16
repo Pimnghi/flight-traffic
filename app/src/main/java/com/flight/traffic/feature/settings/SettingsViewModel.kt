@@ -42,6 +42,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     fun city(selected: City) = save { repository.setCity(selected) }
     fun theme(mode: ThemeMode) = save { repository.setTheme(mode) }
     fun themeColor(argb: Int?) = save { repository.setThemeColor(argb) }
+    fun floatingNavigation(enabled: Boolean) = save { repository.setFloatingNavigation(enabled) }
     fun recent(show: Boolean) = save { repository.setRecent(show) }
     fun mapStops(show: Boolean) = save { repository.setMapStops(show) }
 

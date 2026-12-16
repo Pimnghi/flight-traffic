@@ -41,6 +41,7 @@ class SettingsRepositoryTest {
             assertEquals(AppSettings(), it.settings.first())
             it.setTheme(ThemeMode.DARK)
             it.setThemeColor(0xFFC94373.toInt())
+            it.setFloatingNavigation(true)
             it.setRecent(false)
             it.setMapStops(false)
         }
@@ -49,6 +50,7 @@ class SettingsRepositoryTest {
             assertEquals(
                 AppSettings(
                     theme = ThemeMode.DARK, showRecent = false, showMapStops = false,
+                    floatingNavigation = true,
                     dynamicColor = false, presetColor = 0xFFC94373.toInt(),
                 ),
                 stored,

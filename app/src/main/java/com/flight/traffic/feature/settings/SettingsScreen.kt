@@ -120,6 +120,11 @@ internal fun SettingsDetail(
                     HorizontalDivider()
                     Heading(R.string.theme_color)
                     ColorSelector(values, model::themeColor)
+                    HorizontalDivider()
+                    Preference(
+                        R.string.floating_navigation, R.string.floating_navigation_help,
+                        values.floatingNavigation, model::floatingNavigation,
+                    )
                 }
                 SettingsSection.TRAVEL -> Preference(
                     R.string.show_recent, R.string.recent_help, values.showRecent, model::recent,

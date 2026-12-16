@@ -199,7 +199,7 @@ class HomeScreenTest {
         compose.onNodeWithText("收藏").performClick()
         compose.onNode(hasText("收藏") and !hasClickAction()).assertIsDisplayed()
         compose.onNodeWithText("设置").performClick()
-        compose.onNodeWithText("主题样式").assertIsDisplayed()
+        compose.onNodeWithText("外观").assertIsDisplayed()
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText("首页").assertIsSelected()
         compose.onNodeWithText("出行").performClick()

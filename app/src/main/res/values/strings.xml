@@ -48,7 +48,9 @@
     <string name="theme_mode">主题模式</string>
     <string name="theme_color">主题色</string>
     <string name="color_default">默认配色</string>
-    <string name="theme_style">主题样式</string>
+    <string name="theme_style">外观</string>
+    <string name="floating_navigation">使用悬浮导航栏</string>
+    <string name="floating_navigation_help">将底部导航栏显示为悬浮胶囊</string>
     <string name="settings_map">地图</string>
     <string name="settings_data">数据</string>
     <string name="settings_cache">公交数据缓存</string>

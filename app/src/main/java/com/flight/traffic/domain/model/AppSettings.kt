@@ -13,6 +13,7 @@ data class AppSettings(
     val showMapStops: Boolean = true,
     val dynamicColor: Boolean = true,
     val presetColor: Int = DEFAULT_PRESET,
+    val floatingNavigation: Boolean = false,
 ) {
     companion object {
         val DEFAULT_PRESET = 0xFF1976D2.toInt()

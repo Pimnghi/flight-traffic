@@ -56,11 +56,11 @@ import com.flight.traffic.feature.home.HomeViewModel
 
 internal val LocalOnlineFavorites = staticCompositionLocalOf<FavoriteViewModel?> { null }
 
-private enum class Tab(val route: String, val label: Int, val icon: Int) {
-    HOME("home", R.string.home, R.drawable.ic_home),
-    TRAVEL("transfer", R.string.travel, R.drawable.ic_bus),
-    SAVED("saved", R.string.saved, R.drawable.ic_favorite),
-    SETTINGS("settings", R.string.settings, R.drawable.ic_settings),
+internal enum class Tab(val route: String, val label: Int, val icon: Int, val selectedIcon: Int) {
+    HOME("home", R.string.home, R.drawable.ic_home, R.drawable.ic_home_selected),
+    TRAVEL("transfer", R.string.travel, R.drawable.ic_bus, R.drawable.ic_bus_selected),
+    SAVED("saved", R.string.saved, R.drawable.ic_favorite, R.drawable.ic_favorite_selected),
+    SETTINGS("settings", R.string.settings, R.drawable.ic_settings, R.drawable.ic_settings_selected),
 }
 
 internal const val PAGE_SLIDE_MS = 280
@@ -122,7 +122,7 @@ private fun TrafficContent(
 
     fun selectTab(tab: Tab) {
         focus.clearFocus()
-        if (selected != tab) {
+        if (nav.currentDestination?.route != tab.route) {
             nav.navigate(tab.route) {
                 popUpTo(Tab.HOME.route) { saveState = true }
                 launchSingleTop = true
@@ -177,17 +177,21 @@ private fun TrafficContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (!compactKeyboard && Tab.entries.any { it.route == entry?.destination?.route }) NavigationBar {
-                Tab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selected == tab,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                        ),
-                        onClick = { selectTab(tab) },
-                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                        label = { Text(stringResource(tab.label)) },
-                    )
+            if (!compactKeyboard && Tab.entries.any { it.route == entry?.destination?.route }) {
+                if (preferences.values.floatingNavigation) {
+                    FloatingTabBar(selected) { selectTab(it) }
+                } else NavigationBar {
+                    Tab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = selected == tab,
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                            ),
+                            onClick = { selectTab(tab) },
+                            icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                            label = { Text(stringResource(tab.label)) },
+                        )
+                    }
                 }
             }
         },

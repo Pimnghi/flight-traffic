@@ -33,9 +33,22 @@ class SettingsNavigationTest {
 
         open("默认城市")
         compose.onNodeWithText("珠海市").assertIsSelected().performClick()
-        open("主题样式")
+        open("外观")
         compose.onNodeWithText("主题模式").assertIsDisplayed()
         compose.onNodeWithText("主题色").assertIsDisplayed()
+        val floating = compose.onNodeWithText("使用悬浮导航栏")
+        floating.performScrollTo().assertIsOff().performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("使用悬浮导航栏") and isOn()).fetchSemanticsNodes().isNotEmpty()
+        }
+        back()
+        compose.onNode(hasText("首页") and hasClickAction()).performClick()
+        compose.onNodeWithText("设置").performClick()
+        open("外观")
+        floating.performScrollTo().assertIsOn().performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("使用悬浮导航栏") and isOff()).fetchSemanticsNodes().isNotEmpty()
+        }
         back()
 
         open("出行")
