@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.flight.traffic.ui.MenuChevron
 import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.domain.repository.TransitPlan
 import androidx.compose.ui.res.painterResource
@@ -160,6 +161,6 @@ private fun EndpointRow(label: Int, name: String?, hint: Int, onClick: () -> Uni
         Text(stringResource(label), color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(16.dp))
         Text(name ?: stringResource(hint), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Text("›")
+        MenuChevron()
     }
 }

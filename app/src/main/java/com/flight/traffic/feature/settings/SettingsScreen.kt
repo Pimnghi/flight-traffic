@@ -1,6 +1,7 @@
 package com.flight.traffic.feature.settings
 
 import com.flight.traffic.ui.BackButton
+import com.flight.traffic.ui.MenuChevron
 import android.content.pm.PackageManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -183,7 +184,7 @@ private fun LinkRow(label: Int, icon: Int, summary: String? = null, onOpen: () -
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text("›", style = MaterialTheme.typography.titleLarge)
+        MenuChevron()
     }
 }
 

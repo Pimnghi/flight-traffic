@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,6 +32,15 @@ internal fun BackButton(onClick: () -> Unit, label: String = stringResource(R.st
     IconButton(onClick = onClick) {
         Icon(painterResource(R.drawable.ic_back), contentDescription = label)
     }
+}
+
+@Composable
+internal fun MenuChevron() {
+    Icon(
+        painter = painterResource(R.drawable.ic_back),
+        contentDescription = null,
+        modifier = Modifier.scale(scaleX = -1f, scaleY = 1f),
+    )
 }
 
 @Composable
