@@ -13,6 +13,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -156,8 +158,14 @@ class HomeScreenTest {
         input.performTextInput("1")
         input.performImeAction()
         awaitText("查询结果（2）")
-        awaitText("删除")
-        compose.onNodeWithContentDescription("删除搜索记录 1").performScrollTo().performClick()
+        compose.onNodeWithText("全部记录").performScrollTo().performClick()
+        val record = compose.onNode(hasText("1") and hasText("线路"))
+        compose.onNodeWithText("删除").assertDoesNotExist()
+        record.performScrollTo().performTouchInput { longClick() }
+        compose.onNodeWithText("删除这条搜索记录？").assertIsDisplayed()
+        compose.onNodeWithText("取消").performClick()
+        record.assertIsDisplayed().performTouchInput { longClick() }
+        compose.onNodeWithText("删除").performClick()
         awaitText("暂无搜索记录")
     }
 
@@ -219,7 +227,7 @@ class HomeScreenTest {
         compose.onNodeWithText("常用线路").assertDoesNotExist()
         compose.onNodeWithText("最近搜索").assertDoesNotExist()
         compose.onNodeWithText("搜索").performClick()
-        compose.onNodeWithText("最近搜索").assertExists()
+        compose.onNodeWithText("暂无搜索记录").assertDoesNotExist()
         compose.onNodeWithText("查站点").assertIsSelected()
         compose.onNodeWithText("测试站").assertIsDisplayed()
     }
@@ -383,15 +391,20 @@ class HomeScreenTest {
         compose.onNodeWithText("搜索").performClick()
         compose.onNodeWithText("查站点").performClick()
         compose.onNodeWithText("全部记录").performScrollTo().performClick()
-        awaitText("删除")
+        awaitText("1")
+        compose.onNodeWithText("公交查询").assertDoesNotExist()
+        compose.onNodeWithText("全部记录").assertIsDisplayed()
         compose.onNode(hasText("1") and hasClickAction()).performScrollTo().performClick()
         awaitText("查询结果（2）")
         compose.onNodeWithText("查线路").assertIsSelected()
         compose.onNodeWithContentDescription("返回出行页").performClick()
         compose.onNodeWithText("搜索").performClick()
         compose.onNodeWithText("全部记录").performClick()
-        awaitText("删除")
-        compose.onAllNodesWithText("删除")[0].performClick()
+        compose.onNode(hasText("1") and hasText("线路")).performScrollTo().performTouchInput { longClick() }
+        compose.onNodeWithText("删除").performClick()
+        awaitText("暂无搜索记录")
+        compose.onNodeWithContentDescription("返回").performClick()
+        assertHistoryHidden()
         compose.waitUntil(5_000) {
             compose.onAllNodes(hasText("1") and !hasSetTextAction()).fetchSemanticsNodes().isEmpty()
         }
@@ -404,6 +417,16 @@ class HomeScreenTest {
         compose.onNodeWithText("取消").performClick()
         compose.onNodeWithText("清空").performClick()
         compose.onNodeWithText("确认清空").performClick()
-        awaitText("暂无搜索记录")
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("清空").fetchSemanticsNodes().isEmpty()
+        }
+        assertHistoryHidden()
+    }
+
+    private fun assertHistoryHidden() {
+        compose.onNodeWithText("公交查询").assertExists()
+        compose.onNodeWithText("最近搜索").assertDoesNotExist()
+        compose.onNodeWithText("全部记录").assertDoesNotExist()
+        compose.onNodeWithText("暂无搜索记录").assertDoesNotExist()
     }
 }

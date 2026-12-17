@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.flight.traffic.FLightTrafficApplication
 import com.flight.traffic.data.repository.SearchCatalog
 import com.flight.traffic.feature.search.SearchScreen
+import com.flight.traffic.feature.search.HistoryScreen
 import com.flight.traffic.feature.search.SearchViewModel
 import androidx.navigation.compose.rememberNavController
 import com.flight.traffic.R
@@ -155,8 +156,8 @@ private fun TrafficContent(
     val home = viewModel { HomeViewModel(DefaultCityRepository(preferences.values.city), createSavedStateHandle()) }
     val input by home.uiState.collectAsStateWithLifecycle()
     val state by search.state.collectAsStateWithLifecycle()
-    val searching = entry?.destination?.route == "search"
-    LaunchedEffect(search, searching) { search.showFullHistory(searching) }
+    val historyOpen = entry?.destination?.route == "search/history"
+    LaunchedEffect(search, historyOpen) { search.showFullHistory(historyOpen) }
 
     val view = LocalView.current
     fun selectTab(tab: Tab, fromBarClick: Boolean = false) {
@@ -193,7 +194,7 @@ private fun TrafficContent(
 
     fun openSearch(submitted: Boolean = true) {
         focus.clearFocus()
-        if (!searching) nav.navigate("search") { launchSingleTop = true }
+        if (nav.currentDestination?.route != "search") nav.navigate("search") { launchSingleTop = true }
         nav.currentBackStackEntry?.savedStateHandle?.set("submitted", submitted)
     }
 
@@ -361,6 +362,23 @@ private fun TrafficContent(
                     onSubmit = ::submit,
                     onDetail = { openDetail(it) },
                     onRepeat = ::repeatSearch,
+                    onAllHistory = {
+                        focus.clearFocus()
+                        nav.navigate("search/history") { launchSingleTop = true }
+                    },
+                    onClear = search::clear,
+                    onReload = search::refresh,
+                )
+            }
+            composable("search/history") {
+                HistoryScreen(
+                    city = input.city,
+                    state = state,
+                    onBack = { nav.popBackStack() },
+                    onRepeat = {
+                        nav.popBackStack()
+                        repeatSearch(it)
+                    },
                     onDelete = search::delete,
                     onClear = search::clear,
                     onReload = search::refresh,

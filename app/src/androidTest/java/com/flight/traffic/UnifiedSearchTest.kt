@@ -156,8 +156,10 @@ class UnifiedSearchTest {
         click("出行")
         click("搜索")
         compose.onNodeWithText("全部记录").performScrollTo().performClick()
-        waitNode(hasContentDescription("删除搜索记录 1路")).performScrollTo().performClick()
-        waitNode(hasContentDescription("删除搜索记录 香洲")).performScrollTo().performClick()
+        waitNode(hasText("1路")).performScrollTo().performTouchInput { longClick() }
+        click("删除")
+        waitNode(hasText("香洲")).performScrollTo().performTouchInput { longClick() }
+        click("删除")
         compose.waitUntil(5000) { runBlocking { repo.history(network.city).isEmpty() } }
     }
 }

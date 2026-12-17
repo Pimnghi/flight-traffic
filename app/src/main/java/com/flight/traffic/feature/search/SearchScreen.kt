@@ -1,10 +1,7 @@
 package com.flight.traffic.feature.search
 
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import androidx.compose.foundation.clickable
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,12 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.feature.settings.LinkRow
+import com.flight.traffic.feature.settings.CardNote
 import com.flight.traffic.domain.model.RouteKey
 import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.ui.TrafficStatus
 import com.flight.traffic.ui.TrafficHeader
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.domain.model.SearchKind
 import com.flight.traffic.domain.model.TransitKey
@@ -39,13 +36,10 @@ internal fun SearchScreen(
     onSubmit: () -> Unit,
     onDetail: (TransitKey) -> Unit,
     onRepeat: (HistoryEntry) -> Unit,
-    onDelete: (Long) -> Unit,
+    onAllHistory: () -> Unit,
     onClear: () -> Unit,
     onReload: () -> Unit,
-    onMoreHistory: () -> Unit,
 ) {
-    var expanded by rememberSaveable(showRecent) { mutableStateOf(false) }
-    var confirming by rememberSaveable { mutableStateOf(false) }
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(state.results) {
         if (state.results is Results.Loading) scroll.scrollToItem(0)
@@ -97,41 +91,105 @@ internal fun SearchScreen(
                     }
                 }
             }
+            if (!showRecent) return@LazyColumn
+            if (state.historyFailed) {
+                item { TrafficStatus(stringResource(R.string.history_failed), error = true, onRetry = onReload) }
+            }
+            if (state.history.isEmpty()) return@LazyColumn
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(if (expanded) R.string.history_title else R.string.recent), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    if (!expanded) {
-                        TextButton(onClick = { expanded = true }) { Text(stringResource(R.string.all_history)) }
-                    }
-                    if (state.history.isNotEmpty() && (expanded || showRecent)) {
-                        TextButton(onClick = { confirming = true }) { Text(stringResource(R.string.clear_history)) }
+                    Text(stringResource(R.string.recent), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    ClearHistoryButton(input.city, onClear)
+                }
+            }
+            item {
+                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+                    Column {
+                        state.history.take(RECENT_COUNT).forEachIndexed { index, entry ->
+                            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp))
+                            HistoryRow(entry, onRepeat)
+                        }
                     }
                 }
             }
-            if (!showRecent && !expanded) {
-                item { Text(stringResource(R.string.history_hidden), style = MaterialTheme.typography.bodyMedium) }
-                return@LazyColumn
+            item {
+                Surface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = MaterialTheme.shapes.large) {
+                    LinkRow(R.string.all_history, R.drawable.ic_history, onOpen = onAllHistory)
+                }
             }
+        }
+    }
+}
+
+@Composable
+internal fun HistoryScreen(
+    city: String,
+    state: SearchState,
+    onBack: () -> Unit,
+    onRepeat: (HistoryEntry) -> Unit,
+    onDelete: (Long) -> Unit,
+    onClear: () -> Unit,
+    onReload: () -> Unit,
+    onMoreHistory: () -> Unit,
+) {
+    var pendingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        TrafficHeader(stringResource(R.string.all_history), onBack) {
+            if (state.history.isNotEmpty()) ClearHistoryButton(city, onClear)
+        }
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             if (state.historyFailed) {
-                item {
-                    TrafficStatus(stringResource(R.string.history_failed), error = true, onRetry = onReload)
-                }
+                item { TrafficStatus(stringResource(R.string.history_failed), error = true, onRetry = onReload) }
             } else if (state.history.isEmpty()) {
-                item { TrafficStatus(stringResource(R.string.recent_empty)) }
+                item { CardNote(stringResource(R.string.recent_empty)) }
             }
-            val entries = if (expanded) state.history else state.history.take(RECENT_COUNT)
-            items(entries, key = { it.id }) { entry -> HistoryRow(entry, onRepeat, onDelete) }
-            if (expanded && state.moreHistory && !state.historyFailed) item {
+            items(state.history, key = { it.id }) { entry ->
+                Surface(shape = MaterialTheme.shapes.large) {
+                    HistoryRow(entry, onRepeat) { pendingId = entry.id }
+                }
+            }
+            if (state.moreHistory && !state.historyFailed) item {
                 TextButton(onClick = onMoreHistory, enabled = !state.expandingHistory, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.more_history))
                 }
             }
         }
     }
+    state.history.firstOrNull { it.id == pendingId }?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { pendingId = null },
+            title = { Text(stringResource(R.string.delete_history_question)) },
+            text = {
+                val kind = if (entry.kind == SearchKind.ROUTE) R.string.route_type else R.string.stop_type
+                Text("${stringResource(kind)} · ${entry.keyword}")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingId = null
+                    onDelete(entry.id)
+                }) {
+                    Text(stringResource(R.string.delete_entry), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingId = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ClearHistoryButton(city: String, onClear: () -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { confirming = true }) { Text(stringResource(R.string.clear_history)) }
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.clear_question, input.city)) },
+            title = { Text(stringResource(R.string.clear_question, city)) },
             confirmButton = {
                 TextButton(onClick = { confirming = false; onClear() }) {
                     Text(stringResource(R.string.confirm_clear))
@@ -145,22 +203,28 @@ internal fun SearchScreen(
 }
 
 @Composable
-internal fun HistoryRow(entry: HistoryEntry, repeat: (HistoryEntry) -> Unit, delete: ((Long) -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).clickable { repeat(entry) }.padding(vertical = 10.dp)) {
-            Text(entry.keyword, maxLines = 2)
-            val kind = stringResource(if (entry.kind == SearchKind.ROUTE) R.string.route_type else R.string.stop_type)
-            val time = historyTime.format(Instant.ofEpochMilli(entry.searchedAt).atZone(ZoneId.systemDefault()))
-            Text("$kind · $time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (delete != null) {
-            val label = stringResource(R.string.remove_history_label, entry.keyword)
-            TextButton(
-                onClick = { delete(entry.id) },
-                modifier = Modifier.semantics { contentDescription = label },
-            ) { Text(stringResource(R.string.delete_entry)) }
-        }
+private fun HistoryRow(entry: HistoryEntry, repeat: (HistoryEntry) -> Unit, onLongClick: (() -> Unit)? = null) {
+    val route = entry.kind == SearchKind.ROUTE
+    Row(
+        Modifier.fillMaxWidth().combinedClickable(
+            onClick = { repeat(entry) },
+            onLongClick = onLongClick,
+            onLongClickLabel = onLongClick?.let { stringResource(R.string.remove_history_label, entry.keyword) },
+        ).padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            painterResource(if (route) R.drawable.ic_bus else R.drawable.ic_pin),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Text(entry.keyword, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(if (route) R.string.route_type else R.string.stop_type),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
-
-private val historyTime = DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm", Locale.CHINA)

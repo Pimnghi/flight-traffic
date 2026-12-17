@@ -59,8 +59,7 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="show_recent">搜索页显示最近搜索</string>
-    <string name="recent_help">关闭后仍会保存历史，可在全部记录中删除</string>
-    <string name="history_hidden">已隐藏最近搜索</string>
+    <string name="recent_help">关闭后仍会保存搜索记录，重新开启后可查看和删除</string>
     <string name="map_stops">地图显示公交站点</string>
     <string name="map_help">控制在线线路地图上的站点标记</string>
     <string name="settings_failure">无法读写设置，请重新加载</string>
@@ -81,7 +80,7 @@
     <string name="nearby_privacy_text">允许系统定位后，每次进入附近站点或点击「重新定位」仅获取一次前台位置。高德地图和搜索 SDK 会转换坐标、查询周边站点，可能收集位置、设备和网络信息。打开附近地图会联网加载底图。应用不保存定位历史，不在后台持续定位。可在系统设置中撤销定位权限。</string>
     <string name="privacy_location_text">高德版本仅在你进入附近站点、点击「重新定位」或选择换乘的「使用当前位置」时申请前台定位权限。可授权大致位置或精确位置。可在系统设置中撤销权限。\n\n同意对应服务后，高德 SDK 可能获取设备信息、IP 地址、网络状态及地图浏览区域。在线查询会发送关键词、城市、站名和所选线路 ID。搜索页的线上及缓存查询会在本机保存历史。附近站台核对不写入历史。线路详情、站序和站点坐标缓存在本机。应用不会上传本地历史和收藏。仅独立演示版使用标注的测试数据。</string>
     <string name="privacy_manage">管理数据</string>
-    <string name="privacy_manage_text">在「出行」中打开「搜索」，点击「全部记录」可删除单条记录或清空历史。在「收藏」中可取消收藏。隐藏最近搜索不会停止记录搜索。在应用设置中清理公交缓存会保留收藏及搜索历史。在系统设置中清除应用存储会移除本机应用数据和偏好。</string>
+    <string name="privacy_manage_text">在「出行」中打开「搜索」，进入「全部记录」后可长按删除单条记录或清空历史。在「收藏」中可取消收藏。隐藏最近搜索后仍会保存记录，重新开启后可管理。在应用设置中清理公交缓存会保留收藏及搜索历史。在系统设置中清除应用存储会移除本机应用数据和偏好。</string>
     <string name="search_title">搜索</string>
     <string name="search_label">公交查询</string>
     <string name="location_off">尚未定位</string>
@@ -93,12 +92,12 @@
     <string name="demo_notice">演示数据 · 非真实公交信息</string>
     <string name="demo_help">试搜线路「1」或站点「测试站」</string>
     <string name="cache_notice">当前显示本地缓存</string>
-    <string name="history_title">搜索历史</string>
     <string name="all_history">全部记录</string>
     <string name="clear_history">清空</string>
     <string name="clear_question">清空%1$s的所有搜索历史？</string>
     <string name="cancel">取消</string>
     <string name="confirm_clear">确认清空</string>
+    <string name="delete_history_question">删除这条搜索记录？</string>
     <string name="delete_entry">删除</string>
     <string name="search_failed">查询失败，请重新查询</string>
     <string name="history_failed">历史记录操作失败</string>
