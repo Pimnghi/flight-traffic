@@ -45,7 +45,8 @@ private val palettes = listOf(
     Preset("深紫色", 0xFF6846AC), Preset("蓝灰色", 0xFF546E7A), Preset("棕色", 0xFF92533B),
     Preset("灰色", 0xFF747474),
 )
-private const val PALETTE_COLUMNS = 4
+private const val PALETTE_COLUMNS = 5
+private val paletteSize = 52.dp
 // A null color selects the system palette, just as in SettingsRepository.
 private val paletteRows = (listOf<Preset?>(null) + palettes).chunked(PALETTE_COLUMNS)
 
@@ -57,8 +58,10 @@ internal fun ColorSelector(values: AppSettings, onSelect: (Int?) -> Unit) {
     val selectedColor = if (values.dynamicColor) null else values.presetColor
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val gap = (maxWidth / 16).coerceAtMost(16.dp)
-        val tileSize = ((maxWidth - gap * (PALETTE_COLUMNS - 1)) / PALETTE_COLUMNS).coerceAtMost(68.dp)
+        val gap = ((maxWidth - paletteSize * PALETTE_COLUMNS) / (PALETTE_COLUMNS - 1))
+            .coerceIn(4.dp, 16.dp)
+        val tileSize = ((maxWidth - gap * (PALETTE_COLUMNS - 1)) / PALETTE_COLUMNS)
+            .coerceIn(0.dp, paletteSize)
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(gap)) {
             paletteRows.forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -83,7 +86,7 @@ internal fun ColorSelector(values: AppSettings, onSelect: (Int?) -> Unit) {
 private fun PalettePreview(colors: ColorScheme, selected: Boolean, modifier: Modifier, dynamic: Boolean) {
     val tile = lerp(colors.background, colors.primary, 0.1f)
     Box(modifier.background(tile, RoundedCornerShape(22)), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize(0.76f)) {
+        Canvas(Modifier.fillMaxSize(0.8f)) {
             drawArc(colors.primary, 180f, 180f, useCenter = true)
             drawArc(colors.tertiary, 90f, 90f, useCenter = true)
             drawArc(colors.primaryContainer, 0f, 90f, useCenter = true)
