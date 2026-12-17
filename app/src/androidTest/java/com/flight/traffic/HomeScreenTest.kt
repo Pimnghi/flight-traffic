@@ -251,6 +251,12 @@ class HomeScreenTest {
         compose.onNode(hasSetTextAction()).assertTextContains("测试站")
     }
 
+    private fun awaitAction(label: String) {
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(label)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     private fun awaitText(text: String) {
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
@@ -316,19 +322,19 @@ class HomeScreenTest {
         awaitText(outbound)
         compose.onNodeWithText(outbound).performClick()
         awaitText("06:00")
-        compose.onNodeWithText("收藏").performClick()
-        awaitText("取消收藏")
-        compose.onNodeWithText("切换方向").performClick()
+        compose.onNodeWithContentDescription("收藏").performClick()
+        awaitAction("取消收藏")
+        compose.onNodeWithContentDescription("切换方向").performClick()
         awaitText("06:30")
-        compose.onNodeWithText("收藏").performClick()
-        awaitText("取消收藏")
-        compose.onNodeWithText("取消收藏").performClick()
-        awaitText("收藏")
+        compose.onNodeWithContentDescription("收藏").performClick()
+        awaitAction("取消收藏")
+        compose.onNodeWithContentDescription("取消收藏").performClick()
+        awaitAction("收藏")
         compose.onNodeWithText("测试站").performScrollTo().performClick()
         awaitText("站点详情")
         awaitText("途经线路（2 个方向）")
-        compose.onNodeWithText("收藏").performClick()
-        awaitText("取消收藏")
+        compose.onNodeWithContentDescription("收藏").performClick()
+        awaitAction("取消收藏")
         compose.onNodeWithContentDescription("返回").performClick()
         awaitText("06:30")
         compose.onNodeWithContentDescription("返回").performClick()
@@ -338,14 +344,14 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription("线路（1）").assertIsSelected()
         compose.onNodeWithText(outbound).performClick()
         awaitText("06:00")
-        compose.onNodeWithText("取消收藏").performClick()
-        awaitText("收藏")
+        compose.onNodeWithContentDescription("取消收藏").performClick()
+        awaitAction("收藏")
         compose.onNodeWithContentDescription("返回").performClick()
         awaitText("暂无收藏线路")
         compose.onNodeWithContentDescription("站点（1）").performClick()
         compose.onNodeWithText("测试站").performClick()
         awaitText("站点详情")
-        compose.onNodeWithText("取消收藏").assertIsDisplayed()
+        compose.onNodeWithContentDescription("取消收藏").assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNodeWithContentDescription("站点（1）").assertIsSelected()
         compose.onNodeWithText("取消收藏").performClick()
@@ -363,7 +369,7 @@ class HomeScreenTest {
         awaitText("示例广场 → 示例公园")
         compose.onNodeWithText("示例广场 → 示例公园").performClick()
         awaitText("06:00")
-        compose.onNodeWithText("切换方向").performClick()
+        compose.onNodeWithContentDescription("切换方向").performClick()
         awaitText("06:30")
         compose.onNodeWithText("22:30").assertIsDisplayed()
         compose.onNodeWithText("2 元").assertIsDisplayed()

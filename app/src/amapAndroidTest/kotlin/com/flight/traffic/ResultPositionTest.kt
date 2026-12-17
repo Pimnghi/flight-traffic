@@ -12,6 +12,10 @@ import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.LineViewModel
 import com.flight.traffic.feature.home.OnlineDialogs
 import com.flight.traffic.ui.theme.FLightTrafficTheme
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -80,6 +84,43 @@ class ResultPositionTest {
             compose.waitUntil(5000) { compose.onAllNodesWithText("线路编号 57").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("detailName").assertTextEquals("测试线路")
             compose.onNodeWithContentDescription("返回").performClick()
+        }
+    }
+
+    @Test
+    fun lineSlidesBesideResultsAndShowsCenteredProgress() {
+        val source = object : LineSearch {
+            override suspend fun search(city: City, keyword: String, page: Int) = LinePage(
+                listOf(BusRoute(RouteKey(Network(city.code, "fixture"), "1", "out"), "测试线路", 1)),
+                hasNext = false,
+            )
+            override suspend fun stations(city: City, keyword: String, page: Int) = error("未使用")
+            override suspend fun detail(route: BusRoute): LineGeometry = awaitCancellation()
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        DatabaseHelper(context, null).use { db ->
+            val model = LineViewModel(source, SQLiteTransitRepository(db), SearchKind.ROUTE)
+            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE, model::close) } }
+            compose.runOnIdle { model.open("测试") }
+            compose.onNodeWithTag("onlineRow").assertIsDisplayed()
+            val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.onNodeWithTag("onlineRow").performClick()
+                compose.mainClock.advanceTimeBy(PAGE_SLIDE_MS / 2L)
+                compose.onNodeWithTag("onlineRow").assertExists()
+                compose.onNodeWithContentDescription("返回线路").assertExists()
+                compose.onNode(isDialog()).assertDoesNotExist()
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            compose.onNodeWithTag("onlineRow").assertDoesNotExist()
+            val indicator = compose.onNode(SemanticsMatcher.expectValue(
+                SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate,
+            )).fetchSemanticsNode().boundsInRoot
+            check((indicator.center - root.center).getDistance() <= 2f)
+            compose.onNodeWithContentDescription("返回线路").performClick()
+            compose.onNodeWithTag("onlineRow").assertIsDisplayed()
         }
     }
 

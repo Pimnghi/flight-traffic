@@ -1,5 +1,12 @@
 package com.flight.traffic.feature.navigation
 
+import android.os.Build
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -31,7 +38,25 @@ internal fun SlidingPageDialog(
     }
     val close = { closing = true }
     val dismiss by rememberUpdatedState(onDismiss)
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = close,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        val view = LocalView.current
+        val lightBackground = MaterialTheme.colorScheme.background.luminance() > 0.5f
+        @Suppress("DEPRECATION")
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+            if (Build.VERSION.SDK_INT < 35) {
+                window.statusBarColor = android.graphics.Color.TRANSPARENT
+                window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            }
+            if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = lightBackground
+                isAppearanceLightNavigationBars = lightBackground
+            }
+        }
         val offset = remember { Animatable(1f) }
         LaunchedEffect(closing) {
             offset.animateTo(if (closing) 1f else 0f, tween(PAGE_SLIDE_MS))

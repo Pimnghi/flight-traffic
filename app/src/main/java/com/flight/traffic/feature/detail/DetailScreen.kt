@@ -6,14 +6,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.*
+import com.flight.traffic.BuildConfig
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.LoadingPage
 import com.flight.traffic.ui.TrafficStatus
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
@@ -34,7 +35,11 @@ internal fun DetailScreen(
     onOpen: (TransitKey) -> Unit,
     onSwitch: (RouteKey) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val station = (state as? DetailState.Station)?.stop
+    val mappable = BuildConfig.WITH_AMAP && station?.key?.network?.source == "amap" && station.latitude != null
+    var showMap by remember(station?.key) { mutableStateOf(false) }
+    var requestMap by remember(station?.key) { mutableStateOf(false) }
+    LoadingPage(state == DetailState.Loading, header = {
         TrafficHeader(
             title = stringResource(if (line) R.string.line_detail else R.string.station_detail),
             onBack = onBack,
@@ -46,14 +51,24 @@ internal fun DetailScreen(
             }
             if (key != null) {
                 val saved = key in favorites
-                FilledTonalButton(
-                    onClick = { onFavorite(!saved) },
-                    enabled = !favorites.busy && !favorites.failed,
-                ) {
-                    Text(stringResource(if (saved) R.string.remove_item else R.string.save_item))
+                val reverse = (state as? DetailState.Line)?.run {
+                    val index = directions.indexOfFirst { it.key == key }
+                    if (index >= 0 && directions.size > 1) directions[(index + 1) % directions.size] else null
                 }
+                DetailActions(
+                    saved = saved,
+                    onFavorite = { onFavorite(!saved) },
+                    favoriteEnabled = !favorites.busy && !favorites.failed,
+                    onSwitch = reverse?.let { route -> { onSwitch(route.key) } },
+                    mapLabel = "查看站点地图",
+                    mapVisible = showMap,
+                    onMap = if (!mappable) null else ({
+                        if (showMap) showMap = false else requestMap = true
+                    }),
+                )
             }
         }
+    }) {
         if (favorites.failed) FavoriteError(onReload)
         Text(
             stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
@@ -69,13 +84,19 @@ internal fun DetailScreen(
             Text(android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", updatedAt).toString())
             if (CachePolicy.stale(updatedAt)) Text("缓存时间较早或异常，建议联网更新")
         }
+        if (mappable && station != null) {
+            com.flight.traffic.feature.home.CachedStationMap(station, showMap, requestMap) {
+                requestMap = false
+                showMap = it
+            }
+        }
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = SecondaryContentPadding,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (line) 0.dp else 8.dp),
         ) {
             when (state) {
-                DetailState.Loading -> item { TrafficStatus(stringResource(R.string.loading_detail), loading = true) }
+                DetailState.Loading -> Unit
                 DetailState.Missing, DetailState.Failed -> item {
                     TrafficStatus(
                         stringResource(if (state == DetailState.Missing) R.string.missing_detail else R.string.failed_detail),
@@ -83,7 +104,7 @@ internal fun DetailScreen(
                         onRetry = onRetry,
                     )
                 }
-                is DetailState.Line -> lineContent(state, onOpen, onSwitch)
+                is DetailState.Line -> lineContent(state, onOpen)
                 is DetailState.Station -> stationContent(state, onOpen)
             }
         }
@@ -93,7 +114,6 @@ internal fun DetailScreen(
 private fun LazyListScope.lineContent(
     state: DetailState.Line,
     onOpen: (TransitKey) -> Unit,
-    onSwitch: (RouteKey) -> Unit,
 ) {
     val route = state.detail.route
     val stops = state.detail.stops
@@ -104,12 +124,6 @@ private fun LazyListScope.lineContent(
                 route.number?.let { Text(stringResource(R.string.route_number, it)) }
                 Text(route.directionLabel(), style = MaterialTheme.typography.titleMedium)
                 RouteNotes(state.detail)
-                val index = state.directions.indexOfFirst { it.key == route.key }
-                if (index >= 0 && state.directions.size > 1) {
-                    FilledTonalButton(onClick = {
-                        onSwitch(state.directions[(index + 1) % state.directions.size].key)
-                    }) { Text(stringResource(R.string.direction_switch)) }
-                }
                 HorizontalDivider()
                 RouteSchedule(route)
             }
@@ -119,17 +133,8 @@ private fun LazyListScope.lineContent(
     item { Heading(stringResource(R.string.stops_count, stops.size)) }
     if (stops.isEmpty()) item { Text(stringResource(R.string.no_stops)) }
     itemsIndexed(stops) { index, stop ->
-        Surface(shape = MaterialTheme.shapes.medium) {
-            Row(
-                Modifier.fillMaxWidth().clickable { onOpen(stop.key) }.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
-                    Box(Modifier.sizeIn(minWidth = 32.dp, minHeight = 32.dp), contentAlignment = Alignment.Center) {
-                        Text((index + 1).toString(), style = MaterialTheme.typography.labelLarge)
-                    }
-                }
+        Surface {
+            StopNodeRow(index, stops.lastIndex, Modifier.clickable { onOpen(stop.key) }) {
                 Text(stop.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 if (index == 0 || index == stops.lastIndex) {
                     Text(
@@ -181,7 +186,6 @@ private fun LazyListScope.stationContent(state: DetailState.Station, onOpen: (Tr
         }
     }
     if (stop.key.network.source == "amap") {
-        item { com.flight.traffic.feature.home.CachedStationMap(stop) }
         item { Text("以下仅列出已缓存完整站序的线路") }
     } else item { MapPlaceholder() }
     item { Heading(stringResource(R.string.routes_count, state.routes.size)) }

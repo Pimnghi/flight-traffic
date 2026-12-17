@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.home
 
+import com.flight.traffic.feature.detail.DetailActions
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
@@ -15,7 +16,7 @@ import com.flight.traffic.ui.TransitLabel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.flight.traffic.feature.navigation.SlidingPageDialog
+import com.flight.traffic.ui.LoadingPage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amap.api.maps.model.CameraPosition
 import com.amap.api.maps.model.LatLng
@@ -46,65 +47,66 @@ internal fun StationRow(info: StationInfo, duplicate: Boolean, open: () -> Unit)
 }
 
 @Composable
-internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
+internal fun OnlineStation(state: SelectedStation, model: LineViewModel, dismiss: () -> Unit) {
     val stop = state.info.stop
     val favorites = LocalOnlineFavorites.current
     val saved = favorites?.state?.collectAsStateWithLifecycle()?.value
     var consent by remember { mutableStateOf(false) }
     var showMap by rememberSaveable(stop.key.id) { mutableStateOf(false) }
-    SlidingPageDialog(model::leaveStation) { dismiss ->
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.safeDrawingPadding()) {
-                TrafficHeader("高德公交站点", dismiss) {
-                    if (state.cached && favorites != null && saved != null) {
-                        val exists = stop.key in saved
-                        TextButton(enabled = !saved.busy, onClick = {
-                            if (saved.failed) favorites.reload() else favorites.setFavorite(stop.key, !exists)
-                        }) { Text(if (saved.failed) "重载收藏" else if (exists) "取消收藏" else "收藏站点") }
-                    }
+    LoadingPage(state.loading, header = {
+        TrafficHeader("高德公交站点", dismiss) {
+            val exists = saved != null && stop.key in saved
+            DetailActions(
+                saved = exists,
+                favoriteEnabled = state.cached && saved?.busy == false,
+                reload = saved?.failed == true,
+                onFavorite = {
+                    if (saved?.failed == true) favorites?.reload()
+                    else favorites?.setFavorite(stop.key, !exists)
+                },
+                mapLabel = "查看站点地图",
+                mapVisible = showMap,
+                onMap = if (stop.latitude == null) null else ({
+                    if (showMap) showMap = false else consent = true
+                }),
+            )
+        }
+    }) {
+        val latitude = stop.latitude
+        if (showMap && latitude != null) {
+            Box(Modifier.fillMaxWidth().fillMaxHeight(0.42f)) {
+                StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = SecondaryContentPadding) {
+            item {
+                Text(stop.name, Modifier.testTag("stationName"), style = MaterialTheme.typography.headlineSmall)
+                Text(stop.locationLabel(), Modifier.testTag("stationLocation"))
+                if (model.local) {
+                    CacheNotice(model, stop.updatedAt)
+                    if (!state.refreshed) Text("仅显示已缓存完整站序的线路")
                 }
-                if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                val latitude = stop.latitude
-                if (showMap && latitude != null) {
-                    Box(Modifier.fillMaxWidth().fillMaxHeight(0.42f)) {
-                        StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
-                    }
+
+                if (!state.cached && model.local) {
+                    Text(stringResource(R.string.station_read_failed))
+                    TextButton(onClick = { model.openStation(state.info) }) { Text(stringResource(R.string.read_again)) }
+                } else {
+                    if (!state.cached) Text(stringResource(R.string.station_save_failed))
+                    if (state.incomplete) Text("未能匹配该站台，仅显示已知线路")
                 }
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = SecondaryContentPadding) {
-                    item {
-                        Text(stop.name, Modifier.testTag("stationName"), style = MaterialTheme.typography.headlineSmall)
-                        Text(stop.locationLabel(), Modifier.testTag("stationLocation"))
-                        if (model.local && !state.loading) {
-                            CacheNotice(model, stop.updatedAt)
-                            if (!state.refreshed) Text("仅显示已缓存完整站序的线路")
-                        }
-                        if (latitude != null) {
-                            TextButton(onClick = { if (showMap) showMap = false else consent = true }) {
-                                Text(if (showMap) "收起地图" else "查看站点地图")
-                            }
-                        }
-                        if (!state.loading && !state.cached && model.local) {
-                            Text(stringResource(R.string.station_read_failed))
-                            TextButton(onClick = { model.openStation(state.info) }) { Text(stringResource(R.string.read_again)) }
-                        } else {
-                            if (!state.loading && !state.cached) Text(stringResource(R.string.station_save_failed))
-                            if (state.incomplete) Text("未能匹配该站台，仅显示已知线路")
-                        }
-                        Text("途经线路 · ${state.info.routes.size}", Modifier.testTag("stationLines"),
-                            style = MaterialTheme.typography.titleMedium)
-                        if (!state.loading && state.info.routes.isEmpty() && !state.incomplete) {
-                            Text(if (model.local && !state.refreshed) "暂无已缓存线路" else "高德暂未提供可用的途经线路")
-                        }
-                    }
-                    items(state.info.routes) { route ->
-                        HorizontalDivider()
-                        Column(Modifier.fillMaxWidth().testTag("stationLine")
-                            .clickable(enabled = !state.loading) { model.select(route) }.padding(vertical = 14.dp)) {
-                            Text(route.name, color = MaterialTheme.colorScheme.primary)
-                            if (route.origin != null && route.destination != null) {
-                                Text("${route.origin} → ${route.destination}")
-                            }
-                        }
+                Text("途经线路 · ${state.info.routes.size}", Modifier.testTag("stationLines"),
+                    style = MaterialTheme.typography.titleMedium)
+                if (state.info.routes.isEmpty() && !state.incomplete) {
+                    Text(if (model.local && !state.refreshed) "暂无已缓存线路" else "高德暂未提供可用的途经线路")
+                }
+            }
+            items(state.info.routes) { route ->
+                HorizontalDivider()
+                Column(Modifier.fillMaxWidth().testTag("stationLine")
+                    .clickable { model.select(route) }.padding(vertical = 14.dp)) {
+                    Text(route.name, color = MaterialTheme.colorScheme.primary)
+                    if (route.origin != null && route.destination != null) {
+                        Text("${route.origin} → ${route.destination}")
                     }
                 }
             }
@@ -114,19 +116,12 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
 }
 
 @Composable
-internal fun CachedStationMap(stop: BusStop) {
+internal fun CachedStationMap(stop: BusStop, visible: Boolean, request: Boolean, onDecision: (Boolean) -> Unit) {
     val latitude = stop.latitude ?: return
-    var consent by remember { mutableStateOf(false) }
-    var show by remember { mutableStateOf(false) }
-    Column {
-        TextButton(onClick = { if (show) show = false else consent = true }) {
-            Text(if (show) "收起地图" else "查看站点地图")
-        }
-        if (show) Box(Modifier.fillMaxWidth().height(240.dp)) {
-            StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
-        }
+    if (visible) Box(Modifier.fillMaxWidth().height(240.dp)) {
+        StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
     }
-    if (consent) MapConsent("打开站点地图") { consent = false; show = it }
+    if (request) MapConsent("打开站点地图", onDecision)
 }
 
 @Composable

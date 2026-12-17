@@ -113,6 +113,9 @@ internal class LineViewModel(
         refreshState.value = RefreshState()
     }
 
+    // Each saved line may itself have been opened from a station.
+    val parentDepth: Int get() = parents.size + parents.count { it.second != null }
+
     fun leaveStation() {
         cancelRequest()
         val parent = parents.removeLastOrNull()

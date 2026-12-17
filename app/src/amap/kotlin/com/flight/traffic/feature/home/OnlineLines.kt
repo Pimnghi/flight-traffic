@@ -1,5 +1,12 @@
 package com.flight.traffic.feature.home
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
 import com.flight.traffic.domain.model.duplicateNames
@@ -72,6 +79,20 @@ internal fun onlineSearch(repository: TransitRepository, history: SearchViewMode
     }
 }
 
+private data class SearchPage(
+    val line: SelectedLine?,
+    val station: SelectedStation?,
+    val parentDepth: Int,
+) {
+    val depth = parentDepth + (if (line != null) 1 else 0) + (if (station != null) 1 else 0)
+
+    fun back(model: LineViewModel, exit: () -> Unit): () -> Unit = when {
+        line != null -> model::back
+        station != null -> model::leaveStation
+        else -> exit
+    }
+}
+
 @Composable
 internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode, onBack: (() -> Unit)? = null) {
     val station by model.station.collectAsStateWithLifecycle()
@@ -80,18 +101,40 @@ internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode, onBack: (() -
     when (val current = state) {
         LineState.Closed -> Unit
         is LineState.Query -> key(current.keyword, current.page) {
-            // Keep the result position while a child dialog replaces the list.
             val scroll = rememberLazyListState()
-            selected?.let { OnlineDetail(it, model) }
-                ?: station?.let { OnlineStation(it, model) } ?: if (onBack != null) {
-                    LineResults(current, model, scroll, onBack)
-                } else {
-                    SlidingPageDialog(model::close) { close ->
+            val page = SearchPage(selected, station, model.parentDepth)
+            val render: @Composable (SearchPage, () -> Unit) -> Unit = { screen, back ->
+                when {
+                    screen.line != null -> OnlineDetail(screen.line, model, screen.station != null, back)
+                    screen.station != null -> OnlineStation(screen.station, model, back)
+                    else -> LineResults(current, model, scroll, back)
+                }
+            }
+            if (onBack == null) {
+                // Favorites and nearby stops open outside the search destination.
+                key(page.depth) {
+                    SlidingPageDialog(page.back(model, model::close)) { close ->
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                            Box(Modifier.safeDrawingPadding()) { LineResults(current, model, scroll, close) }
+                            Box(Modifier.safeDrawingPadding()) { render(page, close) }
                         }
                     }
                 }
+            } else {
+                BackHandler(enabled = page.depth > 0, onBack = page.back(model, onBack))
+                AnimatedContent(
+                    targetState = page,
+                    modifier = Modifier.fillMaxSize(),
+                    contentKey = { it.depth },
+                    transitionSpec = {
+                        val direction = if (targetState.depth > initialState.depth) 1 else -1
+                        slideInHorizontally(tween(PAGE_SLIDE_MS)) { it * direction } togetherWith
+                            slideOutHorizontally(tween(PAGE_SLIDE_MS)) { -it * direction }
+                    },
+                    label = "SearchDetails",
+                ) { screen ->
+                    render(screen, screen.back(model, onBack))
+                }
+            }
         }
     }
 }

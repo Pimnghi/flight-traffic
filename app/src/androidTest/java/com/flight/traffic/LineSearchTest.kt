@@ -60,12 +60,12 @@ class LineSearchTest {
         check(read("detailName").startsWith("1路"))
         val direction = read("detailDirection")
         read("stopCount")
-        compose.onNodeWithText("查看线路地图").performClick()
+        compose.onNodeWithContentDescription("查看线路地图").performClick()
         compose.onNodeWithText("同意并打开").performClick()
         check(read("routeMapLoaded") == direction)
         compose.onNodeWithTag("stop-0").performScrollTo().performClick()
         compose.onNodeWithTag("stop-0").assertIsSelected()
-        compose.onNodeWithText("切换方向").performClick()
+        compose.onNodeWithContentDescription("切换方向").performClick()
         compose.waitUntil(35000) {
             compose.onAllNodesWithTag("detailDirection").fetchSemanticsNodes()
                 .any { it.config[SemanticsProperties.Text].first().text != direction }

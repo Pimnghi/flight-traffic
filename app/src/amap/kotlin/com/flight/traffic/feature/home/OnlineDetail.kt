@@ -1,5 +1,7 @@
 package com.flight.traffic.feature.home
 
+import com.flight.traffic.feature.detail.DetailActions
+import com.flight.traffic.feature.detail.StopNodeRow
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
@@ -14,7 +16,6 @@ import com.flight.traffic.R
 import com.flight.traffic.feature.detail.RouteNotes
 import com.flight.traffic.feature.detail.RouteSchedule
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -22,7 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
-import com.flight.traffic.feature.navigation.SlidingPageDialog
+import com.flight.traffic.ui.LoadingPage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.model.*
@@ -34,7 +35,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel) {
+internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStation: Boolean, dismiss: () -> Unit) {
     val favorites = LocalOnlineFavorites.current
     val saved = favorites?.state?.collectAsStateWithLifecycle()?.value
     LaunchedEffect(selected.cached, selected.route) {
@@ -42,44 +43,40 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel) {
     }
     var showMap by rememberSaveable { mutableStateOf(false) }
     var consent by remember { mutableStateOf(false) }
-    val station by model.station.collectAsStateWithLifecycle()
-    SlidingPageDialog(model::back) { dismiss ->
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.safeDrawingPadding()) {
-                TrafficHeader(
-                    "高德公交", dismiss,
-                    if (station != null) "返回站点" else if (model.direct) "返回" else "返回线路",
-                ) {
-                    if (selected.cached && favorites != null && saved != null) {
-                        val exists = selected.route.key in saved
-                        TextButton(enabled = !saved.busy, onClick = {
-                            if (saved.failed) favorites.reload()
-                            else favorites.setFavorite(selected.route.key, !exists)
-                        }) { Text(if (saved.failed) "重载收藏" else if (exists) "取消收藏" else "收藏") }
-                    }
-                }
-                if ((model.local || selected.offline) && selected.data != null) {
-                    CacheNotice(model, selected.data.detail.route.updatedAt)
-                }
-                if (selected.error != null) {
-                    Text(if (model.local && selected.offline && selected.data == null) "无法读取本地线路" else selected.error.description() +
-                        if (selected.offline) " · 当前显示本地缓存" else "")
-                    TextButton(onClick = { model.select(selected.route) }) { Text("重试") }
-                }
-                if (selected.data == null && selected.error == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-                selected.data?.let { data ->
-                    if (!selected.cached) Text("本地缓存写入失败，暂时无法收藏")
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        selected.reverse?.let { reverse ->
-                            TextButton(onClick = { model.select(reverse) }) { Text("切换方向") }
-                        }
-                        TextButton(onClick = {
-                            if (showMap) showMap = false else consent = true
-                        }) { Text(if (showMap) "收起地图" else "查看线路地图") }
-                    }
-                    key(data.detail.route.key, data.detail.route.updatedAt) { LineBody(data, showMap, model::fromLine) }
-                }
-            }
+    LoadingPage(selected.data == null && selected.error == null, header = {
+        TrafficHeader(
+            "高德公交", dismiss,
+            if (fromStation) "返回站点" else if (model.direct) "返回" else "返回线路",
+        ) {
+            val exists = saved != null && selected.route.key in saved
+            DetailActions(
+                saved = exists,
+                favoriteEnabled = selected.cached && saved?.busy == false,
+                reload = saved?.failed == true,
+                onFavorite = {
+                    if (saved?.failed == true) favorites?.reload()
+                    else favorites?.setFavorite(selected.route.key, !exists)
+                },
+                onSwitch = selected.reverse?.let { reverse -> { model.select(reverse) } },
+                mapLabel = "查看线路地图",
+                mapVisible = showMap,
+                onMap = if (selected.data == null) null else ({
+                    if (showMap) showMap = false else consent = true
+                }),
+            )
+        }
+    }) {
+        if ((model.local || selected.offline) && selected.data != null) {
+            CacheNotice(model, selected.data.detail.route.updatedAt)
+        }
+        if (selected.error != null) {
+            Text(if (model.local && selected.offline && selected.data == null) "无法读取本地线路" else selected.error.description() +
+                if (selected.offline) " · 当前显示本地缓存" else "")
+            TextButton(onClick = { model.select(selected.route) }) { Text("重试") }
+        }
+        selected.data?.let { data ->
+            if (!selected.cached) Text("本地缓存写入失败，暂时无法收藏")
+            key(data.detail.route.key, data.detail.route.updatedAt) { LineBody(data, showMap, model::fromLine) }
         }
     }
     if (consent) MapConsent("打开线路地图") { consent = false; showMap = it }
@@ -137,14 +134,14 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
                     .semantics { this.selected = selected == index }
                     .clickable { selected = index },
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                StopNodeRow(index, stops.lastIndex) {
                     val endpoint = when (index) {
                         0 -> " · 起点"
                         stops.lastIndex -> " · 终点"
                         else -> ""
                     }
-                    Text("${index + 1}   ${stop.name}$endpoint" + if (showMap && stop.latitude == null) " · 暂无坐标" else "",
-                        Modifier.weight(1f).padding(14.dp))
+                    Text("${stop.name}$endpoint" + if (showMap && stop.latitude == null) " · 暂无坐标" else "",
+                        Modifier.weight(1f).padding(vertical = 10.dp))
                     TextButton(onClick = { onStation(stop) }, modifier = Modifier.testTag("openStop-$index")) {
                         Text(stringResource(R.string.station_details))
                     }

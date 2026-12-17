@@ -9,4 +9,9 @@ internal fun onlineSearch(
 ): com.flight.traffic.feature.search.SearchActions? = null
 
 @Composable
-internal fun CachedStationMap(stop: com.flight.traffic.domain.model.BusStop) = Unit
+internal fun CachedStationMap(
+    stop: com.flight.traffic.domain.model.BusStop,
+    visible: Boolean,
+    request: Boolean,
+    onDecision: (Boolean) -> Unit,
+) = Unit
