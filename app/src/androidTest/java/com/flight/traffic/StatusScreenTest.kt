@@ -43,7 +43,7 @@ class StatusScreenTest {
                 }
             }
         }
-        compose.onNodeWithText("站点（1）").performClick()
+        compose.onNodeWithContentDescription("站点（1）").performClick()
         compose.onNodeWithText(stop.name).performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("取消收藏").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { org.junit.Assert.assertEquals(listOf("open", "remove"), actions) }
@@ -62,19 +62,29 @@ class StatusScreenTest {
         compose.onNodeWithText("重新加载").assertDoesNotExist()
         compose.runOnIdle { state.value = FavoriteState() }
         compose.onNodeWithText("正在更新收藏…").assertDoesNotExist()
-        compose.onNodeWithText("站点（0）").performClick()
+        compose.onNodeWithContentDescription("站点（0）").performClick()
         compose.onNodeWithText("暂无收藏站点").assertIsDisplayed()
     }
 
     @Test
     fun restorationKeepsSelectedFavoriteTab() {
+        fun assertCentered(label: String) {
+            val center = compose.onRoot().fetchSemanticsNode().boundsInRoot.center
+            val actual = compose.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.center
+            org.junit.Assert.assertEquals(center.x, actual.x, 1f)
+            org.junit.Assert.assertEquals(center.y, actual.y, 1f)
+        }
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             FLightTrafficTheme { FavoriteScreen(FavoriteState(), false, {}, {}, {}) }
         }
-        compose.onNodeWithText("站点（0）").performClick()
+        compose.onNodeWithContentDescription("站点（0）").performClick()
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText("站点（0）").assertIsSelected()
-        compose.onNodeWithText("暂无收藏站点").assertIsDisplayed()
+        compose.onNodeWithContentDescription("站点（0）").assertIsSelected()
+        assertCentered("暂无收藏站点")
+        compose.onNodeWithContentDescription("换乘（0）").performClick().assertIsSelected()
+        assertCentered("暂无收藏换乘")
+        compose.onNodeWithContentDescription("线路（0）").performClick().assertIsSelected()
+        assertCentered("暂无收藏线路")
     }
 }

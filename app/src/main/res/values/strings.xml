@@ -35,7 +35,7 @@
     <string name="save_item">收藏</string>
     <string name="remove_item">取消收藏</string>
     <string name="saved_stops_empty">暂无收藏站点</string>
-    <string name="saved_hint">在详情页点击「收藏」，即可在这里快速查看</string>
+    <string name="saved_plans_empty">暂无收藏换乘</string>
     <string name="saved_failed">收藏未能同步，请重新加载</string>
     <string name="saved_routes">线路（%1$d）</string>
     <string name="saved_stops">站点（%1$d）</string>

@@ -1,6 +1,10 @@
 package com.flight.traffic.feature.favorite
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +21,7 @@ import com.flight.traffic.domain.model.RouteKey
 import com.flight.traffic.domain.repository.TransitPlan
 import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.ui.PageTitle
+import com.flight.traffic.ui.theme.sectionTitle
 import com.flight.traffic.ui.TrafficStatus
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,81 +38,92 @@ internal fun FavoriteScreen(
     onPlan: (TransitPlan) -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        LazyColumn(
-            Modifier.widthIn(max = 600.dp).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                PageTitle(R.string.saved)
-                if (demo) Text(stringResource(R.string.demo_notice), color = MaterialTheme.colorScheme.primary)
-            }
-            item {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = tab == 0,
-                        onClick = { tab = 0 },
-                        shape = SegmentedButtonDefaults.itemShape(0, 3),
-                    ) { Text(stringResource(R.string.saved_routes, state.routes.size)) }
-                    SegmentedButton(
-                        selected = tab == 1,
-                        onClick = { tab = 1 },
-                        shape = SegmentedButtonDefaults.itemShape(1, 3),
-                    ) { Text(stringResource(R.string.saved_stops, state.stops.size)) }
-                    SegmentedButton(
-                        selected = tab == 2,
-                        onClick = { tab = 2 },
-                        shape = SegmentedButtonDefaults.itemShape(2, 3),
-                    ) { Text("换乘（${state.plans.size}）") }
+    val emptyLabel = when (tab) {
+        0 -> R.string.favorites_empty.takeIf { state.routes.isEmpty() }
+        1 -> R.string.saved_stops_empty.takeIf { state.stops.isEmpty() }
+        else -> R.string.saved_plans_empty.takeIf { state.plans.isEmpty() }
+    }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(
+                Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PageTitle(R.string.saved, Modifier.weight(1f))
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+                    Row(Modifier.selectableGroup()) {
+                        FavoriteTab(R.drawable.ic_bus, stringResource(R.string.saved_routes, state.routes.size), tab == 0) { tab = 0 }
+                        FavoriteTab(R.drawable.ic_pin, stringResource(R.string.saved_stops, state.stops.size), tab == 1) { tab = 1 }
+                        FavoriteTab(R.drawable.ic_transfer, "换乘（${state.plans.size}）", tab == 2) { tab = 2 }
+                    }
                 }
             }
-            if (state.failed) {
-                item { FavoriteError(onReload) }
-            } else if (state.busy) {
-                item { TrafficStatus(stringResource(R.string.loading_favorites), loading = true) }
-            }
-            val showStops = tab == 1
-            val empty = if (showStops) state.stops.isEmpty() else state.routes.isEmpty()
-            if (tab == 2) {
-                if (state.plans.isEmpty() && !state.busy && !state.failed) {
-                    item { Text("暂无收藏换乘方案", Modifier.padding(16.dp)) }
+            LazyColumn(
+                Modifier.widthIn(max = 600.dp).fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (demo) item { Text(stringResource(R.string.demo_notice), color = MaterialTheme.colorScheme.primary) }
+                if (state.failed) {
+                    item { FavoriteError(onReload) }
+                } else if (state.busy) {
+                    item { TrafficStatus(stringResource(R.string.loading_favorites), loading = true) }
                 }
-                items(state.plans, key = { it.itinerary }) { plan ->
-                    Surface(onClick = { onPlan(plan) }, shape = MaterialTheme.shapes.large) {
-                        Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                            Text("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
-                            Text(plan.legs.joinToString(" → ") { it.line }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val showStops = tab == 1
+                if (tab == 2) {
+                    items(state.plans, key = { it.itinerary }) { plan ->
+                        Surface(onClick = { onPlan(plan) }, shape = MaterialTheme.shapes.large) {
+                            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                                Text("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
+                                Text(plan.legs.joinToString(" → ") { it.line }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
-                }
-            } else if (empty && !state.busy && !state.failed) {
-                item {
-                    Column(
-                        Modifier.fillMaxWidth().padding(vertical = 40.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_favorite), null, Modifier.size(40.dp), MaterialTheme.colorScheme.primary)
-                        Text(
-                            stringResource(if (showStops) R.string.saved_stops_empty else R.string.favorites_empty),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(stringResource(R.string.saved_hint), style = MaterialTheme.typography.bodyMedium)
+                } else if (showStops) {
+                    items(state.stops) { stop ->
+                        val location = if (stop.latitude != null && stop.longitude != null) {
+                            stringResource(R.string.coordinates, stop.latitude, stop.longitude)
+                        } else "站点编号 ${stop.key.id}"
+                        FavoriteRow(stop.key, stop.name, if (demo) null else location, !state.busy, onOpen, onRemove)
+                    }
+                } else {
+                    items(state.routes) { route ->
+                        FavoriteRow(route.key, route.name, route.directionLabel(), !state.busy, onOpen, onRemove)
                     }
                 }
-            } else if (showStops) {
-                items(state.stops) { stop ->
-                    val location = if (stop.latitude != null && stop.longitude != null) {
-                        stringResource(R.string.coordinates, stop.latitude, stop.longitude)
-                    } else "站点编号 ${stop.key.id}"
-                    FavoriteRow(stop.key, stop.name, if (demo) null else location, !state.busy, onOpen, onRemove)
-                }
-            } else {
-                items(state.routes) { route ->
-                    FavoriteRow(route.key, route.name, route.directionLabel(), !state.busy, onOpen, onRemove)
-                }
             }
+        }
+        if (emptyLabel != null && !state.busy && !state.failed) {
+            Column(
+                Modifier.align(Alignment.Center).semantics(mergeDescendants = true) {},
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_favorite), null, Modifier.size(40.dp), MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(emptyLabel),
+                    style = MaterialTheme.typography.sectionTitle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoriteTab(icon: Int, label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.size(40.dp),
+        shape = CircleShape,
+        color = if (selected) colors.primaryContainer else colors.surface,
+        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+    ) {
+        Box(
+            Modifier.fillMaxSize().selectable(selected, role = Role.Tab, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(icon), label, Modifier.size(20.dp))
         }
     }
 }
