@@ -31,6 +31,7 @@ import com.flight.traffic.feature.home.QueryCard
 @Composable
 internal fun SearchScreen(
     input: HomeUiState,
+    showRecent: Boolean,
     state: SearchState,
     onBack: () -> Unit,
     onMode: (SearchKind) -> Unit,
@@ -43,13 +44,14 @@ internal fun SearchScreen(
     onReload: () -> Unit,
     onMoreHistory: () -> Unit,
 ) {
+    var expanded by rememberSaveable(showRecent) { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(state.results) {
         if (state.results is Results.Loading) scroll.scrollToItem(0)
     }
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        TrafficHeader(input.city, onBack, stringResource(R.string.back_home))
+        TrafficHeader(stringResource(R.string.search_title), onBack, stringResource(R.string.back_home))
         LazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
             state = scroll,
@@ -97,11 +99,18 @@ internal fun SearchScreen(
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.history_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    if (state.history.isNotEmpty()) {
+                    Text(stringResource(if (expanded) R.string.history_title else R.string.recent), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    if (!expanded) {
+                        TextButton(onClick = { expanded = true }) { Text(stringResource(R.string.all_history)) }
+                    }
+                    if (state.history.isNotEmpty() && (expanded || showRecent)) {
                         TextButton(onClick = { confirming = true }) { Text(stringResource(R.string.clear_history)) }
                     }
                 }
+            }
+            if (!showRecent && !expanded) {
+                item { Text(stringResource(R.string.history_hidden), style = MaterialTheme.typography.bodyMedium) }
+                return@LazyColumn
             }
             if (state.historyFailed) {
                 item {
@@ -110,8 +119,9 @@ internal fun SearchScreen(
             } else if (state.history.isEmpty()) {
                 item { TrafficStatus(stringResource(R.string.recent_empty)) }
             }
-            items(state.history, key = { it.id }) { entry -> HistoryRow(entry, onRepeat, onDelete) }
-            if (state.moreHistory && !state.historyFailed) item {
+            val entries = if (expanded) state.history else state.history.take(RECENT_COUNT)
+            items(entries, key = { it.id }) { entry -> HistoryRow(entry, onRepeat, onDelete) }
+            if (expanded && state.moreHistory && !state.historyFailed) item {
                 TextButton(onClick = onMoreHistory, enabled = !state.expandingHistory, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.more_history))
                 }

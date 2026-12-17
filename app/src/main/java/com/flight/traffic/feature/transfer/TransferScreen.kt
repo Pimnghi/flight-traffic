@@ -29,18 +29,22 @@ import com.flight.traffic.R
 internal fun TransferScreen(
     model: TransferViewModel,
     demo: Boolean,
+    request: (() -> Unit) -> Unit = { it() },
     position: @Composable () -> Unit = {},
     routeMap: @Composable (TransitPlan) -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.titleLarge)
-        Text(
-            if (model.available) "珠海市 · 高德公交规划" else stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Surface(shape = MaterialTheme.shapes.large) {
+        Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(16.dp)) {
+                Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.titleMedium)
+                if (!model.available) {
+                    Text(
+                        stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
                 EndpointRow(R.string.origin, state.start?.name, R.string.select_start) {
                     model.pick(Endpoint.START)
                 }
@@ -59,7 +63,7 @@ internal fun TransferScreen(
                 if (state.sameStop) Text(stringResource(R.string.same_stop), color = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.height(12.dp))
                 Button(
-                    onClick = model::plan,
+                    onClick = { request(model::plan) },
                     enabled = model.available && state.valid && !state.loading,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.plan_trip)) }
@@ -115,11 +119,11 @@ internal fun TransferScreen(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = {
                             focus.clearFocus()
-                            if (model.available) model.search()
+                            if (model.available && state.query.isNotBlank() && !state.loading) request(model::search)
                         }),
                     )
                     if (model.available) {
-                        TextButton(onClick = { focus.clearFocus(); model.search() },
+                        TextButton(onClick = { focus.clearFocus(); request(model::search) },
                             enabled = state.query.isNotBlank() && !state.loading) { Text("搜索珠海站点") }
                     } else Text(stringResource(if (demo) R.string.demo_notice else R.string.pick_hint))
                 }
@@ -135,12 +139,12 @@ internal fun TransferScreen(
                     state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     state.failed -> item {
                         Text(stringResource(R.string.search_failed) + state.errorCode.suffix(), color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = if (state.hasMore) model::loadMore else model::search) {
+                        TextButton(onClick = { request(if (state.hasMore) model::loadMore else model::search) }) {
                             Text(stringResource(R.string.reload))
                         }
                     }
                     state.hasMore -> item {
-                        TextButton(onClick = model::loadMore) { Text(stringResource(R.string.more_stations)) }
+                        TextButton(onClick = { request(model::loadMore) }) { Text(stringResource(R.string.more_stations)) }
                     }
                     state.searched && state.matches.isEmpty() -> item { Text(stringResource(R.string.no_results)) }
                 }

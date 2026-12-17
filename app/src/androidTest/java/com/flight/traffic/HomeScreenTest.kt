@@ -53,6 +53,7 @@ class HomeScreenTest {
 
     @Test
     fun cityMapRequiresConsentOnEveryAttempt() {
+        awaitText("浮光出行")
         compose.onNodeWithText("查看珠海地图").assertDoesNotExist()
         compose.onNodeWithText("查线路").assertDoesNotExist()
         compose.onNodeWithText("查珠海公交，找附近站点，规划换乘。").assertIsDisplayed()
@@ -146,6 +147,7 @@ class HomeScreenTest {
     @Test
     fun keyboardSearchClearAndHistoryAccessibility() {
         useTestDatabase()
+        compose.onNodeWithText("搜索").performClick()
         val input = compose.onNode(hasSetTextAction())
         input.performTextInput("123")
         compose.onNodeWithContentDescription("清除输入").performClick()
@@ -164,6 +166,8 @@ class HomeScreenTest {
         compose.onNodeWithText("设置").performClick()
         compose.onNodeWithText("隐私政策").performScrollTo().performClick()
         compose.onNodeWithText("本地存储").assertIsDisplayed()
+        compose.onNodeWithText("公交换乘与高德服务").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("高德地图开放平台隐私权政策").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNodeWithText("关于").performScrollTo().performClick()
         val context = compose.activity
@@ -189,16 +193,20 @@ class HomeScreenTest {
         compose.onNodeWithText("浮光出行").assertIsDisplayed()
         compose.onNodeWithText("出行").performClick()
         compose.onNode(hasText("出行") and !hasClickAction()).assertIsDisplayed()
+        compose.onNodeWithText("搜索").performClick()
         compose.onNodeWithText("查线路").assertIsSelected()
     }
 
     @Test
     fun navigationPreservesTravelInputAndBackReturnsHome() {
         compose.onNodeWithText("出行").performClick()
+        compose.onNodeWithText("搜索").performClick()
         compose.onNodeWithText("查站点").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("测试站")
-        compose.onNodeWithText("换乘").performClick()
-        compose.onNodeWithText(if (BuildConfig.WITH_AMAP) "珠海市 · 高德公交规划" else "公交换乘规划暂未开放").assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回出行页").performClick()
+        compose.onNodeWithText("公交换乘").assertIsDisplayed()
+        compose.onNodeWithText("同意并选择站点").assertDoesNotExist()
+        compose.onNodeWithText("珠海市 · 高德公交规划").assertDoesNotExist()
         compose.onNodeWithText("收藏").performClick()
         compose.onNode(hasText("收藏") and !hasClickAction()).assertIsDisplayed()
         compose.onNodeWithText("设置").performClick()
@@ -206,11 +214,12 @@ class HomeScreenTest {
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText("首页").assertIsSelected()
         compose.onNodeWithText("出行").performClick()
-        compose.onNodeWithText("换乘").assertIsSelected()
+        compose.onNodeWithText("公交查询").assertDoesNotExist()
         compose.onNodeWithText("查看附近").assertExists()
-        compose.onNodeWithText("全部收藏").assertExists()
-        compose.onNodeWithText("全部记录").assertExists()
-        compose.onNodeWithText("查站点").performClick()
+        compose.onNodeWithText("常用线路").assertDoesNotExist()
+        compose.onNodeWithText("最近搜索").assertDoesNotExist()
+        compose.onNodeWithText("搜索").performClick()
+        compose.onNodeWithText("最近搜索").assertExists()
         compose.onNodeWithText("查站点").assertIsSelected()
         compose.onNodeWithText("测试站").assertIsDisplayed()
     }
@@ -218,6 +227,7 @@ class HomeScreenTest {
     @Test
     fun switchToStopsAndReturnFromResults() {
         useTestDatabase()
+        compose.onNodeWithText("搜索").performClick()
         compose.onNodeWithText("查询").assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performTextInput("123")
         compose.onNodeWithText("查站点").performClick()
@@ -231,6 +241,7 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription("返回").performClick()
         awaitText("查询结果（1）")
         compose.onNodeWithContentDescription("返回出行页").performClick()
+        compose.onNodeWithText("搜索").performClick()
         compose.onNode(hasSetTextAction()).assertTextContains("测试站")
     }
 
@@ -259,7 +270,6 @@ class HomeScreenTest {
     @Test
     fun transferFiltersValidatesSwapsAndRestoresEndpoints() {
         useTestDatabase()
-        compose.onNodeWithText("换乘").performClick()
         compose.onNodeWithText("选择起点站").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("公园")
         compose.waitUntil(5_000) {
@@ -281,13 +291,13 @@ class HomeScreenTest {
         compose.onNodeWithText("查询换乘方案").assertIsNotEnabled()
         compose.onNodeWithText("首页").performClick()
         compose.onNodeWithText("出行").performClick()
-        compose.onNodeWithText("换乘").performClick()
         compose.onNode(hasText("终点") and hasText("示例公园")).assertIsDisplayed()
     }
 
     @Test
     fun favoritesFollowDirectionAndStayInSyncAcrossScreens() {
         useTestDatabase()
+        compose.onNodeWithText("搜索").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("1")
         compose.onNodeWithText("查询").performClick()
         val outbound = "示例广场 → 示例公园"
@@ -311,11 +321,7 @@ class HomeScreenTest {
         awaitText("06:30")
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNodeWithContentDescription("返回出行页").performClick()
-        compose.onNodeWithText(outbound).performScrollTo().performClick()
-        awaitText("06:00")
-        compose.onNodeWithText("取消收藏").assertIsDisplayed()
-        compose.onNodeWithContentDescription("返回").performClick()
-        compose.onNodeWithText("全部收藏").performScrollTo().performClick()
+        compose.onNodeWithText("收藏").performClick()
         compose.onNodeWithText("线路（1）").assertIsSelected()
         compose.onNodeWithText(outbound).performClick()
         awaitText("06:00")
@@ -332,12 +338,13 @@ class HomeScreenTest {
         compose.onNodeWithText("取消收藏").performClick()
         awaitText("暂无收藏站点")
         compose.onNodeWithText("出行").performClick()
-        compose.onNodeWithText("暂无收藏线路").assertIsDisplayed()
+        compose.onNodeWithText("暂无收藏线路").assertDoesNotExist()
     }
 
     @Test
     fun switchDirectionOpenStopAndReturnToSearch() {
         useTestDatabase()
+        compose.onNodeWithText("搜索").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("1")
         compose.onNodeWithText("查询").performClick()
         awaitText("示例广场 → 示例公园")
@@ -364,12 +371,14 @@ class HomeScreenTest {
     @Test
     fun routeDirectionsAndHistoryActions() {
         useTestDatabase()
+        compose.onNodeWithText("搜索").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("1")
         compose.onNodeWithText("查询").performClick()
         awaitText("查询结果（2）")
         compose.onNodeWithText("示例公园 → 示例广场").assertIsDisplayed()
         compose.onNodeWithText("示例广场 → 示例公园").assertIsDisplayed()
         compose.onNodeWithContentDescription("返回出行页").performClick()
+        compose.onNodeWithText("搜索").performClick()
         compose.onNodeWithText("查站点").performClick()
         compose.onNodeWithText("全部记录").performScrollTo().performClick()
         awaitText("删除")
@@ -377,6 +386,7 @@ class HomeScreenTest {
         awaitText("查询结果（2）")
         compose.onNodeWithText("查线路").assertIsSelected()
         compose.onNodeWithContentDescription("返回出行页").performClick()
+        compose.onNodeWithText("搜索").performClick()
         compose.onNodeWithText("全部记录").performClick()
         awaitText("删除")
         compose.onAllNodesWithText("删除")[0].performClick()

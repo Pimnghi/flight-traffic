@@ -43,6 +43,7 @@ class SettingsRepositoryTest {
             it.setThemeColor(0xFFC94373.toInt())
             it.setFloatingNavigation(true)
             it.setRecent(false)
+            it.setTransferConsent(true)
             it.setMapStops(false)
         }
         open {
@@ -51,6 +52,7 @@ class SettingsRepositoryTest {
                 AppSettings(
                     theme = ThemeMode.DARK, showRecent = false, showMapStops = false,
                     floatingNavigation = true,
+                    transferConsent = true,
                     dynamicColor = false, presetColor = 0xFFC94373.toInt(),
                 ),
                 stored,
@@ -59,9 +61,11 @@ class SettingsRepositoryTest {
             assertEquals(stored.copy(theme = ThemeMode.LIGHT), it.settings.first())
             it.setThemeColor(null)
             assertEquals(stored.copy(theme = ThemeMode.LIGHT, dynamicColor = true), it.settings.first())
+            it.setTransferConsent(false)
         }
         open {
             val restored = it.settings.first()
+            assertEquals(false, restored.transferConsent)
             assertEquals(true, restored.dynamicColor)
             assertEquals(0xFFC94373.toInt(), restored.presetColor)
             it.setThemeColor(restored.presetColor)

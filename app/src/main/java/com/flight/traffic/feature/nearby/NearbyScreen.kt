@@ -49,7 +49,7 @@ internal fun NearbyScreen(
 @Composable
 internal fun NearbyMessage(state: NearbyStatus) {
     val message = when (state) {
-        NearbyStatus.Idle -> R.string.nearby_idle
+        NearbyStatus.Idle -> return
         NearbyStatus.Timeout -> R.string.nearby_timeout
         NearbyStatus.OutsideCity -> R.string.nearby_outside
         is NearbyStatus.SearchError -> R.string.nearby_failure

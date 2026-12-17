@@ -309,7 +309,7 @@ private fun TrafficContent(
                     SettingsDetail(section, preferences, settings, cache) { nav.popBackStack() }
                 }
             }
-            composable("privacy") { InfoScreen(privacy = true, demo = state.demo) { nav.popBackStack() } }
+            composable("privacy") { InfoScreen(privacy = true, demo = state.demo, settings = settings) { nav.popBackStack() } }
             composable("about") { InfoScreen(privacy = false, demo = state.demo) { nav.popBackStack() } }
             composable(Tab.HOME.route) {
                 HomeScreen(input.city, nearbyState)
@@ -317,32 +317,22 @@ private fun TrafficContent(
             composable(Tab.TRAVEL.route) {
                 TravelScreen(
                     transfer = {
-                        if (device != null) OnlineTransfer(search.catalog)
+                        if (device != null) OnlineTransfer(search.catalog, settings)
                         else {
                             val transfer = viewModel { TransferViewModel(search.catalog, saved = createSavedStateHandle()) }
                             TransferScreen(transfer, state.demo)
                         }
                     },
-                    state = input,
-                    search = state,
-                    showRecent = preferences.values.showRecent,
+                    demo = state.demo,
                     nearby = nearbyState,
                     onNearby = {
                         focus.clearFocus()
                         nav.navigate("nearby") { launchSingleTop = true }
                     },
-                    favorites = saved,
-                    onSaved = { selectTab(Tab.SAVED) },
-                    onRoute = { openDetail(it) },
-                    onReload = favorites::reload,
-                    onHistory = {
+                    onSearch = {
                         search.reset()
                         openSearch(submitted = false)
                     },
-                    onRepeat = ::repeatSearch,
-                    onModeChange = home::selectMode,
-                    onQueryChange = home::editQuery,
-                    onSearch = ::submit,
                 )
             }
             composable("search") { page ->
@@ -352,6 +342,7 @@ private fun TrafficContent(
                     }
                 }
                 SearchScreen(
+                    showRecent = preferences.values.showRecent,
                     input = input,
                     state = state,
                     onBack = { nav.popBackStack() },

@@ -5,6 +5,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.flight.traffic.data.local.datastore.SettingsRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,6 +35,7 @@ class TransitPlanTest {
         click(label)
         compose.onNode(hasSetTextAction()).performTextReplacement(keyword)
         click("搜索珠海站点")
+        if (compose.onAllNodesWithText("同意并查询").fetchSemanticsNodes().isNotEmpty()) click("同意并查询")
         waitFor(hasTestTag("transferChoice"))
         compose.onAllNodesWithTag("transferChoice")[0].performClick()
     }
@@ -44,11 +48,25 @@ class TransitPlanTest {
     }
 
     @Test
+    fun transferCardOpensPickerBeforeConsent() {
+        assumeTrue(BuildConfig.HAS_MAP_KEY)
+        assumeTrue(!runBlocking { SettingsRepository(compose.activity).settings.first().transferConsent })
+        waitFor(hasText("出行"))
+        click("出行")
+        compose.onNodeWithText("选择起点站").assertIsDisplayed().performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("测试站")
+        compose.onNodeWithText("搜索珠海站点").performClick()
+        compose.onNodeWithText("同意并查询").assertIsDisplayed()
+        compose.onNodeWithText("高德地图开放平台隐私权政策").assertIsDisplayed()
+        compose.onAllNodesWithText("取消").onLast().performClick()
+        compose.onNodeWithText("同意并查询").assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).assertTextContains("测试站")
+    }
+
+    @Test
     fun authorizedConnection() {
         assumeTrue(BuildConfig.HAS_MAP_KEY && InstrumentationRegistry.getArguments().getString("changeProbe") == "yes")
         click("出行")
-        click("换乘")
-        click("同意并选择站点")
         pick("选择起点站", "珠海渔女")
         pick("选择终点站", "横琴口岸")
         click("查询换乘方案")
@@ -64,8 +82,6 @@ class TransitPlanTest {
     fun authorizedTransit() {
         assumeTrue(BuildConfig.HAS_MAP_KEY && InstrumentationRegistry.getArguments().getString("planProbe") == "yes")
         click("出行")
-        click("换乘")
-        click("同意并选择站点")
         pick("选择起点站", "香洲")
         pick("选择终点站", "青茂口岸总站")
         click("查询换乘方案")

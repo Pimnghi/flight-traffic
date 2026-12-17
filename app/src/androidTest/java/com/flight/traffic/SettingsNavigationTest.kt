@@ -27,7 +27,7 @@ class SettingsNavigationTest {
         compose.onNodeWithText("公交数据缓存").assertDoesNotExist()
         compose.onNodeWithText("关于").assertExists()
         compose.onNodeWithText("主题模式").assertDoesNotExist()
-        compose.onNodeWithText("出行页显示最近搜索").assertDoesNotExist()
+        compose.onNodeWithText("搜索页显示最近搜索").assertDoesNotExist()
         compose.onNodeWithText("地图显示公交站点").assertDoesNotExist()
         compose.onNodeWithText("清理过期缓存").assertDoesNotExist()
 
@@ -67,10 +67,10 @@ class SettingsNavigationTest {
 
         open("出行")
         compose.onNodeWithText("地图显示公交站点").assertDoesNotExist()
-        compose.onNodeWithText("出行页显示最近搜索").assertIsDisplayed()
+        compose.onNodeWithText("搜索页显示最近搜索").assertIsDisplayed()
         back()
         open("地图")
-        compose.onNodeWithText("出行页显示最近搜索").assertDoesNotExist()
+        compose.onNodeWithText("搜索页显示最近搜索").assertDoesNotExist()
         compose.onNodeWithText("地图显示公交站点").assertIsDisplayed()
         back()
         open("数据")

@@ -9,7 +9,6 @@
     <string name="city_map_action">查看珠海地图</string>
     <string name="city_map_hint">轻触查看地图</string>
     <string name="travel">出行</string>
-    <string name="transfer">换乘</string>
     <string name="saved">收藏</string>
     <string name="settings">设置</string>
     <string name="transfer_note">公交换乘规划暂未开放</string>
@@ -40,7 +39,6 @@
     <string name="saved_stops_empty">暂无收藏站点</string>
     <string name="saved_hint">在详情页点击「收藏」，即可在这里快速查看</string>
     <string name="saved_failed">收藏未能同步，请重新加载</string>
-    <string name="all_saved">全部收藏</string>
     <string name="saved_routes">线路（%1$d）</string>
     <string name="saved_stops">站点（%1$d）</string>
     <string name="settings_city">默认城市</string>
@@ -60,9 +58,9 @@
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
-    <string name="show_recent">出行页显示最近搜索</string>
+    <string name="show_recent">搜索页显示最近搜索</string>
     <string name="recent_help">关闭后仍会保存历史，可在全部记录中删除</string>
-    <string name="history_hidden">出行页已隐藏搜索记录</string>
+    <string name="history_hidden">已隐藏最近搜索</string>
     <string name="map_stops">地图显示公交站点</string>
     <string name="map_help">控制在线线路地图上的站点标记</string>
     <string name="settings_failure">无法读写设置，请重新加载</string>
@@ -73,11 +71,17 @@
     <string name="version_missing">无法读取版本信息</string>
     <string name="app_summary">面向珠海市的公交线路和站点查询应用，支持本地搜索和收藏。当前版本不提供车辆实时位置或到站预测。</string>
     <string name="privacy_local">本地存储</string>
-    <string name="privacy_local_text">在出行页或搜索页完成查询后，应用在设备上保存关键词、搜索类型和时间。收藏的线路及站点也保存在本地数据库中。默认城市、主题和显示偏好单独保存。系统备份或设备迁移可能包含这些数据，具体取决于设备设置。</string>
+    <string name="privacy_local_text">在搜索页完成查询后，应用在设备上保存关键词、搜索类型和时间。收藏的线路及站点也保存在本地数据库中。默认城市、主题和显示偏好单独保存。系统备份或设备迁移可能包含这些数据，具体取决于设备设置。</string>
+    <string name="transfer_privacy">公交换乘与高德服务</string>
+    <string name="transfer_privacy_text">搜索时向高德发送城市和站名，规划时发送起终点坐标。高德 SDK 可能收集设备和网络信息。位置和地图另行授权，换乘记录不保存到本地数据库。</string>
+    <string name="amap_policy">高德地图开放平台隐私权政策</string>
+    <string name="amap_policy_url" translatable="false">https://lbs.amap.com/pages/privacy/</string>
+    <string name="transfer_revoke">撤回公交换乘授权</string>
     <string name="privacy_location">定位与第三方服务</string>
-    <string name="privacy_location_text">高德版本仅在你主动选择「定位查站」或出行页「使用当前位置」并同意后申请前台定位权限。可授权大致位置或精确位置。系统定位坐标经高德 SDK 转换后用于附近站点或所选换乘端点，不申请后台定位，不写入定位历史。可在系统设置中撤销权限。\n\n同意对应服务后，高德 SDK 可能获取设备信息、IP 地址、网络状态及地图浏览区域。在线查询会发送关键词、城市、站名和所选线路 ID，换乘查询还会发送起终点坐标。出行页和搜索页的线上及缓存查询会在本机保存历史。附近站台核对及换乘查询不写入历史。线路详情、站序和站点坐标缓存在本机。应用不会上传本地历史和收藏。仅独立演示版使用标注的测试数据。</string>
+    <string name="privacy_location_text">高德版本仅在你主动选择「定位查站」或出行页「使用当前位置」并同意后申请前台定位权限。可授权大致位置或精确位置。系统定位坐标经高德 SDK 转换后用于附近站点或所选换乘端点，不申请后台定位，不写入定位历史。可在系统设置中撤销权限。\n\n同意对应服务后，高德 SDK 可能获取设备信息、IP 地址、网络状态及地图浏览区域。在线查询会发送关键词、城市、站名和所选线路 ID。搜索页的线上及缓存查询会在本机保存历史。附近站台核对不写入历史。线路详情、站序和站点坐标缓存在本机。应用不会上传本地历史和收藏。仅独立演示版使用标注的测试数据。</string>
     <string name="privacy_manage">管理数据</string>
-    <string name="privacy_manage_text">在出行页进入「全部记录」可删除单条记录或清空历史。在「收藏」中可取消收藏。隐藏出行页记录不会停止记录搜索。在应用设置中清理公交缓存会保留收藏及搜索历史。在系统设置中清除应用存储会移除本机应用数据和偏好。</string>
+    <string name="privacy_manage_text">在「出行」中打开「搜索」，点击「全部记录」可删除单条记录或清空历史。在「收藏」中可取消收藏。隐藏最近搜索不会停止记录搜索。在应用设置中清理公交缓存会保留收藏及搜索历史。在系统设置中清除应用存储会移除本机应用数据和偏好。</string>
+    <string name="search_title">搜索</string>
     <string name="search_label">公交查询</string>
     <string name="location_off">尚未定位</string>
     <string name="routes">查线路</string>
@@ -108,10 +112,8 @@
     <string name="back_home">返回出行页</string>
     <string name="nearby">附近站点</string>
     <string name="nearby_empty">暂未接入定位服务</string>
-    <string name="nearby_idle">点击查看附近，授权后单次定位</string>
     <string name="nearby_timeout">定位超时，请检查信号或尝试精确定位</string>
     <string name="nearby_outside">当前位置超出珠海服务范围</string>
-    <string name="favorites">常用线路</string>
     <string name="favorites_empty">暂无收藏线路</string>
     <string name="recent">最近搜索</string>
     <string name="recent_empty">暂无搜索记录</string>

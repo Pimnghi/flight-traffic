@@ -7,10 +7,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
+import com.flight.traffic.R
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -22,46 +22,64 @@ import com.flight.traffic.core.location.canLocate
 import com.flight.traffic.core.location.supportsLocation
 import com.flight.traffic.data.remote.amap.*
 import com.flight.traffic.data.repository.SearchCatalog
+import com.flight.traffic.feature.settings.SettingsViewModel
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.MapConsent
-import com.flight.traffic.feature.home.POLICY
+import com.flight.traffic.feature.settings.AmapPolicyLink
 import com.flight.traffic.feature.nearby.NearbyMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun OnlineTransfer(catalog: SearchCatalog) {
+internal fun OnlineTransfer(catalog: SearchCatalog, settings: SettingsViewModel) {
     val app = LocalContext.current.applicationContext
-    val uri = LocalUriHandler.current
-    var accepted by rememberSaveable { mutableStateOf(false) }
-    if (!accepted) {
-        var failed by remember { mutableStateOf(false) }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("公交换乘", style = MaterialTheme.typography.titleLarge)
-            Text("珠海市 · 高德公交规划", color = MaterialTheme.colorScheme.primary)
-            Text("选择起终点，比较乘车线路、预计时间和步行距离。")
-            Text("搜索时向高德发送城市和站名，规划时发送起终点坐标。高德 SDK 可能收集设备和网络信息。位置和地图另行授权，换乘记录不保存到本地数据库。")
-            TextButton(onClick = { failed = runCatching { uri.openUri(POLICY) }.isFailure }) {
-                Text(if (failed) POLICY else "高德地图开放平台隐私权政策")
+    if (!BuildConfig.HAS_MAP_KEY) {
+        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+            Column(Modifier.padding(16.dp)) {
+                Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.titleMedium)
+                Text("当前版本未配置高德 Key")
             }
-            if (BuildConfig.HAS_MAP_KEY) {
-                Button(onClick = { accepted = true }, modifier = Modifier.fillMaxWidth()) { Text("同意并选择站点") }
-            } else Text("当前版本未配置高德 Key")
         }
         return
     }
+    val preferences by settings.state.collectAsStateWithLifecycle()
+    var awaitingConsent by remember { mutableStateOf<(() -> Unit)?>(null) }
     val model = viewModel {
         TransferViewModel(catalog, planner = AmapTransitPlanner(app), online = AmapLineSearch(app))
     }
     var pending by remember { mutableStateOf<TransitPlan?>(null) }
     var visible by remember { mutableStateOf<TransitPlan?>(null) }
-    TransferScreen(model, demo = false, position = { PositionAction(model) }, routeMap = { plan ->
+    TransferScreen(model, demo = false, request = { action ->
+        if (preferences.values.transferConsent) action() else awaitingConsent = action
+    }, position = { PositionAction(model) }, routeMap = { plan ->
         if (plan.segments.isEmpty()) Text("高德未返回可用轨迹")
         else OutlinedButton(onClick = { pending = plan }) { Text("查看换乘地图") }
     })
+    awaitingConsent?.let { action ->
+        AlertDialog(
+            onDismissRequest = { awaitingConsent = null },
+            title = { Text(stringResource(R.string.transfer_privacy)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.transfer_privacy_text))
+                    AmapPolicyLink()
+                    Text("同意后将记住你的选择，可在设置的隐私政策中撤回。")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    awaitingConsent = null
+                    settings.transferConsent(true)
+                    action()
+                }) { Text("同意并查询") }
+            },
+            dismissButton = {
+                TextButton(onClick = { awaitingConsent = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     pending?.let { plan ->
         MapConsent("打开换乘地图") {
             pending = null

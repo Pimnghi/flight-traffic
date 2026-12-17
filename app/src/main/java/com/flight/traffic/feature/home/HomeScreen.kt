@@ -6,10 +6,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import com.flight.traffic.domain.model.RouteKey
-import com.flight.traffic.domain.model.directionLabel
-import com.flight.traffic.feature.favorite.FavoriteError
-import com.flight.traffic.feature.favorite.FavoriteState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -27,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -44,12 +39,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.BuildConfig
 import com.flight.traffic.R
-import com.flight.traffic.domain.model.HistoryEntry
-import com.flight.traffic.feature.search.HistoryRow
-import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.ui.PageTitle
-import com.flight.traffic.feature.search.RECENT_COUNT
-import com.flight.traffic.feature.search.SearchState
+import com.flight.traffic.ui.MenuChevron
 
 @Composable
 fun HomeScreen(city: String, nearby: NearbyStatus) {
@@ -82,19 +73,9 @@ fun HomeScreen(city: String, nearby: NearbyStatus) {
 @Composable
 internal fun TravelScreen(
     transfer: @Composable () -> Unit,
-    state: HomeUiState,
-    search: SearchState,
-    showRecent: Boolean,
+    demo: Boolean,
     nearby: NearbyStatus,
     onNearby: () -> Unit,
-    favorites: FavoriteState,
-    onSaved: () -> Unit,
-    onRoute: (RouteKey) -> Unit,
-    onReload: () -> Unit,
-    onHistory: () -> Unit,
-    onRepeat: (HistoryEntry) -> Unit,
-    onModeChange: (SearchMode) -> Unit,
-    onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
 ) {
     Column(
@@ -104,16 +85,18 @@ internal fun TravelScreen(
     ) {
         val section = Modifier.widthIn(max = 600.dp).fillMaxWidth()
         PageTitle(R.string.travel, section)
-        var planning by rememberSaveable { mutableStateOf(false) }
-        Box(section) {
-            QueryCard(state, search.demo, onModeChange, onQueryChange, onSearch, planning) { planning = it }
-        }
-        val transferState = rememberSaveableStateHolder()
-        if (planning) Box(section) {
-            transferState.SaveableStateProvider("transfer", transfer)
-        }
         Surface(modifier = section, shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(horizontal = 16.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onSearch).padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(R.drawable.ic_search), null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.search_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    MenuChevron(Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                HorizontalDivider()
                 Row(
                     Modifier.fillMaxWidth().clickable(onClick = onNearby).padding(vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -123,7 +106,7 @@ internal fun TravelScreen(
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.nearby), style = MaterialTheme.typography.titleMedium)
                         if (nearby is NearbyStatus.Ready && nearby.stops.isNotEmpty()) {
-                            if (nearby.center == null && search.demo) Text(stringResource(R.string.nearby_demo), style = MaterialTheme.typography.bodySmall)
+                            if (nearby.center == null && demo) Text(stringResource(R.string.nearby_demo), style = MaterialTheme.typography.bodySmall)
                             val first = nearby.stops.first()
                             Text(
                                 first.stop.name + " · " + stringResource(R.string.nearby_distance, first.meters),
@@ -133,59 +116,9 @@ internal fun TravelScreen(
                     }
                     Text(stringResource(R.string.nearby_all), color = MaterialTheme.colorScheme.primary)
                 }
-                HorizontalDivider()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_favorite), null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.favorites), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = onSaved) { Text(stringResource(R.string.all_saved)) }
-                }
-                when {
-                    favorites.failed -> FavoriteError(onReload)
-                    favorites.busy -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                    favorites.routes.isEmpty() -> Text(
-                        stringResource(R.string.favorites_empty),
-                        Modifier.padding(bottom = 16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    else -> favorites.routes.take(3).forEach { route ->
-                        TransitLabel(
-                            R.drawable.ic_bus, route.name,
-                            Modifier.fillMaxWidth().clickable { onRoute(route.key) }.padding(vertical = 10.dp),
-                        ) {
-                            Text(route.directionLabel(), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
-                HorizontalDivider()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_history), null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.recent), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = onHistory) { Text(stringResource(R.string.all_history)) }
-                }
-                if (!showRecent) {
-                    Text(
-                        stringResource(R.string.history_hidden),
-                        Modifier.padding(bottom = 16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                } else if (search.historyFailed || search.history.isEmpty()) {
-                    Text(
-                        stringResource(if (search.historyFailed) R.string.history_failed else R.string.recent_empty),
-                        Modifier.padding(bottom = 16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                } else {
-                    search.history.take(RECENT_COUNT).forEach { entry ->
-                        HistoryRow(entry, repeat = {
-                            planning = false
-                            onRepeat(it)
-                        })
-                    }
-                }
             }
         }
+        Box(section) { transfer() }
     }
 }
 
@@ -245,8 +178,6 @@ internal fun QueryCard(
     onModeChange: (SearchMode) -> Unit,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
-    planning: Boolean = false,
-    onPlanning: ((Boolean) -> Unit)? = null,
 ) {
     val focus = LocalFocusManager.current
     val fieldFocus = remember { FocusRequester() }
@@ -260,36 +191,26 @@ internal fun QueryCard(
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.search_label), style = MaterialTheme.typography.titleMedium)
-            Text(
-                when {
-                    demo -> stringResource(R.string.demo_notice)
-                    BuildConfig.WITH_AMAP -> "高德公交 · 可查询本地缓存"
-                    else -> stringResource(R.string.cache_notice)
-                },
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            if (demo || !BuildConfig.WITH_AMAP) {
+                Text(
+                    stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                val count = SearchMode.entries.size + if (onPlanning == null) 0 else 1
+                val count = SearchMode.entries.size
                 SearchMode.entries.forEachIndexed { index, mode ->
                     SegmentedButton(
-                        selected = !planning && state.mode == mode,
-                        onClick = { onPlanning?.invoke(false); onModeChange(mode) },
+                        selected = state.mode == mode,
+                        onClick = { onModeChange(mode) },
                         shape = SegmentedButtonDefaults.itemShape(index, count),
                     ) {
                         Text(stringResource(if (mode == SearchMode.ROUTE) R.string.routes else R.string.stops))
                     }
                 }
-                if (onPlanning != null) {
-                    SegmentedButton(
-                        selected = planning,
-                        onClick = { focus.clearFocus(); onPlanning(true) },
-                        shape = SegmentedButtonDefaults.itemShape(count - 1, count),
-                    ) { Text(stringResource(R.string.transfer)) }
-                }
             }
-            if (planning) return@Column
             Spacer(Modifier.height(12.dp))
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val stack = maxWidth < 290.dp * LocalDensity.current.fontScale
