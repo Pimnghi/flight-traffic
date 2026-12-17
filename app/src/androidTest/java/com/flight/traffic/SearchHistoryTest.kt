@@ -27,7 +27,7 @@ class SearchHistoryTest {
                 input = HomeUiState("珠海市"), showRecent = visible.value,
                 state = SearchState(demo = false, history = history),
                 onBack = {}, onMode = {}, onEdit = {}, onSubmit = {}, onDetail = {},
-                onRepeat = {}, onAllHistory = { opened = true }, onClear = {}, onReload = {},
+                onRepeat = {}, onAllHistory = { opened = true }, onReload = {},
             )
         }
         compose.onNode(hasText("香洲") and hasText("站点")).performScrollTo().assertIsDisplayed()
@@ -38,6 +38,6 @@ class SearchHistoryTest {
         for (text in listOf("最近搜索", "搜索历史", "全部记录", "清空", "香洲", "1路", "已隐藏最近搜索")) {
             compose.onNodeWithText(text).assertDoesNotExist()
         }
-        compose.onNodeWithText("公交查询").assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).assertIsDisplayed()
     }
 }

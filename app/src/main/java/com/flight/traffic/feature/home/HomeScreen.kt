@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
@@ -152,10 +153,9 @@ private fun CityBanner(city: String, nearby: NearbyStatus.Ready?, open: () -> Un
 }
 
 @Composable
-internal fun QueryCard(
+internal fun QueryField(
     state: HomeUiState,
     demo: Boolean,
-    onModeChange: (SearchMode) -> Unit,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
 ) {
@@ -168,79 +168,44 @@ internal fun QueryCard(
             onSearch()
         }
     }
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.search_label), style = MaterialTheme.typography.titleMedium)
-            if (demo || !BuildConfig.WITH_AMAP) {
-                Text(
-                    stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                val count = SearchMode.entries.size
-                SearchMode.entries.forEachIndexed { index, mode ->
-                    SegmentedButton(
-                        selected = state.mode == mode,
-                        onClick = { onModeChange(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index, count),
-                    ) {
-                        Text(stringResource(if (mode == SearchMode.ROUTE) R.string.routes else R.string.stops))
-                    }
+    val hint = if (state.mode == SearchMode.ROUTE) R.string.route_hint else R.string.stop_hint
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextField(
+            value = state.query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus),
+            placeholder = { Text(stringResource(hint)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp)) },
+            singleLine = true,
+            shape = androidx.compose.foundation.shape.CircleShape,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
+            trailingIcon = if (state.query.isEmpty()) null else {
+                {
+                        val label = stringResource(R.string.clear_query)
+                        IconButton(
+                            onClick = {
+                                onQueryChange("")
+                                fieldFocus.requestFocus()
+                                keyboard?.show()
+                            },
+                            modifier = Modifier.semantics { contentDescription = label },
+                        ) { Text("×", style = MaterialTheme.typography.titleLarge) }
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val stack = maxWidth < 290.dp * LocalDensity.current.fontScale
-                val hint = if (state.mode == SearchMode.ROUTE) R.string.route_hint else R.string.stop_hint
-                val field: @Composable (Modifier) -> Unit = { modifier ->
-                    OutlinedTextField(
-                        value = state.query,
-                        onValueChange = onQueryChange,
-                        modifier = modifier.focusRequester(fieldFocus),
-                        label = { Text(stringResource(hint)) },
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.medium,
-                        trailingIcon = if (state.query.isEmpty()) null else {
-                            {
-                                val label = stringResource(R.string.clear_query)
-                                IconButton(
-                                    onClick = {
-                                        onQueryChange("")
-                                        fieldFocus.requestFocus()
-                                        keyboard?.show()
-                                    },
-                                    modifier = Modifier.semantics { contentDescription = label },
-                                ) { Text("×", style = MaterialTheme.typography.titleLarge) }
-                            }
-                        },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { submit() }),
-                    )
-                }
-                val button: @Composable (Modifier) -> Unit = { modifier ->
-                    Button(
-                        onClick = submit,
-                        enabled = state.canSearch,
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = modifier.heightIn(min = 56.dp),
-                    ) { Text(stringResource(R.string.search)) }
-                }
-                if (stack) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        field(Modifier.fillMaxWidth())
-                        button(Modifier.fillMaxWidth())
-                    }
-                } else {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        field(Modifier.weight(1f))
-                        button(Modifier)
-                    }
-                }
-            }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { submit() }),
+        )
+        if (demo || !BuildConfig.WITH_AMAP) {
+            Text(
+                stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

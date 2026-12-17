@@ -1,10 +1,9 @@
 package com.flight.traffic.feature.favorite
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
+import com.flight.traffic.ui.HeaderTab
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,9 +51,9 @@ internal fun FavoriteScreen(
                 PageTitle(R.string.saved, Modifier.weight(1f))
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
                     Row(Modifier.selectableGroup()) {
-                        FavoriteTab(R.drawable.ic_bus, stringResource(R.string.saved_routes, state.routes.size), tab == 0) { tab = 0 }
-                        FavoriteTab(R.drawable.ic_pin, stringResource(R.string.saved_stops, state.stops.size), tab == 1) { tab = 1 }
-                        FavoriteTab(R.drawable.ic_transfer, "换乘（${state.plans.size}）", tab == 2) { tab = 2 }
+                        HeaderTab(R.drawable.ic_bus, stringResource(R.string.saved_routes, state.routes.size), tab == 0) { tab = 0 }
+                        HeaderTab(R.drawable.ic_pin, stringResource(R.string.saved_stops, state.stops.size), tab == 1) { tab = 1 }
+                        HeaderTab(R.drawable.ic_transfer, "换乘（${state.plans.size}）", tab == 2) { tab = 2 }
                     }
                 }
             }
@@ -106,24 +105,6 @@ internal fun FavoriteScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun FavoriteTab(icon: Int, label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.size(40.dp),
-        shape = CircleShape,
-        color = if (selected) colors.primaryContainer else colors.surface,
-        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
-    ) {
-        Box(
-            Modifier.fillMaxSize().selectable(selected, role = Role.Tab, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(icon), label, Modifier.size(20.dp))
         }
     }
 }

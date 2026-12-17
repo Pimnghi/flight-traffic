@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
-import com.flight.traffic.feature.settings.LinkRow
 import com.flight.traffic.feature.settings.CardNote
 import com.flight.traffic.domain.model.RouteKey
 import com.flight.traffic.ui.TransitLabel
@@ -23,9 +22,16 @@ import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.ui.HeaderIconButton
 import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.domain.model.SearchKind
-import com.flight.traffic.domain.model.TransitKey
+import com.flight.traffic.data.repository.SearchResult
 import com.flight.traffic.feature.home.HomeUiState
-import com.flight.traffic.feature.home.QueryCard
+import com.flight.traffic.feature.home.QueryField
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import com.flight.traffic.ui.HeaderTab
+import com.flight.traffic.feature.settings.SettingsGroup
+import com.flight.traffic.feature.settings.SettingsTextInset
+import com.flight.traffic.ui.MenuChevron
+import androidx.compose.foundation.clickable
 
 @Composable
 internal fun SearchScreen(
@@ -36,10 +42,9 @@ internal fun SearchScreen(
     onMode: (SearchKind) -> Unit,
     onEdit: (String) -> Unit,
     onSubmit: () -> Unit,
-    onDetail: (TransitKey) -> Unit,
+    onDetail: (SearchResult) -> Unit,
     onRepeat: (HistoryEntry) -> Unit,
     onAllHistory: () -> Unit,
-    onClear: () -> Unit,
     onReload: () -> Unit,
 ) {
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -47,14 +52,25 @@ internal fun SearchScreen(
         if (state.results is Results.Loading) scroll.scrollToItem(0)
     }
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        TrafficHeader(stringResource(R.string.search_title), onBack, stringResource(R.string.back_home))
+        TrafficHeader(stringResource(R.string.search_title), onBack, stringResource(R.string.back_home)) {
+            Surface(Modifier.padding(end = 8.dp), shape = CircleShape) {
+                Row(Modifier.selectableGroup()) {
+                    HeaderTab(R.drawable.ic_bus, stringResource(R.string.routes), input.mode == SearchKind.ROUTE) {
+                        onMode(SearchKind.ROUTE)
+                    }
+                    HeaderTab(R.drawable.ic_pin, stringResource(R.string.stops), input.mode == SearchKind.STOP) {
+                        onMode(SearchKind.STOP)
+                    }
+                }
+            }
+        }
         LazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
             state = scroll,
             contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { QueryCard(input, state.demo, onMode, onEdit, onSubmit) }
+            item { QueryField(input, state.demo, onEdit, onSubmit) }
             if (state.demo) item { Text(stringResource(R.string.demo_help), style = MaterialTheme.typography.bodyMedium) }
             when (val results = state.results) {
                 Results.Idle -> Unit
@@ -76,7 +92,7 @@ internal fun SearchScreen(
                     }
                     items(results.items) { result ->
                         Surface(
-                            onClick = { onDetail(result.key) },
+                            onClick = { onDetail(result) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium,
                         ) {
@@ -99,27 +115,35 @@ internal fun SearchScreen(
             }
             if (state.history.isEmpty()) return@LazyColumn
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.recent), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    ClearHistoryButton(input.city, onClear)
-                }
-            }
-            item {
-                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                    Column {
-                        state.history.take(RECENT_COUNT).forEachIndexed { index, entry ->
-                            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp))
-                            HistoryRow(entry, onRepeat)
+                Column(Modifier.padding(top = 16.dp)) {
+                    SettingsGroup(R.string.recent) {
+                        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+                            Column {
+                                state.history.take(RECENT_COUNT).forEach { entry ->
+                                    HistoryRow(entry, onRepeat)
+                                    HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                                }
+                                HistoryLinkRow(onAllHistory)
+                            }
                         }
                     }
                 }
             }
-            item {
-                Surface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = MaterialTheme.shapes.large) {
-                    LinkRow(R.string.all_history, R.drawable.ic_history, onOpen = onAllHistory)
-                }
-            }
         }
+    }
+}
+
+@Composable
+private fun HistoryLinkRow(onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onOpen)
+            .padding(horizontal = SettingsTextInset, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_history), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.all_history), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        MenuChevron(Modifier.size(16.dp), MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -137,7 +161,7 @@ internal fun HistoryScreen(
     var pendingId by rememberSaveable { mutableStateOf<Long?>(null) }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TrafficHeader(stringResource(R.string.all_history), onBack) {
-            if (state.history.isNotEmpty()) ClearHistoryButton(city, onClear, iconOnly = true)
+            if (state.history.isNotEmpty()) ClearHistoryButton(city, onClear)
         }
         LazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
@@ -185,20 +209,16 @@ internal fun HistoryScreen(
 }
 
 @Composable
-private fun ClearHistoryButton(city: String, onClear: () -> Unit, iconOnly: Boolean = false) {
+private fun ClearHistoryButton(city: String, onClear: () -> Unit) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     val label = stringResource(R.string.clear_history)
-    if (iconOnly) {
-        Box(Modifier.padding(end = 4.dp)) {
-            HeaderIconButton(
-                icon = R.drawable.ic_trash,
-                label = label,
-                onClick = { confirming = true },
-                tint = MaterialTheme.colorScheme.error,
-            )
-        }
-    } else {
-        TextButton(onClick = { confirming = true }) { Text(label) }
+    Box(Modifier.padding(end = 4.dp)) {
+        HeaderIconButton(
+            icon = R.drawable.ic_trash,
+            label = label,
+            onClick = { confirming = true },
+            tint = MaterialTheme.colorScheme.error,
+        )
     }
     if (confirming) {
         AlertDialog(

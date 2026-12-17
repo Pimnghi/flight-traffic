@@ -64,7 +64,6 @@ internal class LineViewModel(
     val local get() = query?.local == true
     val direct get() = query?.direct == true
     val recordsHistory get() = record != null
-    private var recorded = false
     private val currentStation = MutableStateFlow<SelectedStation?>(null)
     val station = currentStation.asStateFlow()
     private val parents = ArrayDeque<Pair<SelectedLine, SelectedStation?>>()
@@ -235,7 +234,6 @@ internal class LineViewModel(
     fun open(keyword: String) {
         if (keyword.isBlank()) return
         close()
-        recorded = false
         mutable.value = LineState.Consent(if (mode == SearchMode.ROUTE) keyword.routeKeyword() else keyword.trim())
     }
 
@@ -274,6 +272,16 @@ internal class LineViewModel(
         mutable.value = LineState.Closed
     }
 
+    fun viewResult(route: BusRoute) {
+        record?.invoke(SearchMode.ROUTE, route.name)
+        select(route)
+    }
+
+    fun viewResult(info: StationInfo) {
+        record?.invoke(SearchMode.STOP, info.stop.name)
+        openStation(info)
+    }
+
     fun load(keyword: String, page: Int, localOnly: Boolean = false) {
         job?.cancel()
         val pending = LineState.Query(keyword, page, local = localOnly)
@@ -288,10 +296,6 @@ internal class LineViewModel(
             )
             if (mutable.value === pending) {
                 mutable.value = response
-                if (!recorded && page == 1 && response.result != null) {
-                    recorded = true
-                    record?.invoke(mode, keyword)
-                }
             }
         }
     }

@@ -43,10 +43,10 @@ import com.flight.traffic.domain.repository.LinePage
 internal fun onlineSearch(repository: TransitRepository, history: SearchViewModel): SearchActions {
     val app = LocalContext.current.applicationContext
     val lines = viewModel(key = "online-routes") {
-        LineViewModel(AmapLineSearch(app), repository, SearchMode.ROUTE, history::record)
+        LineViewModel(AmapLineSearch(app), repository, SearchMode.ROUTE, history::recordViewed)
     }
     val stops = viewModel(key = "online-stops") {
-        LineViewModel(AmapLineSearch(app), repository, SearchMode.STOP, history::record)
+        LineViewModel(AmapLineSearch(app), repository, SearchMode.STOP, history::recordViewed)
     }
     OnlineDialogs(lines, SearchMode.ROUTE)
     OnlineDialogs(stops, SearchMode.STOP)
@@ -139,7 +139,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
                     result is StationPage -> {
                         if (result.stations.isEmpty()) item { TrafficStatus("未找到匹配站点，请尝试其他站名") }
                         items(result.stations) { info ->
-                            StationRow(info, info.stop.name in duplicates) { model.openStation(info) }
+                            StationRow(info, info.stop.name in duplicates) { model.viewResult(info) }
                         }
                     }
                     result is LinePage && result.routes.isEmpty() -> item {
@@ -149,7 +149,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, mode: Sear
                         HorizontalDivider()
                         TransitLabel(
                             R.drawable.ic_bus, route.name,
-                            Modifier.fillMaxWidth().testTag("onlineRow").clickable { model.select(route) }.padding(vertical = 8.dp),
+                            Modifier.fillMaxWidth().testTag("onlineRow").clickable { model.viewResult(route) }.padding(vertical = 8.dp),
                         ) {
                             val exact = route.name.matchesLineQuery(query.keyword)
                             if (route.regionHint) Text(stringResource(R.string.region_check), color = MaterialTheme.colorScheme.error)

@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal const val RECENT_COUNT = 3
+internal const val RECENT_COUNT = 5
 private const val HISTORY_BATCH = 50
 
 internal interface SearchActions {
@@ -80,7 +80,7 @@ class SearchViewModel(
         mutable.update { it.copy(results = Results.Idle) }
     }
 
-    fun submit(kind: SearchKind, input: String, record: Boolean = true) {
+    fun submit(kind: SearchKind, input: String) {
         val keyword = input.trim()
         if (keyword.isBlank()) return
         queryJob?.cancel()
@@ -95,12 +95,15 @@ class SearchViewModel(
             }
             ensureActive()
             mutable.update { it.copy(results = result) }
-            if (record && result is Results.Ready) this@SearchViewModel.record(kind, keyword)
         }
     }
 
-    fun record(kind: SearchKind, keyword: String) = changeHistory {
-        repository.recordSearch(city, kind, keyword)
+    fun recordViewed(kind: SearchKind, name: String) = changeHistory {
+        val label = when (kind) {
+            SearchKind.ROUTE -> name.substringBefore('(').substringBefore('（').trim().ifEmpty { name }
+            SearchKind.STOP -> name
+        }
+        repository.recordSearch(city, kind, label)
     }
 
     fun refresh() = changeHistory {}

@@ -364,7 +364,7 @@ private fun TrafficContent(
             composable("search") { page ->
                 LaunchedEffect(page) {
                     if (online == null && page.savedStateHandle.get<Boolean>("submitted") == true && search.state.value.results == Results.Idle) {
-                        search.submit(input.mode, input.query, record = false)
+                        search.submit(input.mode, input.query)
                     }
                 }
                 SearchScreen(
@@ -385,13 +385,16 @@ private fun TrafficContent(
                         home.editQuery(it)
                     },
                     onSubmit = ::submit,
-                    onDetail = { openDetail(it) },
+                    onDetail = { result ->
+                        val kind = if (result.key is RouteKey) SearchKind.ROUTE else SearchKind.STOP
+                        search.recordViewed(kind, result.title)
+                        openDetail(result.key)
+                    },
                     onRepeat = ::repeatSearch,
                     onAllHistory = {
                         focus.clearFocus()
                         nav.navigate("search/history") { launchSingleTop = true }
                     },
-                    onClear = search::clear,
                     onReload = search::refresh,
                 )
             }

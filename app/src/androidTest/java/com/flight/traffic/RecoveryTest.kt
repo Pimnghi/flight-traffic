@@ -31,7 +31,7 @@ class RecoveryTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun historyExpandsInBatchesAndReturnsToThree() {
+    fun historyExpandsInBatchesAndReturnsToFive() {
         DatabaseHelper(compose.activity, null).use { db ->
             val repo = SQLiteTransitRepository(db)
             val network = Network("test", "fixture")
@@ -40,7 +40,7 @@ class RecoveryTest {
             }
             val model = SearchViewModel(repo, SearchCatalog(repo, network, false))
             fun awaitSize(count: Int) = compose.waitUntil(5000) { model.state.value.history.size == count }
-            awaitSize(3)
+            awaitSize(5)
             compose.runOnIdle { model.showFullHistory(true) }
             awaitSize(50)
             compose.runOnIdle { model.loadMoreHistory() }
@@ -51,7 +51,7 @@ class RecoveryTest {
             assertEquals(101, model.state.value.history.distinctBy { it.id }.size)
             compose.runOnIdle {
                 model.showFullHistory(false)
-                assertEquals(3, model.state.value.history.size)
+                assertEquals(5, model.state.value.history.size)
                 model.viewModelScope.cancel()
             }
         }
@@ -130,12 +130,12 @@ class RecoveryTest {
     fun activityRecreationKeepsUnsubmittedStationInput() {
         compose.onNodeWithText("出行").performClick()
         compose.onNodeWithText("搜索").performClick()
-        compose.onNodeWithText("查站点").performClick()
+        compose.onNodeWithContentDescription("查站点").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("测试站点")
         compose.waitForIdle()
         compose.activityRule.scenario.recreate()
         compose.waitUntil(5000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("查站点").assertIsSelected()
+        compose.onNodeWithContentDescription("查站点").assertIsSelected()
         compose.onNode(hasSetTextAction()).assertTextContains("测试站点")
     }
 

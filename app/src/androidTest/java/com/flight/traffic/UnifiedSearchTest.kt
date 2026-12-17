@@ -73,11 +73,28 @@ class UnifiedSearchTest {
         input.performImeAction()
         click("取消")
         runBlocking { assertTrue(repo.history(network.city).isEmpty()) }
-        click("查询")
+        compose.onNode(hasSetTextAction()).performImeAction()
         click("仅查本地缓存")
         waitNode(hasText("本地缓存", substring = true))
         click("关闭")
-        runBlocking { assertEquals("测试", repo.history(network.city).single().keyword) }
+        runBlocking { assertTrue(repo.history(network.city).isEmpty()) }
+    }
+
+    @Test
+    fun cachedResultRecordsOnlyOpenedRoute() {
+        val repo = isolated()
+        val route = BusRoute(RouteKey(network, "test5", "out"), "5路(甲站--乙站)", 1, number = "5")
+        runBlocking { repo.saveRoute(RouteDetail(route, emptyList())) }
+        click("出行")
+        click("搜索")
+        compose.onNode(hasSetTextAction()).performTextReplacement("5")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        click("仅查本地缓存")
+        val row = waitNode(hasTestTag("onlineRow"))
+        runBlocking { assertTrue(repo.history(network.city).isEmpty()) }
+        row.performClick()
+        compose.waitUntil(5000) { runBlocking { repo.history(network.city).isNotEmpty() } }
+        runBlocking { assertEquals("5路", repo.history(network.city).single().keyword) }
     }
 
     @Test
@@ -127,9 +144,9 @@ class UnifiedSearchTest {
         waitNode(hasContentDescription("返回") and hasClickAction()).performClick()
         click("出行")
         click("搜索")
-        compose.onNodeWithText("查站点").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("查站点").performClick()
         input.performTextReplacement("香洲")
-        click("查询")
+        compose.onNode(hasSetTextAction()).performImeAction()
         click("同意并查询")
         waitNode(hasTestTag("stationRow")).performClick()
         click("收藏站点")
@@ -139,7 +156,7 @@ class UnifiedSearchTest {
         compose.onNodeWithContentDescription("返回出行页").performClick()
         val stop = runBlocking { repo.favoriteStops(network).single() }
         click("收藏")
-        click("站点（1）")
+        compose.onNodeWithContentDescription("站点（1）").performClick()
         click(stop.name)
         waitNode(hasText("本地缓存", substring = true))
         click("更新缓存")
@@ -158,7 +175,7 @@ class UnifiedSearchTest {
         compose.onNodeWithText("全部记录").performScrollTo().performClick()
         waitNode(hasText("1路")).performScrollTo().performTouchInput { longClick() }
         click("删除")
-        waitNode(hasText("香洲")).performScrollTo().performTouchInput { longClick() }
+        waitNode(hasText(stop.name)).performScrollTo().performTouchInput { longClick() }
         click("删除")
         compose.waitUntil(5000) { runBlocking { repo.history(network.city).isEmpty() } }
     }
