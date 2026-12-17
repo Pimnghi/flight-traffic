@@ -86,7 +86,7 @@ internal fun TimelineRow(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val diameter = 32.dp
+    val diameter = 20.dp
     Row(
         modifier.fillMaxWidth().heightIn(min = 52.dp).padding(insets)
             .drawBehind {
