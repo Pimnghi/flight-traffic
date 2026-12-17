@@ -1,6 +1,8 @@
 package com.flight.traffic.feature.navigation
 
 import android.net.Uri
+import android.view.HapticFeedbackConstants
+import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.createSavedStateHandle
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.TransitRepository
@@ -156,7 +158,8 @@ private fun TrafficContent(
     val searching = entry?.destination?.route == "search"
     LaunchedEffect(search, searching) { search.showFullHistory(searching) }
 
-    fun selectTab(tab: Tab) {
+    val view = LocalView.current
+    fun selectTab(tab: Tab, fromBarClick: Boolean = false) {
         if (!showBar) return
         focus.clearFocus()
         if (nav.currentDestination?.route != tab.route) {
@@ -164,6 +167,9 @@ private fun TrafficContent(
                 popUpTo(Tab.HOME.route) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
+            }
+            if (fromBarClick && nav.currentDestination?.route == tab.route) {
+                view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             }
         }
     }
@@ -222,7 +228,7 @@ private fun TrafficContent(
                 exit = shrinkVertically(tween(PAGE_SLIDE_MS), shrinkTowards = Alignment.Top),
             ) {
                 if (preferences.values.floatingNavigation) {
-                    FloatingTabBar(selected) { selectTab(it) }
+                    FloatingTabBar(selected) { selectTab(it, fromBarClick = true) }
                 } else NavigationBar {
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
@@ -230,7 +236,7 @@ private fun TrafficContent(
                             colors = NavigationBarItemDefaults.colors(
                                 selectedTextColor = MaterialTheme.colorScheme.primary,
                             ),
-                            onClick = { selectTab(tab) },
+                            onClick = { selectTab(tab, fromBarClick = true) },
                             icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                             label = { Text(stringResource(tab.label)) },
                         )
