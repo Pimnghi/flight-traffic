@@ -21,15 +21,19 @@ import com.flight.traffic.domain.model.City
 import com.flight.traffic.ui.theme.sectionTitle
 
 private val initials = cityDirectory.keys.toList()
+private val indexInset = 10.dp
+private val indexWidth = 32.dp
+private val pageInset = 16.dp
+private val cityEndInset = indexWidth + indexInset - pageInset
 
 @Composable
 internal fun CityPicker(current: City, onSelect: (City) -> Unit) {
     val state = rememberLazyListState()
-    Row(Modifier.widthIn(max = 600.dp).fillMaxSize().padding(start = 16.dp)) {
+    Box(Modifier.widthIn(max = 600.dp).fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
         LazyColumn(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize(),
             state = state,
-            contentPadding = PaddingValues(vertical = 16.dp),
+            contentPadding = PaddingValues(pageInset),
             verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
         ) {
             item(key = "current") {
@@ -53,7 +57,14 @@ internal fun CityPicker(current: City, onSelect: (City) -> Unit) {
                         )
                         Surface(shape = MaterialTheme.shapes.large) {
                             Column {
-                                names.forEach { name -> CityRow(name, current, onSelect) }
+                                names.forEachIndexed { index, name ->
+                                    if (index > 0) {
+                                        HorizontalDivider(
+                                            Modifier.padding(start = SettingsTextInset, end = cityEndInset),
+                                        )
+                                    }
+                                    CityRow(name, current, onSelect)
+                                }
                             }
                         }
                     }
@@ -73,7 +84,8 @@ private fun CityRow(name: String, current: City, onSelect: (City) -> Unit) {
         Modifier.selectable(city == current, role = Role.RadioButton) { onSelect(city) }
     }
     Row(
-        Modifier.fillMaxWidth().then(action).heightIn(min = 48.dp).padding(horizontal = SettingsTextInset, vertical = 10.dp),
+        Modifier.fillMaxWidth().then(action).heightIn(min = 48.dp)
+            .padding(start = SettingsTextInset, end = cityEndInset, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -89,7 +101,7 @@ private fun CityRow(name: String, current: City, onSelect: (City) -> Unit) {
 private fun AlphabetIndex(state: LazyListState) {
     val active = initials.getOrNull(state.firstVisibleItemIndex - 1)
     BoxWithConstraints(
-        Modifier.width(40.dp).fillMaxHeight().padding(vertical = 8.dp),
+        Modifier.padding(end = indexInset).width(indexWidth).fillMaxHeight().padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         val slot = (maxHeight / initials.size).coerceAtMost(24.dp)
