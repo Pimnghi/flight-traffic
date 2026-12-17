@@ -14,7 +14,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import com.flight.traffic.R
 import com.flight.traffic.feature.detail.RouteNotes
-import com.flight.traffic.feature.detail.RouteSchedule
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.ui.semantics.contentDescription
+import com.flight.traffic.feature.settings.CardNote
+import com.flight.traffic.feature.settings.SettingValueRow
+import com.flight.traffic.feature.settings.SettingsChevron
+import com.flight.traffic.feature.settings.SettingsGroupGap
+import com.flight.traffic.feature.settings.SettingsTextInset
+import com.flight.traffic.ui.theme.sectionTitle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.flight.traffic.ui.LoadingPage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amap.api.maps.CameraUpdateFactory
@@ -45,7 +53,7 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
     var consent by remember { mutableStateOf(false) }
     LoadingPage(selected.data == null && selected.error == null, header = {
         TrafficHeader(
-            "高德公交", dismiss,
+            stringResource(R.string.line_detail), dismiss,
             if (fromStation) "返回站点" else if (model.direct) "返回" else "返回线路",
         ) {
             val exists = saved != null && selected.route.key in saved
@@ -66,9 +74,6 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
             )
         }
     }) {
-        if ((model.local || selected.offline) && selected.data != null) {
-            CacheNotice(model, selected.data.detail.route.updatedAt)
-        }
         if (selected.error != null) {
             Text(if (model.local && selected.offline && selected.data == null) "无法读取本地线路" else selected.error.description() +
                 if (selected.offline) " · 当前显示本地缓存" else "")
@@ -117,35 +122,90 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
             }
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = SecondaryContentPadding) {
+    LazyColumn(
+        Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("routeList"),
+        state = list,
+        contentPadding = SecondaryContentPadding,
+    ) {
+        // Keep the summary in one item so map marker i scrolls to list item i + 1.
         item {
-            Text(route.name, Modifier.testTag("detailName"), style = MaterialTheme.typography.titleLarge)
-            route.number?.let { Text(stringResource(R.string.route_number, it)) }
-            Text(route.directionLabel(), Modifier.testTag("detailDirection"))
-            RouteNotes(data.detail)
-            RouteSchedule(route)
-            Text(stringResource(R.string.route_stop_count, stops.size), Modifier.testTag("stopCount"), color = MaterialTheme.colorScheme.primary)
-            if (showMap && data.path.size < 2) Text("暂无轨迹，仅展示可用站点")
+            Column(Modifier.padding(bottom = SettingsGroupGap)) {
+                Text(
+                    route.name, Modifier.testTag("detailName").padding(horizontal = SettingsTextInset),
+                    style = MaterialTheme.typography.sectionTitle,
+                    fontSize = 24.sp,
+                    lineHeight = 32.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                RouteNotes(data.detail)
+                Spacer(Modifier.height(8.dp))
+                RouteInfoCard(
+                    R.string.origin, route.origin,
+                    R.string.destination, route.destination,
+                    Modifier.testTag("detailDirection").semantics(mergeDescendants = true) {},
+                )
+                Spacer(Modifier.height(SettingsGroupGap))
+                RouteInfoCard(R.string.first_bus, route.firstLabel, R.string.last_bus, route.lastLabel)
+                Spacer(Modifier.height(SettingsGroupGap))
+                RouteInfoCard(R.string.fare, route.fareLabel)
+                if (showMap && data.path.size < 2) CardNote("暂无轨迹，仅展示可用站点")
+            }
         }
         itemsIndexed(stops) { index, stop ->
+            val corners = MaterialTheme.shapes.large
+            val square = CornerSize(0.dp)
+            val first = index == 0
+            val last = index == stops.lastIndex
+            val openLabel = stringResource(R.string.station_details)
             Surface(
+                shape = corners.copy(
+                    topStart = if (first) corners.topStart else square,
+                    topEnd = if (first) corners.topEnd else square,
+                    bottomStart = if (last) corners.bottomStart else square,
+                    bottomEnd = if (last) corners.bottomEnd else square,
+                ),
                 color = if (selected == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth().testTag("stop-$index")
                     .semantics { this.selected = selected == index }
-                    .clickable { selected = index },
+                    .clickable { if (showMap) selected = index else onStation(stop) },
             ) {
-                StopNodeRow(index, stops.lastIndex) {
-                    val endpoint = when (index) {
-                        0 -> " · 起点"
-                        stops.lastIndex -> " · 终点"
-                        else -> ""
-                    }
-                    Text("${stop.name}$endpoint" + if (showMap && stop.latitude == null) " · 暂无坐标" else "",
-                        Modifier.weight(1f).padding(vertical = 10.dp))
-                    TextButton(onClick = { onStation(stop) }, modifier = Modifier.testTag("openStop-$index")) {
-                        Text(stringResource(R.string.station_details))
-                    }
+                StopNodeRow(index, stops.lastIndex, insets = PaddingValues(start = SettingsTextInset, end = 4.dp)) {
+                    Text(
+                        stop.name + if (showMap && stop.latitude == null) " · 暂无坐标" else "",
+                        Modifier.weight(1f).padding(vertical = 10.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    IconButton(
+                        onClick = { onStation(stop) },
+                        modifier = Modifier.testTag("openStop-$index")
+                            .semantics { contentDescription = "${stop.name}，$openLabel" },
+                    ) { SettingsChevron() }
                 }
+            }
+        }
+        item {
+            Box(Modifier.testTag("stopCount").semantics(mergeDescendants = true) {}) {
+                CardNote(stringResource(R.string.route_stop_count, stops.size))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RouteInfoCard(
+    label: Int,
+    value: String?,
+    secondLabel: Int? = null,
+    secondValue: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    val unknown = stringResource(R.string.unknown_value)
+    Surface(shape = MaterialTheme.shapes.large, modifier = modifier) {
+        Column {
+            SettingValueRow(stringResource(label), value?.takeIf { it.isNotBlank() } ?: unknown)
+            if (secondLabel != null) {
+                HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                SettingValueRow(stringResource(secondLabel), secondValue?.takeIf { it.isNotBlank() } ?: unknown)
             }
         }
     }

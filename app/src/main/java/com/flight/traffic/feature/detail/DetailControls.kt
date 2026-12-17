@@ -58,12 +58,13 @@ internal fun StopNodeRow(
     index: Int,
     lastIndex: Int,
     modifier: Modifier = Modifier,
+    insets: PaddingValues = PaddingValues(horizontal = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val endpoint = index == 0 || index == lastIndex
     Row(
-        modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp)
+        modifier.fillMaxWidth().heightIn(min = 52.dp).padding(insets)
             .drawBehind {
                 val x = 16.dp.toPx()
                 val start = if (index == 0) center.y else 0f

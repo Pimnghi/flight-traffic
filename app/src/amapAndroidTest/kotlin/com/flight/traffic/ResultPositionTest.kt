@@ -78,11 +78,28 @@ class ResultPositionTest {
             compose.runOnIdle { model.openSaved(key) }
             compose.waitUntil(5000) { compose.onAllNodesWithText("重新读取").fetchSemanticsNodes().isNotEmpty() }
             runBlocking {
-                repo.saveRoute(RouteDetail(BusRoute(key, "测试线路", 100, "57"), emptyList()))
+                val route = BusRoute(key, "测试线路", 100, "57", "测试站1", "测试站30", "06:00", "22:00", "2")
+                val stops = (1..30).map { BusStop(StopKey(key.network, "stop$it"), "测试站$it", 100) }
+                repo.saveRoute(RouteDetail(route, stops))
             }
             compose.onNodeWithText("重新读取").performClick()
-            compose.waitUntil(5000) { compose.onAllNodesWithText("线路编号 57").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(5000) { compose.onAllNodesWithTag("detailName").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("detailName").assertTextEquals("测试线路")
+            compose.onNodeWithText("线路详情").assertIsDisplayed()
+            compose.onNodeWithText("线路编号 57").assertDoesNotExist()
+            compose.onNodeWithText("更新缓存").assertDoesNotExist()
+            compose.onNodeWithText("本地缓存", substring = true).assertDoesNotExist()
+            compose.onNodeWithTag("detailDirection").assertTextEquals("起点", "测试站1", "终点", "测试站30")
+            compose.onNodeWithText("首班").assertExists()
+            compose.onNodeWithText("末班").assertExists()
+            compose.onNodeWithText("票价").assertExists()
+            compose.onNodeWithTag("routeList").performScrollToNode(hasTestTag("stopCount"))
+            compose.onNodeWithText("沿途 30 站").assertIsDisplayed()
+            compose.onNodeWithText("站点详情").assertDoesNotExist()
+            compose.onNodeWithTag("openStop-29").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithTag("stationName").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("stationName").assertTextEquals("测试站30")
+            compose.onNodeWithContentDescription("返回").performClick()
             compose.onNodeWithContentDescription("返回").performClick()
         }
     }

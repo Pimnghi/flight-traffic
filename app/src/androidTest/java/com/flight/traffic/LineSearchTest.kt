@@ -58,20 +58,30 @@ class LineSearchTest {
             return value
         }
         check(read("detailName").startsWith("1路"))
-        val direction = read("detailDirection")
-        read("stopCount")
+        fun direction(): String {
+            val values = compose.onNodeWithTag("detailDirection").fetchSemanticsNode().config[SemanticsProperties.Text]
+            return "${values[1].text} → ${values[3].text}"
+        }
+        fun checkStopCount() {
+            compose.onNodeWithTag("routeList").performScrollToNode(hasTestTag("stopCount"))
+            read("stopCount")
+            compose.onNodeWithTag("routeList").performScrollToIndex(0)
+        }
+        val before = direction()
+        checkStopCount()
         compose.onNodeWithContentDescription("查看线路地图").performClick()
         compose.onNodeWithText("同意并打开").performClick()
-        check(read("routeMapLoaded") == direction)
-        compose.onNodeWithTag("stop-0").performScrollTo().performClick()
+        check(read("routeMapLoaded") == before)
+        compose.onNodeWithTag("routeList").performScrollToNode(hasTestTag("stop-0"))
+        compose.onNodeWithTag("stop-0").performClick()
         compose.onNodeWithTag("stop-0").assertIsSelected()
         compose.onNodeWithContentDescription("切换方向").performClick()
         compose.waitUntil(35000) {
             compose.onAllNodesWithTag("detailDirection").fetchSemanticsNodes()
-                .any { it.config[SemanticsProperties.Text].first().text != direction }
+                .isNotEmpty() && direction() != before
         }
-        check(read("detailDirection") == direction.split(" → ").reversed().joinToString(" → "))
-        read("stopCount")
-        check(read("routeMapLoaded") == direction.split(" → ").reversed().joinToString(" → "))
+        check(direction() == before.split(" → ").reversed().joinToString(" → "))
+        checkStopCount()
+        check(read("routeMapLoaded") == before.split(" → ").reversed().joinToString(" → "))
     }
 }

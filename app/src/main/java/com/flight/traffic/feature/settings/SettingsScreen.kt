@@ -199,9 +199,17 @@ internal fun SettingValueRow(label: String, value: String, showDropdown: Boolean
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.titleMedium)
+        Row(
+            Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+        ) {
+            Text(
+                value, Modifier.weight(1f, fill = false),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (showDropdown) {
                 Icon(
                     painterResource(R.drawable.ic_chevrons_vertical),
@@ -235,12 +243,18 @@ internal fun LinkRow(label: Int, icon: Int, summary: String? = null, onOpen: () 
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
-            MenuChevron(
-                modifier = Modifier.size(with(LocalDensity.current) { style.fontSize.toDp() }),
-                tint = color,
-            )
+            SettingsChevron()
         }
     }
+}
+
+@Composable
+internal fun SettingsChevron() {
+    val style = MaterialTheme.typography.bodyLarge
+    MenuChevron(
+        modifier = Modifier.size(with(LocalDensity.current) { style.fontSize.toDp() }),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

@@ -27,7 +27,7 @@ class DetailLayoutTest {
             SlidingPageDialog({}) { close ->
                 Surface(Modifier.fillMaxSize(), color = Color.White) {
                     Column(Modifier.safeDrawingPadding()) {
-                        TrafficHeader("高德公交", close) {
+                        TrafficHeader("线路详情", close) {
                             DetailActions(
                                 saved = saved.value,
                                 favoriteEnabled = true,
