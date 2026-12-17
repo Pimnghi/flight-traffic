@@ -38,8 +38,8 @@ internal fun settingsViewModel(): SettingsViewModel {
 
 internal enum class SettingsSection(val route: String, val title: Int, val icon: Int) {
     CITY("settings/city", R.string.settings_city, R.drawable.ic_pin),
-    THEME("theme", R.string.theme_style, R.drawable.ic_brush),
-    TRAVEL("settings/travel", R.string.travel, R.drawable.ic_bus),
+    THEME("theme", R.string.theme_style, R.drawable.ic_palette),
+    SEARCH("settings/travel", R.string.search_title, R.drawable.ic_search),
     MAP("settings/map", R.string.settings_map, R.drawable.ic_map),
     DATA("settings/data", R.string.settings_data, R.drawable.ic_data),
 }
@@ -119,7 +119,7 @@ internal fun SettingsDetail(
                         values.floatingNavigation, model::floatingNavigation,
                     )
                 }
-                SettingsSection.TRAVEL -> Preference(
+                SettingsSection.SEARCH -> Preference(
                     R.string.show_recent, R.string.recent_help, values.showRecent, model::recent,
                 )
                 SettingsSection.MAP -> Preference(

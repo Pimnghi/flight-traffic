@@ -65,7 +65,7 @@ class SettingsNavigationTest {
         }
         back()
 
-        open("出行")
+        open("搜索")
         compose.onNodeWithText("地图显示公交站点").assertDoesNotExist()
         compose.onNodeWithText("搜索页显示最近搜索").assertIsDisplayed()
         back()
