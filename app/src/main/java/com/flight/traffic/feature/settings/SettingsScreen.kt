@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -217,8 +218,13 @@ private fun LinkRow(label: Int, icon: Int, summary: String? = null, onOpen: () -
         Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
         Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.sectionTitle)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (summary != null) Text(summary, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            MenuChevron()
+            val color = MaterialTheme.colorScheme.onSurfaceVariant
+            val style = MaterialTheme.typography.bodyLarge
+            if (summary != null) Text(summary, style = style, color = color)
+            MenuChevron(
+                modifier = Modifier.size(with(LocalDensity.current) { style.fontSize.toDp() }),
+                tint = color,
+            )
         }
     }
 }

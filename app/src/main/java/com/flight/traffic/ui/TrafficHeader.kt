@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,11 +41,12 @@ internal fun BackButton(onClick: () -> Unit, label: String = stringResource(R.st
 }
 
 @Composable
-internal fun MenuChevron() {
+internal fun MenuChevron(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     Icon(
         painter = painterResource(R.drawable.ic_back),
         contentDescription = null,
-        modifier = Modifier.scale(scaleX = -1f, scaleY = 1f),
+        modifier = modifier.scale(scaleX = -1f, scaleY = 1f),
+        tint = tint,
     )
 }
 
