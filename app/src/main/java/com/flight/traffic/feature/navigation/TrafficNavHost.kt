@@ -16,6 +16,9 @@ import com.flight.traffic.feature.nearby.DeviceNearby
 import com.flight.traffic.feature.nearby.nearbySource
 import com.flight.traffic.domain.repository.NearbySource
 import com.flight.traffic.feature.transfer.TransferScreen
+import com.flight.traffic.feature.transfer.TransferPlansScreen
+import com.flight.traffic.feature.transfer.TransferMap
+import com.flight.traffic.domain.repository.TransitPlan
 import com.flight.traffic.feature.transfer.OnlineTransfer
 import com.flight.traffic.feature.transfer.TransferViewModel
 
@@ -49,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -138,6 +142,7 @@ private fun TrafficContent(
     favorites: FavoriteViewModel,
 ) {
     val saved by favorites.state.collectAsStateWithLifecycle()
+    val selectedPlan = remember(favorites) { mutableStateOf<TransitPlan?>(null) }
     val online = if (search.catalog.demo) null else onlineSearch(repository, search)
     val nearby = viewModel(key = "nearby:$network:${device != null}") {
         NearbyViewModel(search.catalog, repository, device)
@@ -284,6 +289,16 @@ private fun TrafficContent(
                     onStop = { openDetail(it) },
                 )
             }
+            composable("savedPlan") { page ->
+                val plan = selectedPlan.value ?: saved.plans.find { it.itinerary == page.savedStateHandle.get<String>("plan") }
+                if (plan != null) {
+                    val map = remember { mutableStateOf(false) }
+                    TransferPlansScreen(listOf(plan), { nav.popBackStack() }) { map.value = true }
+                    if (map.value) TransferMap(plan) { map.value = false }
+                } else if (!saved.busy) {
+                    LaunchedEffect(page) { nav.popBackStack() }
+                }
+            }
             composable(Tab.SAVED.route) {
                 FavoriteScreen(
                     state = saved,
@@ -291,6 +306,11 @@ private fun TrafficContent(
                     onOpen = { openDetail(it) },
                     onRemove = { favorites.setFavorite(it, false) },
                     onReload = favorites::reload,
+                    onPlan = {
+                        selectedPlan.value = it
+                        nav.navigate("savedPlan") { launchSingleTop = true }
+                        nav.currentBackStackEntry?.savedStateHandle?.set("plan", it.itinerary)
+                    },
                 )
             }
             composable(Tab.SETTINGS.route) {
@@ -310,20 +330,14 @@ private fun TrafficContent(
                     SettingsDetail(section, preferences, settings, cache) { nav.popBackStack() }
                 }
             }
-            composable("privacy") { InfoScreen(privacy = true, demo = state.demo, settings = settings) { nav.popBackStack() } }
+            composable("privacy") { InfoScreen(privacy = true, demo = state.demo) { nav.popBackStack() } }
             composable("about") { InfoScreen(privacy = false, demo = state.demo) { nav.popBackStack() } }
             composable(Tab.HOME.route) {
                 HomeScreen(input.city, nearbyState)
             }
             composable(Tab.TRAVEL.route) {
                 TravelScreen(
-                    transfer = {
-                        if (device != null) OnlineTransfer(search.catalog, settings)
-                        else {
-                            val transfer = viewModel { TransferViewModel(search.catalog, saved = createSavedStateHandle()) }
-                            TransferScreen(transfer, state.demo)
-                        }
-                    },
+                    onTransfer = { nav.navigate("tripPlanner") { launchSingleTop = true } },
                     demo = state.demo,
                     nearby = nearbyState,
                     onNearby = {
@@ -335,6 +349,17 @@ private fun TrafficContent(
                         openSearch(submitted = false)
                     },
                 )
+            }
+            composable("tripPlanner") { page ->
+                val travel = remember(page) { nav.getBackStackEntry(Tab.TRAVEL.route) }
+                val back: () -> Unit = { nav.popBackStack() }
+                CompositionLocalProvider(LocalViewModelStoreOwner provides travel) {
+                    if (device != null) OnlineTransfer(search.catalog, back)
+                    else {
+                        val transfer = viewModel { TransferViewModel(search.catalog, saved = createSavedStateHandle()) }
+                        TransferScreen(transfer, state.demo, back)
+                    }
+                }
             }
             composable("search") { page ->
                 LaunchedEffect(page) {

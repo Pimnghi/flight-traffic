@@ -5,6 +5,8 @@ import com.flight.traffic.data.local.sqlite.DatabaseHelper
 import com.flight.traffic.data.local.sqlite.TransitDao
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.TransitRepository
+import com.flight.traffic.domain.repository.TransitPlan
+import com.flight.traffic.data.local.sqlite.PlanFavorites
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -12,6 +14,13 @@ class SQLiteTransitRepository internal constructor(
     private val helper: DatabaseHelper,
 ) : TransitRepository {
     constructor(context: Context) : this(DatabaseHelper(context))
+
+    override suspend fun favoritePlans(network: Network) = withContext(Dispatchers.IO) {
+        PlanFavorites(helper.readableDatabase).list(network)
+    }
+
+    override suspend fun setPlanFavorite(network: Network, plan: TransitPlan, selected: Boolean) =
+        withContext(Dispatchers.IO) { PlanFavorites(helper.writableDatabase).set(network, plan, selected) }
 
     private suspend fun <T> access(block: TransitDao.() -> T): T = withContext(Dispatchers.IO) {
         TransitDao(helper.writableDatabase).block()

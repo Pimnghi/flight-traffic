@@ -27,7 +27,7 @@ internal class AmapTransitPlanner(private val app: Context) : TransitPlanner {
             query.cityd = city
             query.showFields = RouteSearchV2.ShowFields.COST or RouteSearchV2.ShowFields.POLINE
             val result = RouteSearchV2(app).calculateBusRoute(query) ?: invalidLine()
-            result.paths.orEmpty().mapNotNull { it.toPlan() }
+            result.paths.orEmpty().mapNotNull { it.toPlan(start.name, end.name) }
         } catch (e: AMapException) {
             throw LineFailure(lineIssue(e.errorCode), e.errorCode)
         } catch (_: LinkageError) {
@@ -43,16 +43,21 @@ internal fun transitPlan(
     return TransitPlan(ceil(seconds / 60.0).toInt(), walk.roundToInt(), legs, geometry)
 }
 
-private fun BusPathV2.toPlan(): TransitPlan? {
+private fun BusPathV2.toPlan(origin: String, destination: String): TransitPlan? {
     val legs = mutableListOf<TransitLeg>()
     val geometry = mutableListOf<TransitSegment>()
     fun addPath(points: List<LatLonPoint>?, walking: Boolean) {
         val path = points?.map { it.point() ?: return } ?: return
         if (path.size > 1) geometry += TransitSegment(walking, path)
     }
+    // Walking-only steps belong to the next boarding, or to the final destination.
+    var pendingWalk = false
     for (step in steps.orEmpty()) {
         if (step.taxi != null || step.railway != null) return null
-        step.walk?.steps.orEmpty().forEach { addPath(it.polyline, true) }
+        step.walk?.let { walk ->
+            if (walk.distance > 0 || walk.steps.orEmpty().any { it.distance > 0 }) pendingWalk = true
+            walk.steps.orEmpty().forEach { addPath(it.polyline, true) }
+        }
         // Lines in the same step are alternatives. Use one consistent itinerary.
         val line = step.busLines?.firstOrNull() ?: continue
         val from = line.departureBusStation ?: return null
@@ -62,8 +67,12 @@ private fun BusPathV2.toPlan(): TransitPlan? {
             from.busStationName?.takeIf { it.isNotBlank() } ?: return null,
             to.busStationName?.takeIf { it.isNotBlank() } ?: return null,
             from.latLonPoint?.point(), to.latLonPoint?.point(),
+            walkBefore = pendingWalk,
         )
+        pendingWalk = false
         addPath(line.polyline, false)
     }
-    return transitPlan(duration, walkDistance, legs, geometry)
+    return transitPlan(duration, walkDistance, legs, geometry)?.copy(
+        origin = origin, destination = destination, walkAfter = pendingWalk,
+    )
 }

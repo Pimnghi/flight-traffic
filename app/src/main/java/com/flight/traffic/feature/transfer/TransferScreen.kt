@@ -1,6 +1,15 @@
 package com.flight.traffic.feature.transfer
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.flight.traffic.feature.settings.SettingsGroup
+import com.flight.traffic.feature.settings.CardNote
+import com.flight.traffic.feature.settings.SettingsGroupGap
+import com.flight.traffic.feature.settings.SettingsTextInset
+import com.flight.traffic.ui.HeaderIconButton
+import com.flight.traffic.ui.SecondaryContentPadding
+import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalFocusManager
@@ -17,9 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.flight.traffic.ui.MenuChevron
-import com.flight.traffic.ui.TransitLabel
-import com.flight.traffic.domain.repository.TransitPlan
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,76 +35,48 @@ import com.flight.traffic.R
 internal fun TransferScreen(
     model: TransferViewModel,
     demo: Boolean,
-    request: (() -> Unit) -> Unit = { it() },
+    onBack: () -> Unit,
     position: @Composable () -> Unit = {},
-    routeMap: @Composable (TransitPlan) -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.titleMedium)
-                if (!model.available) {
-                    Text(
-                        stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                EndpointRow(R.string.origin, state.start?.name, R.string.select_start) {
-                    model.pick(Endpoint.START)
-                }
-                position()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    HorizontalDivider(Modifier.weight(1f))
-                    TextButton(onClick = model::swap, enabled = state.start != null || state.end != null) {
-                        Icon(painterResource(R.drawable.ic_transfer), null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.swap_stops))
-                    }
-                }
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        TrafficHeader(stringResource(R.string.transfer_title), onBack) {
+            Box(Modifier.padding(end = 4.dp)) {
+                HeaderIconButton(
+                    R.drawable.ic_transfer, stringResource(R.string.swap_stops), model::swap,
+                    enabled = state.start != null || state.end != null,
+                )
+            }
+        }
+        Column(
+            Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(SecondaryContentPadding),
+            verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
+        ) {
+            EndpointRow(R.string.origin, state.start?.name, R.string.select_start) {
+                model.pick(Endpoint.START)
+            }
+            Column {
                 EndpointRow(R.string.destination, state.end?.name, R.string.select_end) {
                     model.pick(Endpoint.END)
                 }
-                if (state.sameStop) Text(stringResource(R.string.same_stop), color = MaterialTheme.colorScheme.error)
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = { request(model::plan) },
-                    enabled = model.available && state.valid && !state.loading,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.plan_trip)) }
+                if (state.sameStop) CardNote(stringResource(R.string.same_stop), MaterialTheme.colorScheme.error)
             }
-        }
-        if (!model.available) {
-            Text(stringResource(R.string.transfer_note), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.plan_hint), style = MaterialTheme.typography.bodyMedium)
-        }
-        if (state.picking == null) {
-            if (state.loading) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            if (state.failed) { Text(stringResource(R.string.plan_failed) + state.errorCode.suffix()) }
-            if (state.plans?.isEmpty() == true) { Text(stringResource(R.string.plan_none)) }
-            val plans = state.plans.orEmpty()
-            if (plans.isNotEmpty()) {
-                Text("共 ${plans.size} 个方案 · 时间为行程估算", Modifier.testTag("planCount"),
-                    style = MaterialTheme.typography.bodyMedium)
+            Button(
+                onClick = model::plan,
+                enabled = model.available && state.valid && !state.loading,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.plan_trip)) }
+            if (!model.available) {
+                Text(stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
+                    color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.transfer_note), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.plan_hint), style = MaterialTheme.typography.bodyMedium)
             }
-            plans.forEachIndexed { index, plan ->
-                Surface(shape = MaterialTheme.shapes.medium) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TransitLabel(R.drawable.ic_transfer, stringResource(R.string.plan_number, index + 1)) {
-                            Text(
-                                stringResource(R.string.plan_metrics, plan.minutes, plan.transfers, plan.walkingMeters),
-                                Modifier.testTag("planMetrics"),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        plan.legs.forEach {
-                            Text(stringResource(R.string.plan_leg, it.line, it.board, it.alight), Modifier.testTag("planLeg"))
-                        }
-                        routeMap(plan)
-                    }
-                }
+            if (state.picking == null) {
+                if (state.loading) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (state.failed) { Text(stringResource(R.string.plan_failed) + state.errorCode.suffix()) }
+                if (state.plans?.isEmpty() == true) { Text(stringResource(R.string.plan_none)) }
             }
         }
     }
@@ -109,44 +87,47 @@ internal fun TransferScreen(
         title = { Text(stringResource(if (picking == Endpoint.START) R.string.select_start else R.string.select_end)) },
         text = {
             val focus = LocalFocusManager.current
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                item {
-                    OutlinedTextField(
-                        value = state.query,
-                        onValueChange = model::filter,
-                        label = { Text(stringResource(R.string.stop_hint)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = {
-                            focus.clearFocus()
-                            if (model.available && state.query.isNotBlank() && !state.loading) request(model::search)
-                        }),
-                    )
-                    if (model.available) {
-                        TextButton(onClick = { focus.clearFocus(); request(model::search) },
-                            enabled = state.query.isNotBlank() && !state.loading) { Text("搜索珠海站点") }
-                    } else Text(stringResource(if (demo) R.string.demo_notice else R.string.pick_hint))
-                }
-                items(state.matches) { stop ->
-                    Column(Modifier.fillMaxWidth().testTag("transferChoice").clickable { model.choose(stop) }.padding(vertical = 10.dp)) {
-                        Text(stop.name, style = MaterialTheme.typography.titleMedium)
-                        if (model.available && stop.name in duplicates) Text(stringResource(R.string.duplicate_station, stop.key.id))
-                        if (model.available) Text(stringResource(R.string.coordinates, stop.latitude!!, stop.longitude!!))
-                        else if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
+            Column {
+                position()
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item {
+                        OutlinedTextField(
+                            value = state.query,
+                            onValueChange = model::filter,
+                            label = { Text(stringResource(R.string.stop_hint)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = {
+                                focus.clearFocus()
+                                if (model.available && state.query.isNotBlank() && !state.loading) model.search()
+                            }),
+                        )
+                        if (model.available) {
+                            TextButton(onClick = { focus.clearFocus(); model.search() },
+                                enabled = state.query.isNotBlank() && !state.loading) { Text("搜索珠海站点") }
+                        } else Text(stringResource(if (demo) R.string.demo_notice else R.string.pick_hint))
                     }
-                }
-                when {
-                    state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    state.failed -> item {
-                        Text(stringResource(R.string.search_failed) + state.errorCode.suffix(), color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = { request(if (state.hasMore) model::loadMore else model::search) }) {
-                            Text(stringResource(R.string.reload))
+                    items(state.matches) { stop ->
+                        Column(Modifier.fillMaxWidth().testTag("transferChoice").clickable { model.choose(stop) }.padding(vertical = 10.dp)) {
+                            Text(stop.name, style = MaterialTheme.typography.titleMedium)
+                            if (model.available && stop.name in duplicates) Text(stringResource(R.string.duplicate_station, stop.key.id))
+                            if (model.available) Text(stringResource(R.string.coordinates, stop.latitude!!, stop.longitude!!))
+                            else if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
                         }
                     }
-                    state.hasMore -> item {
-                        TextButton(onClick = { request(model::loadMore) }) { Text(stringResource(R.string.more_stations)) }
+                    when {
+                        state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                        state.failed -> item {
+                            Text(stringResource(R.string.search_failed) + state.errorCode.suffix(), color = MaterialTheme.colorScheme.error)
+                            TextButton(onClick = if (state.hasMore) model::loadMore else model::search) {
+                                Text(stringResource(R.string.reload))
+                            }
+                        }
+                        state.hasMore -> item {
+                            TextButton(onClick = model::loadMore) { Text(stringResource(R.string.more_stations)) }
+                        }
+                        state.searched && state.matches.isEmpty() -> item { Text(stringResource(R.string.no_results)) }
                     }
-                    state.searched && state.matches.isEmpty() -> item { Text(stringResource(R.string.no_results)) }
                 }
             }
         },
@@ -158,13 +139,16 @@ private fun Int?.suffix() = this?.let { "（高德错误码 $it）" }.orEmpty()
 
 @Composable
 private fun EndpointRow(label: Int, name: String?, hint: Int, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(label), color = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(16.dp))
-        Text(name ?: stringResource(hint), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        MenuChevron()
+    SettingsGroup(label) {
+        Surface(onClick = onClick, shape = MaterialTheme.shapes.large) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = SettingsTextInset, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(name ?: stringResource(hint), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                MenuChevron(Modifier.size(16.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }

@@ -46,11 +46,14 @@ internal fun HeaderIconButton(
     label: String,
     onClick: () -> Unit,
     tint: Color = MaterialTheme.colorScheme.onSurface,
+    enabled: Boolean = true,
 ) {
     IconButton(
         onClick = onClick,
+        enabled = enabled,
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = MaterialTheme.colorScheme.surface,
+            disabledContainerColor = MaterialTheme.colorScheme.surface,
             contentColor = tint,
         ),
     ) {

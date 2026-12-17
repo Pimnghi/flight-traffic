@@ -4,12 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.TransitRepository
+import com.flight.traffic.domain.repository.TransitPlan
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class FavoriteState(
+    val plans: List<TransitPlan> = emptyList(),
     val routes: List<BusRoute> = emptyList(),
     val stops: List<BusStop> = emptyList(),
     val busy: Boolean = false,
@@ -34,6 +36,10 @@ class FavoriteViewModel(
 
     fun reload() = update {}
 
+    fun setPlan(plan: TransitPlan, selected: Boolean) = update {
+        repository.setPlanFavorite(network, plan, selected)
+    }
+
     fun setFavorite(key: TransitKey, selected: Boolean) = update {
         when (key) {
             is RouteKey -> repository.setFavorite(key, selected)
@@ -49,7 +55,9 @@ class FavoriteViewModel(
             try {
                 write()
                 val saved = repository.favorites(network)
-                mutable.value = FavoriteState(routes = saved.routes, stops = saved.stops)
+                mutable.value = FavoriteState(
+                    routes = saved.routes, stops = saved.stops, plans = repository.favoritePlans(network),
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

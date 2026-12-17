@@ -1,0 +1,94 @@
+package com.flight.traffic
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import com.flight.traffic.data.local.sqlite.DatabaseHelper
+import com.flight.traffic.data.repository.SQLiteTransitRepository
+import com.flight.traffic.domain.model.Network
+import com.flight.traffic.feature.favorite.FavoriteViewModel
+import com.flight.traffic.feature.navigation.LocalOnlineFavorites
+import kotlinx.coroutines.runBlocking
+import com.flight.traffic.domain.repository.*
+import com.flight.traffic.feature.transfer.TransferPlansScreen
+import com.flight.traffic.ui.theme.FLightTrafficTheme
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class TransferPlansScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun saveSwitchAndRemovePlan() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        DatabaseHelper(context, null).use { helper ->
+            val repo = SQLiteTransitRepository(helper)
+            val network = Network("440400", "amap")
+            val model = FavoriteViewModel(repo, network)
+            val points = listOf(GeoPoint(22.2, 113.5), GeoPoint(22.3, 113.5))
+            val plan = TransitPlan(12, 80, listOf(TransitLeg("测试", "甲", "乙", points.first(), points.last(), true)),
+                listOf(TransitSegment(false, points)), "起点站", "终点站", true)
+            compose.setContent {
+                CompositionLocalProvider(LocalOnlineFavorites provides model) {
+                    FLightTrafficTheme {
+                        TransferPlansScreen(listOf(plan, plan.copy(destination = "丙")), {}) {}
+                    }
+                }
+            }
+            compose.waitUntil(5000) { !model.state.value.busy }
+            compose.onNodeWithContentDescription("收藏方案").performClick()
+            compose.waitUntil(5000) { model.state.value.plans == listOf(plan) }
+            compose.onNodeWithContentDescription("取消收藏方案").assertIsOn()
+            compose.onNodeWithText("方案 2").performClick()
+            compose.onNodeWithContentDescription("收藏方案").assertIsOff()
+            compose.onNodeWithText("方案 1").performClick()
+            compose.onNodeWithContentDescription("取消收藏方案").performClick()
+            compose.waitUntil(5000) { !model.state.value.busy }
+            assertTrue(runBlocking { repo.favoritePlans(network) }.isEmpty())
+        }
+    }
+
+    @Test
+    fun timelineSwitchesAndMapUsesSelectedPlan() {
+        val legs = listOf(TransitLeg("测试甲线", "甲站", "乙站"), TransitLeg("测试乙线", "丙站", "丁站"))
+        val segment = TransitSegment(false, listOf(GeoPoint(22.2, 113.5), GeoPoint(22.3, 113.5)))
+        val first = TransitPlan(
+            30, 300, legs.map { it.copy(walkBefore = true) }, listOf(segment),
+            origin = "出发地", destination = "目的地", walkAfter = true,
+        )
+        val second = TransitPlan(20, 100, legs.take(1), listOf(segment))
+        var opened: TransitPlan? = null
+        var returned = false
+        compose.setContent {
+            FLightTrafficTheme {
+                TransferPlansScreen(listOf(first, second, second.copy(segments = emptyList())), { returned = true }) {
+                    opened = it
+                }
+            }
+        }
+        compose.onNodeWithText("换乘方案").assertIsDisplayed()
+        compose.onNodeWithTag("planMetrics").assertTextEquals("预计时间", "30 分钟", "换乘次数", "1 次", "步行距离", "300 米")
+        compose.onAllNodesWithText("步行").assertCountEquals(3)
+        val heights = listOf("出发地", "甲站", "乙站", "丙站", "丁站", "目的地").map {
+            compose.onNodeWithText(it).getUnclippedBoundsInRoot().top
+        }
+        assertTrue(heights.zipWithNext().all { (a, b) -> a < b })
+        compose.onNodeWithText("方案 2").performClick()
+        compose.onNodeWithText("步行").assertDoesNotExist()
+        compose.onNodeWithText("起点 · 上车").assertExists()
+        compose.onNodeWithText("下车 · 终点").assertExists()
+        compose.onNodeWithTag("planMetrics").assertTextEquals("预计时间", "20 分钟", "换乘次数", "0 次", "步行距离", "100 米")
+        compose.onNodeWithText("测试乙线").assertDoesNotExist()
+        val map = compose.onNodeWithContentDescription("查看换乘地图")
+        if (BuildConfig.HAS_MAP_KEY) {
+            map.performClick()
+            compose.runOnIdle { assertSame(second, opened) }
+        }
+        compose.onNodeWithText("方案 3").performClick()
+        map.assertIsNotEnabled()
+        compose.onNodeWithContentDescription("返回换乘").performClick()
+        compose.runOnIdle { assertTrue(returned) }
+    }
+}

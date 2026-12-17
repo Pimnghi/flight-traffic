@@ -109,7 +109,7 @@ class RecoveryTest {
             val catalog = SearchCatalog(SQLiteTransitRepository(db), network, false)
             val model = TransferViewModel(catalog, TransitPlanner { _, _ -> emptyList() }, online = source)
             compose.runOnUiThread {
-                compose.activity.setContent { FLightTrafficTheme { TransferScreen(model, demo = false) } }
+                compose.activity.setContent { FLightTrafficTheme { TransferScreen(model, demo = false, onBack = {}) } }
             }
             compose.onNodeWithText("选择起点站").performClick()
             compose.onNode(hasSetTextAction()).performTextInput("测试")

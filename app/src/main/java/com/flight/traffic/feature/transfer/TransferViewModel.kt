@@ -147,9 +147,8 @@ class TransferViewModel(
         saveEndpoints()
     }
 
-    fun usePosition(stop: BusStop) {
-        job?.cancel()
-        mutable.update { TransferState(start = stop, end = it.end) }
+    fun dismissPlans() {
+        mutable.update { it.copy(plans = null) }
     }
 
     fun plan() {

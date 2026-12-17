@@ -13,7 +13,6 @@ data class AppSettings(
     val showMapStops: Boolean = true,
     val dynamicColor: Boolean = true,
     val presetColor: Int = DEFAULT_PRESET,
-    val transferConsent: Boolean = false,
     val floatingNavigation: Boolean = false,
 ) {
     companion object {

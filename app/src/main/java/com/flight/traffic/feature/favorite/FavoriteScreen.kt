@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.domain.model.RouteKey
+import com.flight.traffic.domain.repository.TransitPlan
 import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.ui.PageTitle
 import com.flight.traffic.ui.TrafficStatus
@@ -29,8 +30,9 @@ internal fun FavoriteScreen(
     onOpen: (TransitKey) -> Unit,
     onRemove: (TransitKey) -> Unit,
     onReload: () -> Unit,
+    onPlan: (TransitPlan) -> Unit = {},
 ) {
-    var showStops by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
@@ -44,15 +46,20 @@ internal fun FavoriteScreen(
             item {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     SegmentedButton(
-                        selected = !showStops,
-                        onClick = { showStops = false },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2),
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        shape = SegmentedButtonDefaults.itemShape(0, 3),
                     ) { Text(stringResource(R.string.saved_routes, state.routes.size)) }
                     SegmentedButton(
-                        selected = showStops,
-                        onClick = { showStops = true },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2),
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        shape = SegmentedButtonDefaults.itemShape(1, 3),
                     ) { Text(stringResource(R.string.saved_stops, state.stops.size)) }
+                    SegmentedButton(
+                        selected = tab == 2,
+                        onClick = { tab = 2 },
+                        shape = SegmentedButtonDefaults.itemShape(2, 3),
+                    ) { Text("换乘（${state.plans.size}）") }
                 }
             }
             if (state.failed) {
@@ -60,8 +67,21 @@ internal fun FavoriteScreen(
             } else if (state.busy) {
                 item { TrafficStatus(stringResource(R.string.loading_favorites), loading = true) }
             }
+            val showStops = tab == 1
             val empty = if (showStops) state.stops.isEmpty() else state.routes.isEmpty()
-            if (empty && !state.busy && !state.failed) {
+            if (tab == 2) {
+                if (state.plans.isEmpty() && !state.busy && !state.failed) {
+                    item { Text("暂无收藏换乘方案", Modifier.padding(16.dp)) }
+                }
+                items(state.plans, key = { it.itinerary }) { plan ->
+                    Surface(onClick = { onPlan(plan) }, shape = MaterialTheme.shapes.large) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                            Text("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
+                            Text(plan.legs.joinToString(" → ") { it.line }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            } else if (empty && !state.busy && !state.failed) {
                 item {
                     Column(
                         Modifier.fillMaxWidth().padding(vertical = 40.dp),

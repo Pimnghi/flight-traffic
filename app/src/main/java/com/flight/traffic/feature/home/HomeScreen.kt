@@ -71,7 +71,7 @@ fun HomeScreen(city: String, nearby: NearbyStatus) {
 
 @Composable
 internal fun TravelScreen(
-    transfer: @Composable () -> Unit,
+    onTransfer: () -> Unit,
     demo: Boolean,
     nearby: NearbyStatus,
     onNearby: () -> Unit,
@@ -96,7 +96,9 @@ internal fun TravelScreen(
                 onOpen = onNearby,
             )
         }
-        Box(section) { transfer() }
+        Surface(modifier = section, shape = MaterialTheme.shapes.large) {
+            LinkRow(R.string.transfer_title, R.drawable.ic_transfer, onOpen = onTransfer)
+        }
     }
 }
 

@@ -20,7 +20,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     private val dynamicColor = booleanPreferencesKey("dynamic_color")
     private val presetColor = intPreferencesKey("preset_color_argb")
     private val floatingNavigation = booleanPreferencesKey("floating_navigation")
-    private val transferConsent = booleanPreferencesKey("amap_transfer_consent_v1")
     private val recent = booleanPreferencesKey("show_recent")
     private val mapStops = booleanPreferencesKey("show_map_stops")
 
@@ -34,7 +33,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             city = City.entries.find { it.code == values[city] } ?: City.ZHUHAI,
             theme = ThemeMode.entries.find { it.name == values[theme] } ?: ThemeMode.SYSTEM,
             floatingNavigation = values[floatingNavigation] ?: false,
-            transferConsent = values[transferConsent] ?: false,
             showRecent = values[recent] ?: true,
             showMapStops = values[mapStops] ?: true,
             dynamicColor = values[dynamicColor] ?: true,
@@ -59,10 +57,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setFloatingNavigation(enabled: Boolean) {
         store.edit { it[floatingNavigation] = enabled }
-    }
-
-    suspend fun setTransferConsent(accepted: Boolean) {
-        store.edit { it[transferConsent] = accepted }
     }
 
     suspend fun setRecent(enabled: Boolean) {

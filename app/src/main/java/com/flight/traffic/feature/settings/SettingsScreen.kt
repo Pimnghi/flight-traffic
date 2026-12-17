@@ -11,9 +11,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
@@ -185,10 +185,10 @@ private fun Preference(title: Int, hint: Int, checked: Boolean, onChange: (Boole
 }
 
 @Composable
-internal fun CardNote(text: String) {
+internal fun CardNote(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Text(
         text, Modifier.padding(horizontal = SettingsTextInset).padding(top = SettingsNoteGap),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall, color = color,
     )
 }
 
@@ -276,7 +276,6 @@ internal fun AmapPolicyLink(inline: Boolean = false) {
 internal fun InfoScreen(
     privacy: Boolean,
     demo: Boolean,
-    settings: SettingsViewModel? = null,
     back: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -295,15 +294,6 @@ internal fun InfoScreen(
                     Heading(R.string.transfer_privacy)
                     Hint(R.string.transfer_privacy_text)
                     AmapPolicyLink(inline = true)
-                    if (settings != null) {
-                        val state by settings.state.collectAsStateWithLifecycle()
-                        if (state.values.transferConsent) {
-                            TextButton(onClick = { settings.transferConsent(false) }) {
-                                Text(stringResource(R.string.transfer_revoke))
-                            }
-                        }
-                        if (state.failed) Hint(R.string.settings_failure)
-                    }
                     Heading(R.string.privacy_manage)
                     Hint(R.string.privacy_manage_text)
                 }

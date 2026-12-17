@@ -3,6 +3,8 @@ package com.flight.traffic.domain.repository
 import com.flight.traffic.domain.model.*
 
 interface TransitRepository {
+    suspend fun favoritePlans(network: Network): List<TransitPlan>
+    suspend fun setPlanFavorite(network: Network, plan: TransitPlan, selected: Boolean)
     suspend fun cacheStats(network: Network): CacheStats
     suspend fun clearCache(network: Network, cleanup: Cleanup): Int
     suspend fun cachedStations(network: Network, keyword: String): List<StationInfo>

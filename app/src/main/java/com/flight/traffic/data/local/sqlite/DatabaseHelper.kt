@@ -24,5 +24,5 @@ internal class DatabaseHelper(
         }
     }
 
-    private companion object { const val VERSION = 1 }
+    private companion object { const val VERSION = 2 }
 }

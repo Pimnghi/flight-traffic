@@ -22,85 +22,67 @@ import com.flight.traffic.core.location.canLocate
 import com.flight.traffic.core.location.supportsLocation
 import com.flight.traffic.data.remote.amap.*
 import com.flight.traffic.data.repository.SearchCatalog
-import com.flight.traffic.feature.settings.SettingsViewModel
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.*
-import com.flight.traffic.feature.home.MapConsent
-import com.flight.traffic.feature.settings.AmapPolicyLink
 import com.flight.traffic.feature.nearby.NearbyMessage
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun OnlineTransfer(catalog: SearchCatalog, settings: SettingsViewModel) {
+internal fun OnlineTransfer(catalog: SearchCatalog, onBack: () -> Unit) {
     val app = LocalContext.current.applicationContext
     if (!BuildConfig.HAS_MAP_KEY) {
-        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.transfer_title), style = MaterialTheme.typography.titleMedium)
-                Text("当前版本未配置高德 Key")
-            }
+        Column {
+            com.flight.traffic.ui.TrafficHeader(stringResource(R.string.transfer_title), onBack)
+            Text("当前版本未配置高德 Key", Modifier.padding(horizontal = 16.dp))
         }
         return
     }
-    val preferences by settings.state.collectAsStateWithLifecycle()
-    var awaitingConsent by remember { mutableStateOf<(() -> Unit)?>(null) }
     val model = viewModel {
         TransferViewModel(catalog, planner = AmapTransitPlanner(app), online = AmapLineSearch(app))
     }
-    var pending by remember { mutableStateOf<TransitPlan?>(null) }
-    var visible by remember { mutableStateOf<TransitPlan?>(null) }
-    TransferScreen(model, demo = false, request = { action ->
-        if (preferences.values.transferConsent) action() else awaitingConsent = action
-    }, position = { PositionAction(model) }, routeMap = { plan ->
-        if (plan.segments.isEmpty()) Text("高德未返回可用轨迹")
-        else OutlinedButton(onClick = { pending = plan }) { Text("查看换乘地图") }
-    })
-    awaitingConsent?.let { action ->
-        AlertDialog(
-            onDismissRequest = { awaitingConsent = null },
-            title = { Text(stringResource(R.string.transfer_privacy)) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.transfer_privacy_text))
-                    AmapPolicyLink()
-                    Text("同意后将记住你的选择，可在设置的隐私政策中撤回。")
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    awaitingConsent = null
-                    settings.transferConsent(true)
-                    action()
-                }) { Text("同意并查询") }
-            },
-            dismissButton = {
-                TextButton(onClick = { awaitingConsent = null }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
-    }
-    pending?.let { plan ->
-        MapConsent("打开换乘地图") {
-            pending = null
-            if (it) visible = plan
+    val state by model.state.collectAsStateWithLifecycle()
+    // Share the activity's system bars and the insets already applied by the navigation host.
+    BackHandler(enabled = !state.plans.isNullOrEmpty()) { model.dismissPlans() }
+    AnimatedContent(
+        targetState = state.plans.orEmpty(),
+        contentKey = { it.isNotEmpty() },
+        transitionSpec = {
+            val direction = if (targetState.isEmpty()) -1 else 1
+            slideInHorizontally(tween(PAGE_SLIDE_MS)) { it * direction } togetherWith
+                slideOutHorizontally(tween(PAGE_SLIDE_MS)) { -it * direction }
+        },
+        label = "TransferPlans",
+    ) { plans ->
+        if (plans.isEmpty()) {
+            TransferScreen(model, demo = false, onBack = onBack, position = { PositionAction(model) })
+        } else {
+            var visible by remember { mutableStateOf<TransitPlan?>(null) }
+            TransferPlansScreen(plans, model::dismissPlans) { visible = it }
+            visible?.let { plan -> TransferMap(plan) { visible = null } }
         }
     }
-    visible?.let { plan -> TransferMap(plan) { visible = null } }
 }
 
 @Composable
 private fun PositionAction(model: TransferViewModel) {
     val app = LocalContext.current.applicationContext
     if (!remember(app) { app.supportsLocation() }) {
-        Text("设备不支持定位，请选择起点站。")
+        Text("设备不支持定位，请选择站点。")
         return
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
     var request by remember { mutableStateOf<Job?>(null) }
     var status by remember { mutableStateOf<NearbyStatus?>(null) }
-    var consent by remember { mutableStateOf(false) }
     val trip by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(trip.picking, trip.start, trip.end, trip.loading) {
         if (status == NearbyStatus.Loading) {
@@ -127,7 +109,7 @@ private fun PositionAction(model: TransferViewModel) {
                     result.approximate -> "当前位置（大致位置）"
                     else -> "当前位置"
                 }
-                model.usePosition(BusStop(StopKey(Network(City.ZHUHAI.code, "device"), "origin"),
+                model.choose(BusStop(StopKey(Network(City.ZHUHAI.code, "device"), "current"),
                     label, System.currentTimeMillis(), result.center.latitude, result.center.longitude))
             }
         }
@@ -148,20 +130,14 @@ private fun PositionAction(model: TransferViewModel) {
             lifecycle.removeObserver(observer)
         }
     }
-    TextButton(onClick = { consent = true }, enabled = status != NearbyStatus.Loading && !trip.loading) {
+    TextButton(
+        onClick = {
+            if (app.canLocate()) locate()
+            else permission.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION))
+        },
+        enabled = status != NearbyStatus.Loading && !trip.loading,
+    ) {
         Text("使用当前位置")
     }
     status?.let { if (it !is NearbyStatus.Ready) NearbyMessage(it) }
-    if (consent) AlertDialog(
-        onDismissRequest = { consent = false },
-        title = { Text("使用当前位置作为起点") },
-        text = { Text("使用一次系统前台定位和高德坐标转换。查询方案时会向高德提供位置坐标。大致位置可能影响上车站选择。") },
-        confirmButton = {
-            Button(onClick = {
-                consent = false
-                if (app.canLocate()) locate() else permission.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION))
-            }) { Text("同意并定位") }
-        },
-        dismissButton = { TextButton(onClick = { consent = false }) { Text("取消") } },
-    )
 }

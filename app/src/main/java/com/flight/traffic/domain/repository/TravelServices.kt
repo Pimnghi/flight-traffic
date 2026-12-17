@@ -34,6 +34,7 @@ data class TransitLeg(
     val alight: String,
     val from: GeoPoint? = null,
     val to: GeoPoint? = null,
+    val walkBefore: Boolean = false,
 )
 
 data class TransitSegment(val walking: Boolean, val points: List<GeoPoint>)
@@ -43,8 +44,25 @@ data class TransitPlan(
     val walkingMeters: Int,
     val legs: List<TransitLeg>,
     val segments: List<TransitSegment> = emptyList(),
+    val origin: String = legs.first().board,
+    val destination: String = legs.last().alight,
+    val walkAfter: Boolean = false,
 ) {
     val transfers get() = (legs.size - 1).coerceAtLeast(0)
+
+    // Estimates and map polylines may change between searches for the same itinerary.
+    val itinerary: String = buildString {
+        fun field(value: String) { append(value.length).append(':').append(value) }
+        field(origin)
+        field(destination)
+        for (leg in legs) {
+            field(leg.line)
+            field(leg.board)
+            field(leg.alight)
+            field(leg.from.toString())
+            field(leg.to.toString())
+        }
+    }
 }
 
 fun interface TransitPlanner {

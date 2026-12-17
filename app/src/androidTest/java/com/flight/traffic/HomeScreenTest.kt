@@ -20,8 +20,6 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -108,17 +106,15 @@ class HomeScreenTest {
                 val model = viewModel(key = "restored-transfer") { TransferViewModel(catalog, saved = saved) }
                 DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(640.dp, 320.dp))) {
                     FLightTrafficTheme {
-                        Box(Modifier.verticalScroll(rememberScrollState())) {
-                            TransferScreen(model, demo = true)
-                        }
+                        TransferScreen(model, demo = true, onBack = {})
                     }
                 }
             }
         }
         awaitText("示例广场")
         compose.onNodeWithText("示例公园").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("互换起终点").performScrollTo().performClick()
-        compose.onNode(hasText("起点") and hasText("示例公园")).performScrollTo().performClick()
+        compose.onNodeWithContentDescription("互换起终点").performClick()
+        compose.onNodeWithText("示例公园").performScrollTo().performClick()
         awaitText("测试站")
         compose.onNodeWithText("测试站").performScrollTo().performClick()
         compose.runOnIdle {
@@ -212,7 +208,7 @@ class HomeScreenTest {
         compose.onNodeWithText("查站点").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("测试站")
         compose.onNodeWithContentDescription("返回出行页").performClick()
-        compose.onNodeWithText("公交换乘").assertIsDisplayed()
+        compose.onNodeWithText("换乘").assertIsDisplayed()
         compose.onNodeWithText("同意并选择站点").assertDoesNotExist()
         compose.onNodeWithText("珠海市 · 高德公交规划").assertDoesNotExist()
         compose.onNodeWithText("收藏").performClick()
@@ -280,6 +276,7 @@ class HomeScreenTest {
     @Test
     fun transferFiltersValidatesSwapsAndRestoresEndpoints() {
         useTestDatabase()
+        compose.onNodeWithText("换乘").performClick()
         compose.onNodeWithText("选择起点站").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("公园")
         compose.waitUntil(5_000) {
@@ -293,15 +290,18 @@ class HomeScreenTest {
         }
         compose.onAllNodesWithText("示例公园")[1].performClick()
         awaitText("起点和终点不能是同一站")
-        compose.onNode(hasText("终点") and hasText("示例公园")).performClick()
+        compose.onAllNodesWithText("示例公园")[1].performClick()
         awaitText("测试站")
         compose.onNodeWithText("测试站").performClick()
-        compose.onNodeWithText("互换起终点").performClick()
-        compose.onNode(hasText("起点") and hasText("测试站")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("互换起终点").performClick()
+        org.junit.Assert.assertTrue(
+            compose.onNodeWithText("测试站").fetchSemanticsNode().boundsInRoot.top <
+                compose.onNodeWithText("示例公园").fetchSemanticsNode().boundsInRoot.top,
+        )
         compose.onNodeWithText("查询换乘方案").assertIsNotEnabled()
-        compose.onNodeWithText("首页").performClick()
-        compose.onNodeWithText("出行").performClick()
-        compose.onNode(hasText("终点") and hasText("示例公园")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithText("换乘").performClick()
+        compose.onNodeWithText("示例公园").assertIsDisplayed()
     }
 
     @Test
