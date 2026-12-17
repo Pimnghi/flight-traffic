@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -61,28 +62,73 @@ internal fun StopNodeRow(
     insets: PaddingValues = PaddingValues(horizontal = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
+    TimelineRow(
+        first = index == 0,
+        last = index == lastIndex,
+        modifier = modifier,
+        insets = insets,
+        number = index + 1,
+        content = content,
+    )
+}
+
+@Composable
+internal fun TimelineRow(
+    first: Boolean,
+    last: Boolean,
+    insets: PaddingValues,
+    modifier: Modifier = Modifier,
+    number: Int? = null,
+    showNode: Boolean = true,
+    filled: Boolean = first || last,
+    dashedBefore: Boolean = false,
+    dashedAfter: Boolean = false,
+    content: @Composable RowScope.() -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    val endpoint = index == 0 || index == lastIndex
+    val diameter = 32.dp
     Row(
         modifier.fillMaxWidth().heightIn(min = 52.dp).padding(insets)
             .drawBehind {
-                val x = 16.dp.toPx()
-                val start = if (index == 0) center.y else 0f
-                val end = if (index == lastIndex) center.y else size.height
-                drawLine(colors.primary, Offset(x, start), Offset(x, end), 2.dp.toPx())
+                val x = diameter.toPx() / 2
+                val start = if (first) center.y else 0f
+                val end = if (last) center.y else size.height
+                fun connect(from: Float, to: Float, dashed: Boolean) {
+                    drawLine(
+                        color = if (dashed) colors.outline else colors.primary,
+                        start = Offset(x, from),
+                        end = Offset(x, to),
+                        strokeWidth = 2.dp.toPx(),
+                        pathEffect = if (dashed) {
+                            PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+                        } else null,
+                    )
+                }
+                if (dashedBefore == dashedAfter) {
+                    connect(start, end, dashedBefore)
+                } else {
+                    if (!first) connect(start, center.y, dashedBefore)
+                    if (!last) connect(center.y, end, dashedAfter)
+                }
             }.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Surface(
-            shape = CircleShape,
-            color = if (endpoint) colors.primary else colors.surface,
-            contentColor = if (endpoint) colors.onPrimary else colors.primary,
-            border = BorderStroke(2.dp, colors.primary),
-        ) {
-            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                Text((index + 1).toString(), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        if (showNode) {
+            Surface(
+                shape = CircleShape,
+                color = if (filled) colors.primary else colors.surface,
+                contentColor = if (filled) colors.onPrimary else colors.primary,
+                border = BorderStroke(2.dp, colors.primary),
+            ) {
+                Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
+                    if (number != null) {
+                        Text(number.toString(), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    }
+                }
             }
+        } else {
+            Spacer(Modifier.width(diameter))
         }
         content()
     }

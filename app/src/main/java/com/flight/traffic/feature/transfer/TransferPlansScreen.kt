@@ -9,9 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.PathEffect
+import com.flight.traffic.feature.detail.TimelineRow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
@@ -98,19 +96,27 @@ internal fun TransferPlansScreen(
                     }
                     Spacer(Modifier.height(SettingsGroupGap))
                     Surface(shape = MaterialTheme.shapes.large) {
-                        Column(Modifier.fillMaxWidth().padding(SettingsTextInset)) {
+                        Column(Modifier.fillMaxWidth()) {
                             val atBoard = !plan.legs.first().walkBefore && plan.origin == plan.legs.first().board
                             val atAlight = !plan.walkAfter && plan.destination == plan.legs.last().alight
-                            if (!atBoard) StationNode(plan.origin, "起点", first = true)
+                            if (!atBoard) StationNode(plan.origin, "起点", first = true, walkAfter = plan.legs.first().walkBefore)
                             plan.legs.forEachIndexed { index, leg ->
-                                if (leg.walkBefore) WalkingLink()
+                                if (leg.walkBefore) StationNode(null, "步行")
                                 val first = index == 0 && atBoard
                                 val last = index == plan.legs.lastIndex && atAlight
-                                StationNode(leg.board, if (first) "起点 · 上车" else "上车", first = first, line = leg.line)
-                                StationNode(leg.alight, if (last) "下车 · 终点" else "下车", last = last, alight = true)
+                                StationNode(
+                                    leg.board, if (first) "起点 · 上车" else "上车",
+                                    first = first, line = leg.line, rideStop = true,
+                                    walkBefore = leg.walkBefore,
+                                )
+                                StationNode(
+                                    leg.alight, if (last) "下车 · 终点" else "下车",
+                                    last = last, rideStop = true,
+                                    walkAfter = plan.legs.getOrNull(index + 1)?.walkBefore ?: plan.walkAfter,
+                                )
                             }
-                            if (plan.walkAfter) WalkingLink()
-                            if (!atAlight) StationNode(plan.destination, "终点", last = true)
+                            if (plan.walkAfter) StationNode(null, "步行")
+                            if (!atAlight) StationNode(plan.destination, "终点", last = true, walkBefore = plan.walkAfter)
                         }
                     }
                     if (!hasMap) CardNote(if (BuildConfig.HAS_MAP_KEY) "高德未返回可用轨迹" else "当前版本不支持地图")
@@ -122,63 +128,40 @@ internal fun TransferPlansScreen(
 }
 
 @Composable
-private fun WalkingLink() {
-    val colors = MaterialTheme.colorScheme
-    Text(
-        "步行",
-        Modifier.fillMaxWidth().drawBehind {
-            val x = 10.dp.toPx()
-            drawLine(colors.outline, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
-        }.padding(start = 32.dp, top = 4.dp, bottom = 4.dp),
-        textAlign = TextAlign.End,
-        color = colors.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium,
-    )
-}
-
-@Composable
 private fun StationNode(
-    station: String,
+    station: String?,
     action: String,
     first: Boolean = false,
     last: Boolean = false,
     line: String? = null,
-    alight: Boolean = false,
+    rideStop: Boolean = false,
+    walkBefore: Boolean = false,
+    walkAfter: Boolean = false,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val boarding = line != null
-    // Draw each half of the connection inside its row so wrapped labels stay aligned.
-    Row(
-        Modifier.fillMaxWidth().drawBehind {
-            val x = 10.dp.toPx()
-            val node = Offset(x, size.height / 2)
-            fun connect(y: Float, riding: Boolean) {
-                drawLine(
-                    if (riding) colors.primary else colors.outline,
-                    node, Offset(x, y),
-                    strokeWidth = if (riding) 3.dp.toPx() else 2.dp.toPx(),
-                    pathEffect = if (riding) null else PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
-                )
-            }
-            if (!first) connect(0f, alight)
-            if (!last) connect(size.height, boarding)
-            drawCircle(colors.primary, 6.dp.toPx(), node)
-            if (!first && !last) drawCircle(colors.surface, 3.dp.toPx(), node)
-        }.padding(start = 32.dp, top = 12.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    TimelineRow(
+        first = first,
+        last = last,
+        insets = PaddingValues(horizontal = SettingsTextInset),
+        showNode = station != null,
+        filled = rideStop,
+        dashedBefore = station == null || walkBefore,
+        dashedAfter = station == null || walkAfter,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(station, style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+            if (station != null) Text(station, style = MaterialTheme.typography.titleMedium)
             if (line != null) {
-                Text(line, Modifier.testTag("planLeg"), color = colors.primary, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    line, Modifier.testTag("planLeg"),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
         Text(
             action,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.End,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

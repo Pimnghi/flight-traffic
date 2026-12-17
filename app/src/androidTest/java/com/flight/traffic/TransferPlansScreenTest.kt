@@ -71,6 +71,11 @@ class TransferPlansScreenTest {
         compose.onNodeWithText("换乘方案").assertIsDisplayed()
         compose.onNodeWithTag("planMetrics").assertTextEquals("预计时间", "30 分钟", "换乘次数", "1 次", "步行距离", "300 米")
         compose.onAllNodesWithText("步行").assertCountEquals(3)
+        compose.onNodeWithText("1").assertDoesNotExist()
+        compose.onNodeWithText("起点").assertExists()
+        compose.onNodeWithText("终点").assertExists()
+        compose.onAllNodesWithText("上车").assertCountEquals(2)
+        compose.onAllNodesWithText("下车").assertCountEquals(2)
         val heights = listOf("出发地", "甲站", "乙站", "丙站", "丁站", "目的地").map {
             compose.onNodeWithText(it).getUnclippedBoundsInRoot().top
         }
