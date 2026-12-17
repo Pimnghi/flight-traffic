@@ -8,6 +8,14 @@ import com.flight.traffic.data.repository.SQLiteTransitRepository
 import com.flight.traffic.data.repository.SearchCatalog
 import com.flight.traffic.feature.nearby.DeviceNearby
 import com.flight.traffic.feature.nearby.NearbyViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.flight.traffic.feature.home.LineViewModel
+import com.flight.traffic.domain.model.BusRoute
+import com.flight.traffic.domain.model.City
+import com.flight.traffic.domain.model.SearchKind
+import com.flight.traffic.domain.repository.LineSearch
+import com.flight.traffic.domain.repository.StationInfo
+import com.flight.traffic.domain.repository.StationPage
 import org.junit.Assume.assumeTrue
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.model.Network
@@ -51,6 +59,34 @@ class NearbyContentTest {
     }
 
     @Test
+    fun tappingDistanceLoadsStationsWithoutAnotherPrompt() {
+        val network = Network("440400", "amap")
+        val stop = BusStop(StopKey(network, "fixture"), "测试站（公交站）", 1L)
+        val ready = NearbyStatus.Ready(listOf(NearbyStop(stop, 120, emptyList())))
+        val requests = mutableListOf<String>()
+        val source = object : LineSearch {
+            override suspend fun search(city: City, keyword: String, page: Int) = error("未使用")
+            override suspend fun detail(route: BusRoute) = error("未使用")
+            override suspend fun stations(city: City, keyword: String, page: Int): StationPage {
+                requests.add(keyword)
+                return StationPage(listOf(StationInfo(stop, emptyList())), false)
+            }
+        }
+        DatabaseHelper(InstrumentationRegistry.getInstrumentation().targetContext, null).use { db ->
+            val model = LineViewModel(source, SQLiteTransitRepository(db), SearchKind.STOP)
+            compose.setContent {
+                viewModel(key = "nearbyStation") { model }
+                NearbyContent(ready) {}
+            }
+            compose.onNodeWithText("约 120 米").performTouchInput { click() }
+            compose.onNodeWithText("同意并查询").assertDoesNotExist()
+            compose.waitUntil(5000) { compose.onAllNodesWithTag("stationRow").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("stationRow").assertIsDisplayed()
+            compose.runOnIdle { assertEquals(listOf("测试站"), requests) }
+        }
+    }
+
+    @Test
     fun resultsKeepActionsAndDistancesWithoutLocationSummary() {
         val stop = BusStop(StopKey(Network("440400", "fixture"), "1"), "测试站", 1L)
         val ready = NearbyStatus.Ready(listOf(NearbyStop(stop, 120, emptyList())), accuracy = 5, mock = true)
@@ -59,6 +95,11 @@ class NearbyContentTest {
 
         compose.onNodeWithText("测试站").assertIsDisplayed()
         compose.onNodeWithText("约 120 米").assertIsDisplayed()
+        compose.onNodeWithText("核对站台").assertDoesNotExist()
+        val name = compose.onNodeWithTag("nearbyName", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val distance = compose.onNodeWithTag("nearbyMeters", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        check(distance.left > name.right)
+        assertEquals(name.center.y, distance.center.y, 1f)
         compose.onNodeWithText("附近地图").assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText("重新定位").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(1, requests) }

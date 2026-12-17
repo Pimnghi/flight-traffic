@@ -258,11 +258,11 @@ class HomeScreenTest {
         compose.onNodeWithText("查看附近").performClick()
         awaitText("演示距离以示例广场为起点，与您的位置无关")
         compose.onNodeWithText("重新加载").performClick()
-        awaitText("760 米")
+        awaitText("约 760 米")
         compose.onNodeWithText("测试站").performClick()
         awaitText("途经线路（2 个方向）")
         compose.onNodeWithContentDescription("返回").performClick()
-        awaitText("320 米")
+        awaitText("约 320 米")
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNode(hasText("出行") and hasClickAction()).assertIsSelected()
     }

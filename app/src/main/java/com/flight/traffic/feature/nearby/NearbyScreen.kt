@@ -1,6 +1,12 @@
 package com.flight.traffic.feature.nearby
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import com.flight.traffic.feature.settings.SettingsGroupGap
+import com.flight.traffic.feature.settings.SettingsTextInset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -32,15 +38,15 @@ internal fun NearbyScreen(
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
         ) {
             if (demo) item {
                 Text(stringResource(R.string.demo_notice), color = MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.nearby_reference), style = MaterialTheme.typography.bodyMedium)
             }
-            item { NearbyMessage(state) }
+            if (state !is NearbyStatus.Ready || state.stops.isEmpty()) item { NearbyMessage(state) }
             if (state is NearbyStatus.Ready) {
-                items(state.stops) { row -> NearbyRow(row, onStop) }
+                items(state.stops) { row -> NearbyRow(row) { onStop(row.stop.key) } }
             }
         }
     }
@@ -64,20 +70,49 @@ internal fun NearbyMessage(state: NearbyStatus) {
 }
 
 @Composable
-internal fun NearbyRow(row: NearbyStop, onStop: (StopKey) -> Unit) {
-    Surface(onClick = { onStop(row.stop.key) }, shape = MaterialTheme.shapes.medium) {
+internal fun NearbyRow(
+    row: NearbyStop,
+    selected: Boolean = false,
+    onVerify: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+    ) {
         Row(
-            Modifier.fillMaxWidth().padding(14.dp),
+            Modifier.fillMaxWidth().padding(start = SettingsTextInset),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(row.stop.name, style = MaterialTheme.typography.titleMedium)
+            Column(Modifier.weight(1f).padding(vertical = 16.dp)) {
                 Text(
-                    row.lines.joinToString("、").ifBlank { stringResource(R.string.no_routes) },
+                    row.stop.name, Modifier.testTag("nearbyName"),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                if (row.lines.isNotEmpty()) {
+                    Text(
+                        row.lines.joinToString("、"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            val action = if (onVerify == null) Modifier else Modifier.clickable(
+                onClickLabel = stringResource(R.string.nearby_verify), onClick = onVerify,
+            )
+            Box(action.padding(end = SettingsTextInset, top = 16.dp, bottom = 16.dp)) {
+                Text(
+                    stringResource(R.string.nearby_estimate, row.meters),
+                    Modifier.testTag("nearbyMeters"),
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
                 )
             }
-            Text(stringResource(R.string.nearby_distance, row.meters), color = MaterialTheme.colorScheme.primary)
         }
     }
 }

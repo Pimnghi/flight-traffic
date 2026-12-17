@@ -9,7 +9,7 @@ import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import com.flight.traffic.feature.settings.SettingsGroupGap
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -103,9 +103,9 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
 @Composable
 internal fun NearbyContent(state: NearbyStatus, locate: () -> Unit) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         var map by remember(state) { mutableStateOf(false) }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(enabled = state != NearbyStatus.Loading, onClick = locate) { Text("重新定位") }
             TextButton(enabled = state is NearbyStatus.Ready, onClick = { map = !map }) {
                 Text(if (map) "收起地图" else "附近地图")
@@ -149,20 +149,23 @@ private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, showMap: () ->
         }
     }
     if (data.stops.isEmpty()) Text("该范围内未检索到珠海公交站点", Modifier.padding(16.dp))
-    LazyColumn(state = list, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    LazyColumn(
+        modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+        state = list,
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
+    ) {
         itemsIndexed(data.stops) { index, row ->
-            Surface(shape = MaterialTheme.shapes.medium,
-                color = if (selected == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
-                Row(Modifier.fillMaxWidth().clickable { selected = index; showMap() }.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(row.stop.name, Modifier.testTag("nearbyName"), style = MaterialTheme.typography.titleMedium)
-                        Text("约 ${row.meters} 米", Modifier.testTag("nearbyMeters"))
-                    }
-                    TextButton(onClick = {
-                        search.open(row.stop.name.removeSuffix("(公交站)").removeSuffix("（公交站）"))
-                    }) { Text("核对站台") }
-                }
+            NearbyRow(
+                row = row,
+                selected = selected == index,
+                onVerify = {
+                    val name = row.stop.name.removeSuffix("(公交站)").removeSuffix("（公交站）").trim()
+                    if (name.isNotEmpty()) search.load(name, page = 1)
+                },
+            ) {
+                selected = index
+                showMap()
             }
         }
     }

@@ -65,8 +65,8 @@ class NearbyDeviceTest {
         compose.onNodeWithTag("fixLabel").assertDoesNotExist()
         compose.onAllNodesWithTag("nearbyName", useUnmergedTree = true)[0].performTouchInput { click() }
         check(read("nearbyMap") == name)
-        compose.onAllNodesWithText("核对站台")[0].performClick()
-        compose.onNodeWithText("同意并查询").performClick()
+        compose.onAllNodesWithTag("nearbyMeters", useUnmergedTree = true)[0].performTouchInput { click() }
+        compose.onNodeWithText("同意并查询").assertDoesNotExist()
         compose.waitUntil(30000) { compose.onAllNodesWithTag("stationRow").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithTag("stationRow")[0].performClick()
         check(read("stationName") == name)
