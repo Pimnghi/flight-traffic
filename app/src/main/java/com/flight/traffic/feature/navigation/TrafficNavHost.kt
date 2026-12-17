@@ -228,7 +228,12 @@ private fun TrafficContent(
                 exit = shrinkVertically(tween(PAGE_SLIDE_MS), shrinkTowards = Alignment.Top),
             ) {
                 if (preferences.values.floatingNavigation) {
-                    FloatingTabBar(selected) { selectTab(it, fromBarClick = true) }
+                    FloatingTabBar(
+                        selected = selected,
+                        onClick = { selectTab(it, fromBarClick = true) },
+                        onCross = { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) },
+                        onSnap = { selectTab(it) },
+                    )
                 } else NavigationBar {
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
