@@ -14,11 +14,12 @@ data class FavoriteState(
     val plans: List<TransitPlan> = emptyList(),
     val routes: List<BusRoute> = emptyList(),
     val stops: List<BusStop> = emptyList(),
+    val reverseKeys: Map<RouteKey, RouteKey> = emptyMap(),
     val busy: Boolean = false,
     val failed: Boolean = false,
 ) {
     operator fun contains(key: TransitKey): Boolean = when (key) {
-        is RouteKey -> routes.any { it.key == key }
+        is RouteKey -> routes.any { it.key == key } || key in reverseKeys.values
         is StopKey -> stops.any { it.key == key }
     }
 }
@@ -40,9 +41,9 @@ class FavoriteViewModel(
         repository.setPlanFavorite(network, plan, selected)
     }
 
-    fun setFavorite(key: TransitKey, selected: Boolean) = update {
+    fun setFavorite(key: TransitKey, selected: Boolean, reverse: RouteKey? = null) = update {
         when (key) {
-            is RouteKey -> repository.setFavorite(key, selected)
+            is RouteKey -> repository.setFavorite(key, selected, reverse)
             is StopKey -> repository.setFavorite(key, selected)
         }
     }
@@ -56,7 +57,8 @@ class FavoriteViewModel(
                 write()
                 val saved = repository.favorites(network)
                 mutable.value = FavoriteState(
-                    routes = saved.routes, stops = saved.stops, plans = repository.favoritePlans(network),
+                    routes = saved.routes, stops = saved.stops, reverseKeys = saved.reverseKeys,
+                    plans = repository.favoritePlans(network),
                 )
             } catch (e: CancellationException) {
                 throw e

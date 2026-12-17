@@ -88,7 +88,10 @@ internal fun FavoriteScreen(
                     }
                 } else {
                     items(state.routes) { route ->
-                        FavoriteRow(route.key, route.name.routeDisplayName(), route.directionLabel(), !state.busy, onOpen, onRemove)
+                        val direction = if (route.key in state.reverseKeys && route.origin != null && route.destination != null) {
+                            "${route.origin} ↔ ${route.destination}"
+                        } else route.directionLabel()
+                        FavoriteRow(route.key, route.name.routeDisplayName(), direction, !state.busy, onOpen, onRemove)
                     }
                 }
             }

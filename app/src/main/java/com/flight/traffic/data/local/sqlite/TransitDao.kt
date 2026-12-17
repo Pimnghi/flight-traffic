@@ -232,21 +232,68 @@ internal class TransitDao(private val db: SQLiteDatabase) {
         }
     }
 
-    fun setFavorite(key: RouteKey, selected: Boolean) =
-        favorite("favorite_routes", key.values(), routeWhere, key.args(), selected)
+    fun setFavorite(key: RouteKey, selected: Boolean, reverse: RouteKey?) = db.transaction {
+        require(reverse == null || (key.network == reverse.network && key != reverse))
+        val saved = savedRoutes(key.network)
+        val owner = saved.reverseKeys.entries.firstOrNull { it.value == key }?.key
+            ?: saved.routes.firstOrNull { it.key == reverse }?.key ?: key
+        val other = if (owner != key) key else reverse ?: saved.reverseKeys[key]
+        if (selected) {
+            favorite("favorite_routes", owner.values(), routeWhere, owner.args(), true)
+            if (other != null) {
+                update("favorite_routes", contentValuesOf(
+                    "reverse_id" to other.id, "reverse_direction" to other.direction,
+                ), routeWhere, owner.args())
+            }
+        } else {
+            delete("favorite_routes", routeWhere, owner.args())
+        }
+        // Older databases may have a favorite row for each direction.
+        if (other != null) delete("favorite_routes", routeWhere, other.args())
+        Unit
+    }
 
     fun setFavorite(key: StopKey, selected: Boolean) =
         favorite("favorite_stops", key.values(), stopWhere, key.args(), selected)
 
     fun favorites(network: Network) = db.transaction {
-        Favorites(favoriteRoutes(network), favoriteStops(network))
+        savedRoutes(network).copy(stops = favoriteStops(network))
     }
 
-    fun favoriteRoutes(network: Network) = rows(
-        """SELECT r.* FROM favorite_routes JOIN bus_routes r USING(city,source,route_id,direction)
-           WHERE $scope ORDER BY created_at DESC,route_id,direction""",
-        network.args(),
-    ) { readRoute() }
+    fun favoriteRoutes(network: Network) = db.transaction { savedRoutes(network).routes }
+
+    private fun savedRoutes(network: Network): Favorites {
+        val paired = mutableMapOf<RouteKey, RouteKey>()
+        val saved = rows(
+            """SELECT r.*, f.reverse_id, f.reverse_direction FROM favorite_routes f
+               JOIN bus_routes r USING(city,source,route_id,direction)
+               WHERE $scope ORDER BY created_at DESC,route_id,direction""",
+            network.args(),
+        ) {
+            val route = readRoute()
+            val id = optional("reverse_id")
+            val direction = optional("reverse_direction")
+            if (id != null && direction != null) paired[route.key] = RouteKey(network, id, direction)
+            route
+        }
+        // Infer legacy pairs only when the cached endpoints identify a unique opposite.
+        if (saved.any { it.key !in paired && it.origin != null && it.destination != null && !it.sameTerminus }) {
+            val routes = rows("SELECT * FROM bus_routes WHERE $scope", network.args()) { readRoute() }
+            for ((route, reverse) in routes.routeOptions()) {
+                if (reverse != null) {
+                    paired.putIfAbsent(route.key, reverse.key)
+                    paired.putIfAbsent(reverse.key, route.key)
+                }
+            }
+        }
+        val seen = mutableSetOf<RouteKey>()
+        val visible = saved.filter { route ->
+            if (!seen.add(route.key)) return@filter false
+            paired[route.key]?.let(seen::add)
+            true
+        }
+        return Favorites(visible, emptyList(), paired.filterKeys { key -> visible.any { it.key == key } })
+    }
 
     fun favoriteStops(network: Network) = rows(
         """SELECT s.* FROM favorite_stops JOIN bus_stops s USING(city,source,stop_id)

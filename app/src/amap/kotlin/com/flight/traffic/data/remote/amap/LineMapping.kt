@@ -18,15 +18,6 @@ internal fun String.matchesLineQuery(keyword: String): Boolean {
         (query.isNotEmpty() && lineName().normalized().equals(query, ignoreCase = true))
 }
 
-internal fun BusRoute.reverseIn(routes: List<BusRoute>): BusRoute? {
-    if (origin == null || destination == null || origin == destination) return null
-    return routes.singleOrNull {
-        it.key.network == key.network && it.key.id != key.id &&
-            it.name.lineName() == name.lineName() &&
-            it.origin == destination && it.destination == origin
-    }
-}
-
 internal fun fareLabel(base: Float, total: Float): String? {
     fun Float.yuan() = toString().removeSuffix(".0") + " 元"
     val start = base.isFinite() && base > 0

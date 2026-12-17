@@ -1,6 +1,7 @@
 package com.flight.traffic.feature.home
 
 import com.flight.traffic.domain.model.routeDisplayName
+import com.flight.traffic.domain.model.routeOptions
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -153,7 +154,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
         (result as? StationPage)?.stations.orEmpty().map { it.stop }.duplicateNames()
     }
     val ordered = remember(result, query.keyword) {
-        (result as? LinePage)?.routes.orEmpty().sortedByDescending { it.name.matchesLineQuery(query.keyword) }
+        (result as? LinePage)?.routes.orEmpty().sortedByDescending { it.name.matchesLineQuery(query.keyword) }.routeOptions()
     }
     val loading = result == null && failure == null && !query.cacheFailed
     LoadingPage(loading, header = {
@@ -185,7 +186,8 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
                 result is LinePage && result.routes.isEmpty() -> item {
                     TrafficStatus("未找到匹配线路，请尝试其他编号或名称", Modifier.testTag("lineFailure"))
                 }
-                result is LinePage -> items(ordered) { route ->
+                result is LinePage -> items(ordered) { option ->
+                    val route = option.route
                     HorizontalDivider()
                     TransitLabel(
                         R.drawable.ic_bus, route.name.routeDisplayName(),
@@ -199,7 +201,9 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
-                        Text("${route.origin ?: "起点未知"} → ${route.destination ?: "终点未知"}", Modifier.testTag("onlineDirection"))
+                        val direction = if (option.reverse != null) option.label else
+                            "${route.origin ?: "起点未知"} → ${route.destination ?: "终点未知"}"
+                        Text(direction, Modifier.testTag("onlineDirection"))
                     }
                 }
             }

@@ -52,7 +52,11 @@ data class RouteDetail(val route: BusRoute, val stops: List<BusStop>) {
     }
 }
 
-data class Favorites(val routes: List<BusRoute>, val stops: List<BusStop>)
+data class Favorites(
+    val routes: List<BusRoute>,
+    val stops: List<BusStop>,
+    val reverseKeys: Map<RouteKey, RouteKey> = emptyMap(),
+)
 
 enum class SearchKind { ROUTE, STOP }
 

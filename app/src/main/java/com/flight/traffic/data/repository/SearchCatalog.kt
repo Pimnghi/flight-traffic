@@ -36,9 +36,9 @@ class SearchCatalog(
     suspend fun search(kind: SearchKind, keyword: String): List<SearchResult> {
         prepare()
         return when (kind) {
-            SearchKind.ROUTE -> repository.searchRoutes(network, keyword).map { route ->
-                SearchResult(route.name, route.directionLabel(), route.key)
-            }
+            SearchKind.ROUTE -> repository.searchRoutes(network, keyword)
+                .sortedByDescending { demo && it.key.direction == "out" }
+                .routeOptions().map { SearchResult(it.route.name, it.label, it.route.key) }
             SearchKind.STOP -> repository.cachedStations(network, keyword).map { (stop, routes) ->
                 val lines = routes.map { it.name.routeDisplayName() }.distinct()
                 SearchResult(stop.name, lines.joinToString("、"), stop.key)

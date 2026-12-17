@@ -47,7 +47,19 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
     val favorites = LocalOnlineFavorites.current
     val saved = favorites?.state?.collectAsStateWithLifecycle()?.value
     LaunchedEffect(selected.cached, selected.route) {
-        if (selected.cached && !model.local && !selected.offline) favorites?.reload()
+        if (selected.cached && !selected.offline) favorites?.reload()
+    }
+    val routeKey = selected.route.key
+    val reverse = selected.reverse?.key
+    val exists = saved != null && (routeKey in saved || (reverse != null && reverse in saved))
+    // Upgrade a single-direction favorite when the SDK first confirms its opposite.
+    LaunchedEffect(routeKey, reverse, saved) {
+        if (reverse != null && saved != null && !saved.busy && !saved.failed && exists &&
+            (routeKey !in saved || reverse !in saved)
+        ) {
+            val owner = if (routeKey in saved) routeKey else reverse
+            favorites?.setFavorite(owner, true, if (owner == routeKey) reverse else routeKey)
+        }
     }
     var showMap by rememberSaveable { mutableStateOf(false) }
     var consent by remember { mutableStateOf(false) }
@@ -56,14 +68,13 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
             stringResource(R.string.line_detail), dismiss,
             if (fromStation) "返回站点" else if (model.direct) "返回" else "返回线路",
         ) {
-            val exists = saved != null && selected.route.key in saved
             DetailActions(
                 saved = exists,
-                favoriteEnabled = selected.cached && saved?.busy == false,
+                favoriteEnabled = (exists || selected.cached) && saved?.busy == false,
                 reload = saved?.failed == true,
                 onFavorite = {
                     if (saved?.failed == true) favorites?.reload()
-                    else favorites?.setFavorite(selected.route.key, !exists)
+                    else favorites?.setFavorite(routeKey, !exists, reverse)
                 },
                 onSwitch = selected.reverse?.let { reverse -> { model.select(reverse) } },
                 mapLabel = "查看线路地图",

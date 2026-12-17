@@ -79,6 +79,44 @@ class TransitDatabaseTest {
     }
 
     @Test
+    fun reverseFavoritePersistsBeforeReverseIsCached() = runBlocking {
+        val scope = Network("440400", "amap")
+        val out = route.copy(key = RouteKey(scope, "out", "甲 → 乙"), origin = "甲", destination = "乙")
+        val back = RouteKey(scope, "back", "乙 → 甲")
+        repo.saveRoute(RouteDetail(out, emptyList()))
+        repo.setFavorite(out.key, true, back)
+        helper.close()
+        assertNull(repo.route(back))
+        assertEquals(mapOf(out.key to back), repo.favorites(scope).reverseKeys)
+        repo.setFavorite(back, false)
+        assertTrue(repo.favoriteRoutes(scope).isEmpty())
+    }
+
+    @Test
+    fun versionTwoDuplicateDirectionsShareOneFavorite() = runBlocking {
+        context.openOrCreateDatabase(file, 0, null).use { db ->
+            helper.onUpgrade(db, 0, 2)
+            db.version = 2
+            for ((id, start, end) in listOf(Triple("a", "甲", "乙"), Triple("b", "乙", "甲"))) {
+                db.execSQL(
+                    "INSERT INTO bus_routes(city,source,route_id,direction,name,origin,destination,updated_at) " +
+                        "VALUES('440400','amap',?,?,'1路',?,?,1)",
+                    arrayOf(id, id, start, end),
+                )
+                db.execSQL("INSERT INTO favorite_routes VALUES('440400','amap',?,?,1)", arrayOf(id, id))
+            }
+        }
+        val scope = Network("440400", "amap")
+        val saved = repo.favorites(scope)
+        assertEquals(1, saved.routes.size)
+        val reverse = saved.reverseKeys.getValue(saved.routes.single().key)
+        repo.setFavorite(reverse, false)
+        helper.close()
+        assertTrue(repo.favoriteRoutes(scope).isEmpty())
+        assertNotNull(repo.route(reverse))
+    }
+
+    @Test
     fun longHistoryUsesTimeIndexAndSurvivesReopen() = runBlocking {
         val db = helper.writableDatabase
         db.beginTransaction()

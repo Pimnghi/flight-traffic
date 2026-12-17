@@ -17,7 +17,7 @@ interface TransitRepository {
     suspend fun routesAt(key: StopKey): List<BusRoute>
     suspend fun searchRoutes(network: Network, keyword: String): List<BusRoute>
     suspend fun searchStops(network: Network, keyword: String): List<BusStop>
-    suspend fun setFavorite(key: RouteKey, selected: Boolean)
+    suspend fun setFavorite(key: RouteKey, selected: Boolean, reverse: RouteKey? = null)
     suspend fun setFavorite(key: StopKey, selected: Boolean)
     suspend fun favorites(network: Network): Favorites
     suspend fun favoriteRoutes(network: Network): List<BusRoute>

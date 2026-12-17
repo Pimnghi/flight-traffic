@@ -15,6 +15,9 @@ import com.flight.traffic.ui.theme.FLightTrafficTheme
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
+import com.flight.traffic.feature.navigation.LocalOnlineFavorites
+import com.flight.traffic.feature.favorite.FavoriteViewModel
+import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -83,7 +86,7 @@ class ResultPositionTest {
         DatabaseHelper(InstrumentationRegistry.getInstrumentation().targetContext, null).use { db ->
             val repo = SQLiteTransitRepository(db)
             runBlocking { repo.saveStop(stop) }
-            val model = LineViewModel(source, repo, SearchKind.STOP, onlineStations = true)
+            val model = LineViewModel(source, repo, SearchKind.STOP, onlineAvailable = true)
             compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.STOP, model::close) } }
             compose.runOnIdle { model.openSaved(stop.key) }
             compose.waitUntil(5000) { model.station.value?.loading == false }
@@ -117,7 +120,7 @@ class ResultPositionTest {
     @Test
     fun retrySavedRouteReadsOriginalKeyAndStationFallsBackOnNetworkFailure() {
         val source = object : LineSearch {
-            override suspend fun search(city: City, keyword: String, page: Int) = throw AssertionError()
+            override suspend fun search(city: City, keyword: String, page: Int) = throw LineFailure(LineIssue.NETWORK)
             override suspend fun stations(city: City, keyword: String, page: Int) = throw LineFailure(LineIssue.NETWORK)
             override suspend fun detail(route: BusRoute) = throw AssertionError()
         }
@@ -125,7 +128,7 @@ class ResultPositionTest {
         DatabaseHelper(context, null).use { db ->
             val repo = SQLiteTransitRepository(db)
             val key = RouteKey(Network(City.ZHUHAI.code, "amap"), "fixture", "out")
-            val model = LineViewModel(source, repo, SearchKind.ROUTE, onlineStations = true)
+            val model = LineViewModel(source, repo, SearchKind.ROUTE, onlineAvailable = true)
             compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE, model::close) } }
             compose.runOnIdle { model.openSaved(key) }
             compose.waitUntil(5000) { compose.onAllNodesWithText("重新读取").fetchSemanticsNodes().isNotEmpty() }
@@ -155,6 +158,47 @@ class ResultPositionTest {
             compose.onNodeWithText("未能获取最新站点信息", substring = true).assertExists()
             compose.onNodeWithContentDescription("返回").performClick()
             compose.onNodeWithContentDescription("返回").performClick()
+        }
+    }
+
+    @Test
+    fun pairedSearchAndSavedRouteSwitchBothWaysWithoutChangingFavorite() {
+        val network = Network(City.ZHUHAI.code, "amap")
+        val out = BusRoute(RouteKey(network, "a", "甲 → 乙"), "1路(甲--乙)", 1, "1", "甲", "乙")
+        val back = BusRoute(RouteKey(network, "b", "乙 → 甲"), "1路(乙--甲)", 1, "1", "乙", "甲")
+        val source = object : LineSearch {
+            override suspend fun search(city: City, keyword: String, page: Int) = LinePage(listOf(out, back), false)
+            override suspend fun stations(city: City, keyword: String, page: Int) = error("未使用")
+            override suspend fun detail(route: BusRoute) = LineGeometry(RouteDetail(route, emptyList()), emptyList())
+        }
+        DatabaseHelper(InstrumentationRegistry.getInstrumentation().targetContext, null).use { db ->
+            val repo = SQLiteTransitRepository(db)
+            val model = LineViewModel(source, repo, SearchKind.ROUTE, onlineAvailable = true)
+            val favorites = FavoriteViewModel(repo, network)
+            compose.setContent {
+                CompositionLocalProvider(LocalOnlineFavorites provides favorites) {
+                    FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE, model::close) }
+                }
+            }
+            compose.runOnIdle { model.open("1") }
+            compose.onAllNodesWithTag("onlineRow").assertCountEquals(1)
+            compose.onNodeWithText("甲 ↔ 乙").performClick()
+            compose.waitUntil(5000) { model.detail.value?.cached == true }
+            compose.waitUntil(5000) { !favorites.state.value.busy }
+            compose.onNodeWithContentDescription("收藏").performClick()
+            compose.waitUntil(5000) { back.key in favorites.state.value }
+            compose.onNodeWithContentDescription("返回线路").performClick()
+            check(runBlocking { repo.route(back.key) } == null)
+            compose.runOnIdle { model.openSaved(out.key) }
+            compose.waitUntil(5000) { model.detail.value?.reverse?.key == back.key }
+            compose.onNodeWithContentDescription("切换方向").performClick()
+            compose.waitUntil(5000) { model.detail.value?.data?.detail?.route?.key == back.key }
+            check(model.detail.value?.offline == false)
+            compose.onNodeWithContentDescription("取消收藏").assertIsOn()
+            compose.onNodeWithTag("detailDirection").assertTextEquals("起点", "乙", "终点", "甲")
+            compose.onNodeWithContentDescription("切换方向").performClick()
+            compose.waitUntil(5000) { model.detail.value?.data?.detail?.route?.key == out.key }
+            check(runBlocking { repo.favoriteRoutes(network).single().key } == out.key)
         }
     }
 

@@ -11,7 +11,9 @@ import com.flight.traffic.data.repository.TransitSearch
 import com.flight.traffic.domain.model.TransitKey
 import com.flight.traffic.domain.model.RouteKey
 import com.flight.traffic.domain.model.StopKey
-import com.flight.traffic.data.remote.amap.reverseIn
+import com.flight.traffic.domain.model.reverseIn
+import com.flight.traffic.domain.model.routeDisplayName
+import com.flight.traffic.domain.model.sameTerminus
 import com.flight.traffic.domain.repository.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -56,7 +58,7 @@ internal class LineViewModel(
     private val cache: TransitRepository,
     private val mode: SearchMode,
     private val record: ((SearchMode, String) -> Unit)? = null,
-    private val onlineStations: Boolean = BuildConfig.HAS_MAP_KEY,
+    private val onlineAvailable: Boolean = BuildConfig.HAS_MAP_KEY,
 ) : ViewModel() {
     private val search = TransitSearch(source, cache, City.ZHUHAI)
     private val query get() = mutable.value as? LineState.Query
@@ -87,7 +89,7 @@ internal class LineViewModel(
     }
 
     private suspend fun latestStation(stop: BusStop): StationInfo? {
-        if (!onlineStations) return null
+        if (!onlineAvailable) return null
         val keyword = stop.name.removeSuffix("(公交站)").removeSuffix("（公交站）").trim()
         if (keyword.isEmpty()) return null
         // Bound the lookup for common names and never substitute a different platform.
@@ -151,22 +153,47 @@ internal class LineViewModel(
         selection.value = null
     }
 
+    private suspend fun findSavedReverse(route: BusRoute) {
+        if (!onlineAvailable || route.origin.isNullOrBlank() || route.destination.isNullOrBlank() ||
+            route.sameTerminus || route.key.network != search.network
+        ) return
+        val current = query ?: return
+        val visible = selection.value ?: return
+        val reverse = try {
+            source.search(City.ZHUHAI, route.name.routeDisplayName(), 1).routes.let { route.reverseIn(it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } ?: return
+        if (query !== current || selection.value !== visible) return
+        mutable.value = current.copy(result = LinePage(listOf(route, reverse), false))
+        selection.value = visible.copy(reverse = reverse)
+    }
+
     fun select(route: BusRoute) {
         val results = (mutable.value as? LineState.Query)?.result ?: return
         val candidates = currentStation.value?.info?.routes ?: (results as? LinePage)?.routes.orEmpty()
+        val savedRoute = query?.savedKey is RouteKey && currentStation.value == null
         val fromCache = local && currentStation.value?.refreshed != true
         val pending = SelectedLine(route, route.reverseIn(candidates), offline = fromCache)
         cancelRequest()
         selection.value = pending
         job = viewModelScope.launch {
             val response = try {
-                val data = if (fromCache) {
-                    LineGeometry(checkNotNull(cache.route(route.key)), emptyList())
-                } else source.detail(route)
-                if (fromCache) {
-                    selection.value = pending.copy(route = data.detail.route, data = data, cached = true)
+                val cached = if (fromCache) cache.route(route.key) else null
+                if (cached != null) {
+                    if (selection.value !== pending) return@launch
+                    val data = LineGeometry(cached, emptyList())
+                    selection.value = pending.copy(route = cached.route, data = data, cached = true)
+                    if (savedRoute && pending.reverse == null) findSavedReverse(cached.route)
                     return@launch
                 }
+                // Only a verified reverse direction may be absent from a saved route's cache.
+                if (fromCache && !(savedRoute && onlineAvailable && pending.reverse != null)) {
+                    throw LineFailure(LineIssue.INVALID_DATA)
+                }
+                val data = source.detail(route)
                 val savedKey = try {
                     cache.saveRoute(data.detail)
                 } catch (e: CancellationException) {
@@ -179,6 +206,7 @@ internal class LineViewModel(
                     route = stored,
                     data = data.copy(detail = data.detail.copy(route = stored)),
                     cached = savedKey != null,
+                    offline = false,
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -221,7 +249,7 @@ internal class LineViewModel(
                 when (key) {
                     is RouteKey -> {
                         val route = checkNotNull(cache.route(key)).route
-                        val routes = cache.searchRoutes(search.network, route.number ?: route.name)
+                        val routes = cache.searchRoutes(key.network, route.name.routeDisplayName())
                         mutable.value = pending.copy(result = LinePage(routes, false))
                         select(route)
                     }
