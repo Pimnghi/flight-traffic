@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import com.flight.traffic.R
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -101,10 +102,12 @@ private fun CleanupButton(label: String, enabled: Boolean, onClick: () -> Unit) 
     TextButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        contentPadding = PaddingValues(horizontal = SettingsTextInset, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
         colors = ButtonDefaults.textButtonColors(contentColor = red, disabledContentColor = red.copy(alpha = 0.55f)),
     ) {
-        Text(label, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium)
+        Icon(painterResource(R.drawable.ic_trash), contentDescription = null)
+        Spacer(Modifier.width(16.dp))
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
     }
 }
