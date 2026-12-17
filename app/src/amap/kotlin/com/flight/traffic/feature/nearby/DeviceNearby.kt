@@ -42,6 +42,7 @@ import com.flight.traffic.core.location.supportsLocation
 import com.flight.traffic.data.remote.amap.*
 import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.*
+import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import kotlinx.coroutines.launch
 
@@ -101,7 +102,7 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
             TrafficHeader(stringResource(R.string.nearby), onBack)
             Text(
                 if (!supported) "设备不支持定位，可返回出行页按站名查询。" else "未配置高德 Android Key",
-                Modifier.padding(16.dp),
+                Modifier.padding(SecondaryContentPadding),
             )
         }
     }
@@ -170,7 +171,7 @@ internal fun NearbyContent(
         }
         when (val status = state) {
             is NearbyStatus.Ready -> key(status) { NearbyResults(status, map) { map = true } }
-            else -> Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+            else -> Column(Modifier.verticalScroll(rememberScrollState()).padding(SecondaryContentPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (status) {
                     is NearbyStatus.SearchError -> Text(status.failure.description())
@@ -205,11 +206,11 @@ private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, showMap: () ->
             scope.launch { list.scrollToItem(index) }
         }
     }
-    if (data.stops.isEmpty()) Text("该范围内未检索到珠海公交站点", Modifier.padding(16.dp))
+    if (data.stops.isEmpty()) Text("该范围内未检索到珠海公交站点", Modifier.padding(SecondaryContentPadding))
     LazyColumn(
         modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
         state = list,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = SecondaryContentPadding,
         verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
     ) {
         itemsIndexed(data.stops) { index, row ->

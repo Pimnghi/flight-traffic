@@ -31,6 +31,8 @@ class SettingsNavigationTest {
         compose.onNodeWithText("地图显示公交站点").assertDoesNotExist()
         compose.onNodeWithText("清理过期缓存").assertDoesNotExist()
 
+        val titleY = compose.onNode(hasText("设置") and !hasClickAction()).fetchSemanticsNode().boundsInRoot.center.y
+        val cardTop = compose.onNodeWithText("默认城市").fetchSemanticsNode().boundsInRoot.top
         open("默认城市")
         compose.onNodeWithText("当前城市").assertIsDisplayed()
         "IOUV".forEach { compose.onNodeWithText(it.toString()).assertDoesNotExist() }
@@ -41,6 +43,9 @@ class SettingsNavigationTest {
         compose.onNodeWithText("珠海市").assertIsSelected().performClick()
         open("外观")
         val mode = compose.onNodeWithText("主题模式")
+        org.junit.Assert.assertEquals(titleY, compose.onNodeWithText("外观").fetchSemanticsNode().boundsInRoot.center.y, 1f)
+        org.junit.Assert.assertEquals(titleY, compose.onNodeWithContentDescription("返回").fetchSemanticsNode().boundsInRoot.center.y, 1f)
+        org.junit.Assert.assertEquals(cardTop, mode.fetchSemanticsNode().boundsInRoot.top, 1f)
         mode.assertIsDisplayed().performClick()
         compose.onNode(hasText("浅色") and hasAnyAncestor(isPopup())).assertIsDisplayed()
         compose.onNode(hasText("深色") and hasAnyAncestor(isPopup())).performClick()

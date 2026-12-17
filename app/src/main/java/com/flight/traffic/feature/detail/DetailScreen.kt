@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.ui.TrafficStatus
+import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.feature.favorite.FavoriteError
@@ -70,7 +71,7 @@ internal fun DetailScreen(
         }
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (state) {

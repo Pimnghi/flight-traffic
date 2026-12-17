@@ -18,6 +18,7 @@ import com.flight.traffic.feature.settings.CardNote
 import com.flight.traffic.domain.model.RouteKey
 import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.ui.TrafficStatus
+import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.ui.HeaderIconButton
 import com.flight.traffic.domain.model.HistoryEntry
@@ -50,7 +51,7 @@ internal fun SearchScreen(
         LazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
             state = scroll,
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { QueryCard(input, state.demo, onMode, onEdit, onSubmit) }
@@ -140,7 +141,7 @@ internal fun HistoryScreen(
         }
         LazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (state.historyFailed) {

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.domain.model.StopKey
 import com.flight.traffic.domain.repository.NearbyStatus
@@ -37,7 +38,7 @@ internal fun NearbyScreen(
         }
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
         ) {
             if (demo) item {

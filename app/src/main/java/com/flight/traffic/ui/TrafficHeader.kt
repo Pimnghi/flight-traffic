@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -67,6 +68,8 @@ internal fun MenuChevron(modifier: Modifier = Modifier, tint: Color = LocalConte
     )
 }
 
+internal val SecondaryContentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
+
 @Composable
 internal fun TrafficHeader(
     title: String,
@@ -74,6 +77,11 @@ internal fun TrafficHeader(
     backLabel: String = stringResource(R.string.detail_back),
     action: @Composable () -> Unit = {},
 ) {
+    // Chinese fallback fonts can extend beyond the nominal line height.
+    val primaryLineHeight = rememberTextMeasurer().measure(
+        stringResource(R.string.settings),
+        style = MaterialTheme.typography.headlineLarge,
+    ).size.height
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Layout(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 8.dp),
@@ -98,12 +106,14 @@ internal fun TrafficHeader(
             // Reserve equal space on both sides, even when only one side has an action.
             val stacked = label.width + 2 * maxOf(back.width, end.width) > width
             val controls = maxOf(back.height, end.height)
-            val height = if (stacked) controls + label.height else maxOf(controls, label.height)
+            // Match the primary title with its top inset and gap before the first card.
+            val primaryHeight = primaryLineHeight + 2 * 16.dp.roundToPx()
+            val rowHeight = maxOf(primaryHeight, controls, if (stacked) 0 else label.height)
+            val height = if (stacked) rowHeight + label.height else rowHeight
             layout(width, height) {
-                val rowHeight = if (stacked) controls else height
                 back.placeRelative(0, (rowHeight - back.height) / 2)
                 end.placeRelative(width - end.width, (rowHeight - end.height) / 2)
-                label.placeRelative((width - label.width) / 2, if (stacked) controls else (height - label.height) / 2)
+                label.placeRelative((width - label.width) / 2, if (stacked) rowHeight else (height - label.height) / 2)
             }
         }
     }

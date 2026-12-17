@@ -3,6 +3,7 @@ package com.flight.traffic.feature.settings
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
+import com.flight.traffic.ui.SecondaryContentPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,7 +34,7 @@ internal fun CityPicker(current: City, onSelect: (City) -> Unit) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = state,
-            contentPadding = PaddingValues(pageInset),
+            contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
         ) {
             item(key = "current") {

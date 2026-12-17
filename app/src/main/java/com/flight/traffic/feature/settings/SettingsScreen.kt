@@ -25,6 +25,7 @@ import com.flight.traffic.R
 import com.flight.traffic.data.local.datastore.SettingsRepository
 import com.flight.traffic.domain.model.ThemeMode
 import com.flight.traffic.ui.PageTitle
+import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.ui.theme.sectionTitle
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +54,7 @@ internal fun SettingsScreen(
     onAbout: () -> Unit,
 ) {
     val values = state.values
-    SettingsColumn {
+    SettingsColumn(contentPadding = PaddingValues(16.dp)) {
         PageTitle(R.string.settings)
         if (state.failed) SettingsError(onReload)
         SettingsSection.entries.forEach { section ->
@@ -152,12 +153,13 @@ internal fun SettingsGroup(title: Int, content: @Composable () -> Unit) {
 
 @Composable
 private fun SettingsColumn(
+    contentPadding: PaddingValues = SecondaryContentPadding,
     spacing: androidx.compose.ui.unit.Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )

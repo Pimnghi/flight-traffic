@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.home
 
+import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -119,7 +120,7 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
             }
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = SecondaryContentPadding) {
         item {
             Text(route.name, Modifier.testTag("detailName"), style = MaterialTheme.typography.titleLarge)
             route.number?.let { Text(stringResource(R.string.route_number, it)) }

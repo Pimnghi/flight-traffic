@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.home
 
+import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -69,7 +70,7 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel) {
                         StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
                     }
                 }
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = SecondaryContentPadding) {
                     item {
                         Text(stop.name, Modifier.testTag("stationName"), style = MaterialTheme.typography.headlineSmall)
                         Text(stop.locationLabel(), Modifier.testTag("stationLocation"))
