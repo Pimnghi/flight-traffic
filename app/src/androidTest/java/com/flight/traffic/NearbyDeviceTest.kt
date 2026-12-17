@@ -15,17 +15,29 @@ class NearbyDeviceTest {
 
     private fun start() {
         assumeTrue(BuildConfig.WITH_AMAP && BuildConfig.HAS_MAP_KEY)
+        compose.waitUntil(10000) { compose.onAllNodesWithText("出行").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("出行").performClick()
         compose.onNodeWithText("查看附近").performScrollTo().performClick()
-        compose.onNodeWithText("定位查站").performClick()
     }
 
     @Test
-    fun cancelBeforePermission() {
+    fun directEntryBeforePermission() {
+        assumeTrue(compose.activity.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED)
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         start()
-        compose.onNodeWithText("取消").performClick()
-        compose.onNodeWithTag("fixLabel").assertDoesNotExist()
-        compose.onNodeWithText("定位查站").assertIsEnabled()
+        compose.waitUntil(10000) {
+            automation.rootInActiveWindow?.packageName?.toString()?.endsWith("permissioncontroller") == true
+        }
+        automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+        compose.waitUntil(10000) {
+            compose.onAllNodesWithText("重新定位").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("附近站点").assertIsDisplayed()
+        compose.onNodeWithText("允许高德使用位置查站").assertDoesNotExist()
+        compose.onNodeWithText("同意并查询附近站点").assertDoesNotExist()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithText("查看附近").assertIsEnabled()
     }
 
     private fun read(tag: String): String {
@@ -46,10 +58,11 @@ class NearbyDeviceTest {
     fun authorizedNearbyProbe() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("nearbyProbe") == "yes")
         start()
-        compose.onNodeWithText("同意并定位").performClick()
-        check(read("fixLabel").contains("模拟位置"))
         val name = read("nearbyName")
         read("nearbyMeters")
+        compose.onNodeWithText("重新定位").assertIsEnabled()
+        compose.onNodeWithText("附近地图").assertIsEnabled()
+        compose.onNodeWithTag("fixLabel").assertDoesNotExist()
         compose.onAllNodesWithTag("nearbyName", useUnmergedTree = true)[0].performTouchInput { click() }
         check(read("nearbyMap") == name)
         compose.onAllNodesWithText("核对站台")[0].performClick()

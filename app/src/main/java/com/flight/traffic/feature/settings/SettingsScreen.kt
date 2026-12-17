@@ -280,6 +280,7 @@ internal fun InfoScreen(
                     Hint(R.string.privacy_local_text)
                     Heading(R.string.privacy_location)
                     Hint(R.string.privacy_location_text)
+                    Hint(R.string.nearby_privacy_text)
                     Heading(R.string.transfer_privacy)
                     Hint(R.string.transfer_privacy_text)
                     AmapPolicyLink(inline = true)

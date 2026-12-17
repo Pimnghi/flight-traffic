@@ -1,0 +1,69 @@
+package com.flight.traffic
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import com.flight.traffic.data.local.sqlite.DatabaseHelper
+import com.flight.traffic.data.repository.SQLiteTransitRepository
+import com.flight.traffic.data.repository.SearchCatalog
+import com.flight.traffic.feature.nearby.DeviceNearby
+import com.flight.traffic.feature.nearby.NearbyViewModel
+import org.junit.Assume.assumeTrue
+import com.flight.traffic.domain.model.BusStop
+import com.flight.traffic.domain.model.Network
+import com.flight.traffic.domain.model.StopKey
+import com.flight.traffic.domain.repository.NearbyStatus
+import com.flight.traffic.domain.repository.NearbyStop
+import com.flight.traffic.feature.nearby.NearbyContent
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class NearbyContentTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun systemGrantImmediatelyQueriesFixture() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("isolatedPermissionTest") == "yes")
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val automation = instrumentation.uiAutomation
+        DatabaseHelper(instrumentation.targetContext, null).use { db ->
+            val repository = SQLiteTransitRepository(db)
+            val network = Network("440400", "fixture")
+            var requests = 0
+            val model = NearbyViewModel(SearchCatalog(repository, network, false), repository) {
+                requests++
+                val stop = BusStop(StopKey(network, "1"), "测试站", 1L)
+                NearbyStatus.Ready(listOf(NearbyStop(stop, 120, emptyList())))
+            }
+            compose.setContent { DeviceNearby(model) {} }
+            val buttonId = "com.android.permissioncontroller:id/permission_allow_one_time_button"
+            compose.waitUntil(10000) {
+                automation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId(buttonId)?.isNotEmpty() == true
+            }
+            assertEquals(0, requests)
+            automation.rootInActiveWindow.findAccessibilityNodeInfosByViewId(buttonId).first()
+                .performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+            compose.waitUntil(10000) { compose.onAllNodesWithText("测试站").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("测试站").assertIsDisplayed()
+            compose.runOnIdle { assertEquals(1, requests) }
+        }
+    }
+
+    @Test
+    fun resultsKeepActionsAndDistancesWithoutLocationSummary() {
+        val stop = BusStop(StopKey(Network("440400", "fixture"), "1"), "测试站", 1L)
+        val ready = NearbyStatus.Ready(listOf(NearbyStop(stop, 120, emptyList())), accuracy = 5, mock = true)
+        var requests = 0
+        compose.setContent { NearbyContent(ready) { requests++ } }
+
+        compose.onNodeWithText("测试站").assertIsDisplayed()
+        compose.onNodeWithText("约 120 米").assertIsDisplayed()
+        compose.onNodeWithText("附近地图").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithText("重新定位").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(1, requests) }
+        for (label in listOf("模拟位置", "精度约", "1 公里", "最多 25 条", "定位查站", "使用一次前台定位")) {
+            compose.onNodeWithText(label, substring = true).assertDoesNotExist()
+        }
+    }
+}

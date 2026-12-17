@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.*
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.withResumed
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,9 +64,15 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
     val supported = remember(context) { context.supportsLocation() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state by model.state.collectAsStateWithLifecycle()
-    var consent by remember { mutableStateOf(false) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (context.canLocate()) model.refresh() else model.denied()
+    }
+    fun locate() {
+        if (context.canLocate()) model.refresh()
+        else permissions.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION))
+    }
+    LaunchedEffect(lifecycle) {
+        if (supported && BuildConfig.HAS_MAP_KEY) lifecycle.withResumed { locate() }
     }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
@@ -80,24 +87,35 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        TrafficHeader("附近站点", onBack) {
-            TextButton(enabled = supported && state != NearbyStatus.Loading && BuildConfig.HAS_MAP_KEY,
-                onClick = { consent = true }) {
-                Text(if (state is NearbyStatus.Ready) "重新定位" else "定位查站")
-            }
-        }
+        TrafficHeader("附近站点", onBack)
         if (!supported) {
-            Text("设备不支持定位，可返回首页按站名查询。", Modifier.padding(16.dp))
+            Text("设备不支持定位，可返回出行页按站名查询。", Modifier.padding(16.dp))
             return@Column
         }
-        if (!BuildConfig.HAS_MAP_KEY) Text("未配置高德 Android Key")
+        if (!BuildConfig.HAS_MAP_KEY) {
+            Text("未配置高德 Android Key", Modifier.padding(16.dp))
+            return@Column
+        }
+        NearbyContent(state, ::locate)
+    }
+}
+
+@Composable
+internal fun NearbyContent(state: NearbyStatus, locate: () -> Unit) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxSize()) {
+        var map by remember(state) { mutableStateOf(false) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(enabled = state != NearbyStatus.Loading, onClick = locate) { Text("重新定位") }
+            TextButton(enabled = state is NearbyStatus.Ready, onClick = { map = !map }) {
+                Text(if (map) "收起地图" else "附近地图")
+            }
+        }
         when (val status = state) {
-            is NearbyStatus.Ready -> key(status) { NearbyResults(status) }
+            is NearbyStatus.Ready -> key(status) { NearbyResults(status, map) { map = true } }
             else -> Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("珠海市 · 周边 1 公里", style = MaterialTheme.typography.titleLarge)
                 when (status) {
-                    NearbyStatus.Idle -> Text("点击「定位查站」获取一次位置。支持大致位置，精确定位可改善距离估算。")
                     is NearbyStatus.SearchError -> Text(status.failure.description())
                     else -> NearbyMessage(status)
                 }
@@ -115,48 +133,15 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
             }
         }
     }
-    if (consent) {
-        val uri = LocalUriHandler.current
-        var failed by remember { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = { consent = false },
-            title = { Text("使用一次前台定位") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("仅本次使用系统定位。高德地图和搜索 SDK 将转换坐标、查询周边站点，可能收集位置信息、设备和网络信息。打开地图会联网加载底图。应用不保存定位历史，不在后台持续定位。")
-                    TextButton(onClick = { failed = runCatching { uri.openUri(POLICY) }.isFailure }) {
-                        Text(if (failed) POLICY else "高德地图开放平台隐私权政策")
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    consent = false
-                    if (context.canLocate()) model.refresh()
-                    else permissions.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION))
-                }) { Text("同意并定位") }
-            },
-            dismissButton = { TextButton(onClick = { consent = false }) { Text("取消") } },
-        )
-    }
 }
 
 @Composable
-private fun NearbyResults(data: NearbyStatus.Ready) {
+private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, showMap: () -> Unit) {
     val app = LocalContext.current.applicationContext as FLightTrafficApplication
     val search = viewModel(key = "nearbyStation") { LineViewModel(AmapLineSearch(app), app.transitRepository, SearchMode.STOP) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    var map by remember { mutableStateOf(false) }
     var selected by remember { mutableIntStateOf(-1) }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            val label = (if (data.mock) "模拟位置 · " else "") + if (data.approximate) "大致位置" else "本次定位"
-            Text(label + (data.accuracy?.let { " · 精度约 ${it} 米" } ?: ""), Modifier.testTag("fixLabel"))
-            Text("珠海 · 1 公里内直线距离 · 最多 25 条", style = MaterialTheme.typography.bodySmall)
-        }
-        TextButton(onClick = { map = !map }) { Text(if (map) "收起地图" else "附近地图") }
-    }
     if (map) Box(Modifier.fillMaxWidth().fillMaxHeight(0.44f)) {
         NearbyMap(data, selected) { index ->
             selected = index
@@ -168,7 +153,7 @@ private fun NearbyResults(data: NearbyStatus.Ready) {
         itemsIndexed(data.stops) { index, row ->
             Surface(shape = MaterialTheme.shapes.medium,
                 color = if (selected == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
-                Row(Modifier.fillMaxWidth().clickable { selected = index; map = true }.padding(12.dp),
+                Row(Modifier.fillMaxWidth().clickable { selected = index; showMap() }.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(row.stop.name, Modifier.testTag("nearbyName"), style = MaterialTheme.typography.titleMedium)
