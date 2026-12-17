@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.search
 
+import com.flight.traffic.domain.model.routeDisplayName
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -132,7 +133,7 @@ internal fun SearchResultsPage(
                         ) {
                             TransitLabel(
                                 if (result.key is RouteKey) R.drawable.ic_bus else R.drawable.ic_pin,
-                                result.title,
+                                if (result.key is RouteKey) result.title.routeDisplayName() else result.title,
                                 Modifier.padding(16.dp),
                             ) {
                                 if (result.subtitle.isNotBlank()) {
@@ -205,7 +206,7 @@ internal fun HistoryScreen(
             title = { Text(stringResource(R.string.delete_history_question)) },
             text = {
                 val kind = if (entry.kind == SearchKind.ROUTE) R.string.route_type else R.string.stop_type
-                Text("${stringResource(kind)} · ${entry.keyword}")
+                Text("${stringResource(kind)} · ${entry.displayKeyword}")
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -250,6 +251,9 @@ private fun ClearHistoryButton(city: String, onClear: () -> Unit) {
     }
 }
 
+private val HistoryEntry.displayKeyword: String
+    get() = if (kind == SearchKind.ROUTE) keyword.routeDisplayName() else keyword
+
 @Composable
 private fun HistoryRow(entry: HistoryEntry, repeat: (HistoryEntry) -> Unit, onLongClick: (() -> Unit)? = null) {
     val route = entry.kind == SearchKind.ROUTE
@@ -257,7 +261,7 @@ private fun HistoryRow(entry: HistoryEntry, repeat: (HistoryEntry) -> Unit, onLo
         Modifier.fillMaxWidth().combinedClickable(
             onClick = { repeat(entry) },
             onLongClick = onLongClick,
-            onLongClickLabel = onLongClick?.let { stringResource(R.string.remove_history_label, entry.keyword) },
+            onLongClickLabel = onLongClick?.let { stringResource(R.string.remove_history_label, entry.displayKeyword) },
         ).padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -268,7 +272,7 @@ private fun HistoryRow(entry: HistoryEntry, repeat: (HistoryEntry) -> Unit, onLo
             modifier = Modifier.size(20.dp),
             tint = MaterialTheme.colorScheme.primary,
         )
-        Text(entry.keyword, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(entry.displayKeyword, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Text(
             stringResource(if (route) R.string.route_type else R.string.stop_type),
             style = MaterialTheme.typography.bodyLarge,

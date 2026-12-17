@@ -9,6 +9,20 @@ class TransitLabelsTest {
     private val route = BusRoute(RouteKey(network, "1", "out"), "测试线路", 1, fare = "1 元")
 
     @Test
+    fun displayOnlyRemovesTerminalDirection() {
+        val original = route.copy(name = "1路(香洲--青茂口岸总站)", origin = "香洲", destination = "青茂口岸总站")
+        assertEquals("1路", original.name.routeDisplayName())
+        assertEquals("1路(香洲--青茂口岸总站)", original.name)
+        assertEquals("香洲 → 青茂口岸总站", original.directionLabel())
+        assertEquals("1路", "1路（青茂口岸总站--香洲）".routeDisplayName())
+        assertEquals("K1路（快线）", "K1路（快线） (甲站(东)--乙站（西）)".routeDisplayName())
+        assertEquals("环线", "环线（甲站 → 甲站）".routeDisplayName())
+        for (label in listOf("旅游专线（支线）", "1路(快线)", "快线(6-9月)", "1路(甲--)", "1路(甲--乙)区间", "(甲--乙)")) {
+            assertEquals(label, label.routeDisplayName())
+        }
+    }
+
+    @Test
     fun normalizeOnlyNumberedRouteSpacing() {
         assertEquals("K1路", " ｋ　１ 路 ".routeKeyword())
         assertEquals("旅游 专线", "旅游 专线".routeKeyword())

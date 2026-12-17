@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.transfer
 
+import com.flight.traffic.domain.model.routeDisplayName
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -151,7 +152,7 @@ private fun StationNode(
             if (station != null) Text(station, style = MaterialTheme.typography.titleMedium)
             if (line != null) {
                 Text(
-                    line, Modifier.testTag("planLeg"),
+                    line.routeDisplayName(), Modifier.testTag("planLeg"),
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.bodyMedium,
                 )

@@ -120,7 +120,7 @@ private fun LazyListScope.lineContent(
     item {
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(route.name, style = MaterialTheme.typography.headlineLarge)
+                Text(route.name.routeDisplayName(), style = MaterialTheme.typography.headlineLarge)
                 route.number?.let { Text(stringResource(R.string.route_number, it)) }
                 Text(route.directionLabel(), style = MaterialTheme.typography.titleMedium)
                 RouteNotes(state.detail)
@@ -193,7 +193,7 @@ private fun LazyListScope.stationContent(state: DetailState.Station, onOpen: (Tr
     items(state.routes) { route ->
         Surface(onClick = { onOpen(route.key) }, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text(route.name, style = MaterialTheme.typography.titleMedium)
+                Text(route.name.routeDisplayName(), style = MaterialTheme.typography.titleMedium)
                 Text(route.directionLabel(), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

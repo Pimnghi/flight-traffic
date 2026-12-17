@@ -52,7 +52,7 @@ class TransferPlansScreenTest {
 
     @Test
     fun timelineSwitchesAndMapUsesSelectedPlan() {
-        val legs = listOf(TransitLeg("测试甲线", "甲站", "乙站"), TransitLeg("测试乙线", "丙站", "丁站"))
+        val legs = listOf(TransitLeg("测试甲线(甲站--乙站)", "甲站", "乙站"), TransitLeg("测试乙线", "丙站", "丁站"))
         val segment = TransitSegment(false, listOf(GeoPoint(22.2, 113.5), GeoPoint(22.3, 113.5)))
         val first = TransitPlan(
             30, 300, legs.map { it.copy(walkBefore = true) }, listOf(segment),
@@ -71,6 +71,7 @@ class TransferPlansScreenTest {
         compose.onNodeWithText("换乘方案").assertIsDisplayed()
         compose.onNodeWithTag("planMetrics").assertTextEquals("预计时间", "30 分钟", "换乘次数", "1 次", "步行距离", "300 米")
         compose.onAllNodesWithText("步行").assertCountEquals(3)
+        compose.onNodeWithText("测试甲线").assertExists()
         compose.onNodeWithText("1").assertDoesNotExist()
         compose.onNodeWithText("起点").assertExists()
         compose.onNodeWithText("终点").assertExists()

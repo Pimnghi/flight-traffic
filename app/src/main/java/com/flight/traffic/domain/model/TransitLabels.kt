@@ -6,6 +6,29 @@ import java.time.format.DateTimeParseException
 fun List<BusStop>.duplicateNames(): Set<String> =
     groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
 
+private val directionSeparator = Regex("--+|－－+|—+|→|->")
+
+/** Only strip the final direction group. Stop names can themselves contain parentheses. */
+fun String.routeDisplayName(): String {
+    val name = trimEnd()
+    if (!name.endsWith(')') && !name.endsWith('）')) return this
+    var depth = 0
+    for (i in name.indices.reversed()) {
+        when (name[i]) {
+            ')', '）' -> depth++
+            '(', '（' -> {
+                depth--
+                if (depth != 0) continue
+                val suffix = name.substring(i + 1, name.lastIndex)
+                val stops = suffix.split(directionSeparator, limit = 2)
+                if (stops.size != 2 || stops.any { it.isBlank() }) return this
+                return name.substring(0, i).trimEnd().ifEmpty { this }
+            }
+        }
+    }
+    return this
+}
+
 private val routeCode = Regex("[A-Za-z]*[0-9]+[A-Za-z]*路?")
 
 fun String.routeKeyword(): String {

@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.home
 
+import com.flight.traffic.domain.model.routeDisplayName
 import com.flight.traffic.feature.detail.DetailActions
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
@@ -53,7 +54,7 @@ internal fun StationRow(info: StationInfo, duplicate: Boolean, open: () -> Unit)
         if (duplicate && info.stop.latitude != null) Text(stringResource(R.string.duplicate_station, info.stop.key.id))
         Text(info.stop.locationLabel(), style = MaterialTheme.typography.bodySmall)
         if (info.routes.isNotEmpty()) {
-            Text("途经 ${info.routes.size} 条 · " + info.routes.joinToString("、", limit = 3, truncated = "…") { it.name },
+            Text("途经 ${info.routes.size} 条 · " + info.routes.map { it.name.routeDisplayName() }.distinct().joinToString("、", limit = 3, truncated = "…"),
                 color = MaterialTheme.colorScheme.primary, maxLines = 3)
         }
     }
@@ -141,7 +142,7 @@ internal fun OnlineStation(
                             Icon(painterResource(R.drawable.ic_bus), null, Modifier.size(SettingsIconSize),
                                 tint = MaterialTheme.colorScheme.primary)
                             Column(Modifier.weight(1f)) {
-                                Text(route.name, style = MaterialTheme.typography.titleMedium)
+                                Text(route.name.routeDisplayName(), style = MaterialTheme.typography.titleMedium)
                                 if (route.origin != null && route.destination != null) {
                                     Text(
                                         "${route.origin} → ${route.destination}",

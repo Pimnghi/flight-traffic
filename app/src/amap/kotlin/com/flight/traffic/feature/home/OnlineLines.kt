@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.home
 
+import com.flight.traffic.domain.model.routeDisplayName
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -187,7 +188,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
                 result is LinePage -> items(ordered) { route ->
                     HorizontalDivider()
                     TransitLabel(
-                        R.drawable.ic_bus, route.name,
+                        R.drawable.ic_bus, route.name.routeDisplayName(),
                         Modifier.fillMaxWidth().testTag("onlineRow").clickable { model.viewResult(route) }.padding(vertical = 8.dp),
                     ) {
                         val exact = route.name.matchesLineQuery(query.keyword)

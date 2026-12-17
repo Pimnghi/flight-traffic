@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.nearby
 
+import com.flight.traffic.domain.model.routeDisplayName
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -98,7 +99,7 @@ internal fun NearbyRow(
                 )
                 if (row.lines.isNotEmpty()) {
                     Text(
-                        row.lines.joinToString("、"),
+                        row.lines.map { it.routeDisplayName() }.distinct().joinToString("、"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

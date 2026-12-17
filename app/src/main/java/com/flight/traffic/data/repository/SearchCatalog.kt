@@ -40,7 +40,7 @@ class SearchCatalog(
                 SearchResult(route.name, route.directionLabel(), route.key)
             }
             SearchKind.STOP -> repository.cachedStations(network, keyword).map { (stop, routes) ->
-                val lines = routes.map { it.name }.distinct()
+                val lines = routes.map { it.name.routeDisplayName() }.distinct()
                 SearchResult(stop.name, lines.joinToString("、"), stop.key)
             }
         }

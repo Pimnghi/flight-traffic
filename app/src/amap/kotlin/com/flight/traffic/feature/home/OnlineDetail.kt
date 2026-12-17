@@ -131,7 +131,7 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
         item {
             Column(Modifier.padding(bottom = SettingsGroupGap)) {
                 Text(
-                    route.name, Modifier.testTag("detailName").padding(horizontal = SettingsTextInset),
+                    route.name.routeDisplayName(), Modifier.testTag("detailName").padding(horizontal = SettingsTextInset),
                     style = MaterialTheme.typography.sectionTitle,
                     fontSize = 24.sp,
                     lineHeight = 32.sp,

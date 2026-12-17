@@ -56,9 +56,11 @@ class ResultPositionTest {
             compose.runOnIdle { lines.open("5") }
             compose.waitUntil(5000) { compose.onAllNodesWithTag("onlineRow").fetchSemanticsNodes().isNotEmpty() }
             runBlocking { check(repo.history(network.city).isEmpty()) }
-            compose.onNodeWithTag("onlineRow").performClick()
+            compose.onNodeWithTag("onlineRow").assert(hasText("5路")).performClick()
             compose.waitUntil(5000) { history.state.value.history.singleOrNull()?.keyword == "5路" }
             compose.waitUntil(5000) { compose.onAllNodesWithTag("detailName").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("detailName").assertTextEquals("5路")
+            check(runBlocking { repo.route(route.key) }?.route?.name == route.name)
         }
     }
 
@@ -67,7 +69,7 @@ class ResultPositionTest {
         val network = Network(City.ZHUHAI.code, "amap")
         val stop = BusStop(StopKey(network, "platform"), "示例站(公交站)", 1L)
         val fresh = stop.copy(updatedAt = 2L, latitude = 22.23, longitude = 113.51)
-        val routes = (1..30).map { BusRoute(RouteKey(network, "$it", "out"), "${it}路", 2L) }
+        val routes = (1..30).map { BusRoute(RouteKey(network, "$it", "out"), "${it}路(甲--乙)", 2L) }
         val source = object : LineSearch {
             override suspend fun search(city: City, keyword: String, page: Int) = error("未使用")
             override suspend fun detail(route: BusRoute) = LineGeometry(RouteDetail(route, listOf(fresh)), emptyList())

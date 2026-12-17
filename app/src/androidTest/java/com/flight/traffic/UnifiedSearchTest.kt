@@ -71,7 +71,7 @@ class UnifiedSearchTest {
     @Test
     fun favoriteDetailsSlideInWithoutOpeningAnotherWindow() {
         val stop = BusStop(StopKey(network, "fixture"), "示例站", 1)
-        val route = BusRoute(RouteKey(network, "fixture", "out"), "示例线路", 1)
+        val route = BusRoute(RouteKey(network, "fixture", "out"), "示例线路(甲--乙)", 1)
         isolated { repo ->
             runBlocking {
                 val key = repo.saveRoute(RouteDetail(route, listOf(stop)))
@@ -144,7 +144,7 @@ class UnifiedSearchTest {
         compose.onNodeWithContentDescription("返回出行页").performClick()
         click("收藏")
         val route = runBlocking { repo.favoriteRoutes(network).single() }
-        waitNode(hasText(route.name) and hasClickAction()).performScrollTo().performClick()
+        waitNode(hasText(route.name.routeDisplayName()) and hasClickAction()).performScrollTo().performClick()
         waitNode(hasTestTag("detailName"))
         compose.onNodeWithText("更新缓存").assertDoesNotExist()
         runBlocking { assertEquals(route.updatedAt, repo.favoriteRoutes(network).single().updatedAt) }

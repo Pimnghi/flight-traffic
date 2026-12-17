@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.favorite
 
+import com.flight.traffic.domain.model.routeDisplayName
 import androidx.compose.foundation.clickable
 import com.flight.traffic.ui.HeaderTab
 import androidx.compose.foundation.selection.selectableGroup
@@ -74,7 +75,7 @@ internal fun FavoriteScreen(
                         Surface(onClick = { onPlan(plan) }, shape = MaterialTheme.shapes.large) {
                             Column(Modifier.fillMaxWidth().padding(18.dp)) {
                                 Text("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
-                                Text(plan.legs.joinToString(" → ") { it.line }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(plan.legs.joinToString(" → ") { it.line.routeDisplayName() }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -87,7 +88,7 @@ internal fun FavoriteScreen(
                     }
                 } else {
                     items(state.routes) { route ->
-                        FavoriteRow(route.key, route.name, route.directionLabel(), !state.busy, onOpen, onRemove)
+                        FavoriteRow(route.key, route.name.routeDisplayName(), route.directionLabel(), !state.busy, onOpen, onRemove)
                     }
                 }
             }
