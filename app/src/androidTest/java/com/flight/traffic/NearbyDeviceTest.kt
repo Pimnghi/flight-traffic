@@ -70,6 +70,7 @@ class NearbyDeviceTest {
         compose.waitUntil(30000) { compose.onAllNodesWithTag("stationRow").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithTag("stationRow")[0].performClick()
         check(read("stationName") == name)
+        compose.onNodeWithTag("stationList").performScrollToNode(hasTestTag("stationLines"))
         read("stationLines")
     }
 }

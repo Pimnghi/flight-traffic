@@ -63,17 +63,67 @@ class ResultPositionTest {
     }
 
     @Test
-    fun retrySavedRouteReadsOriginalKeyWithoutNetwork() {
+    fun savedStationRefreshesOnlyMatchingPlatformAndShowsRouteCountBelowList() {
+        val network = Network(City.ZHUHAI.code, "amap")
+        val stop = BusStop(StopKey(network, "platform"), "示例站(公交站)", 1L)
+        val fresh = stop.copy(updatedAt = 2L, latitude = 22.23, longitude = 113.51)
+        val routes = (1..30).map { BusRoute(RouteKey(network, "$it", "out"), "${it}路", 2L) }
+        val source = object : LineSearch {
+            override suspend fun search(city: City, keyword: String, page: Int) = error("未使用")
+            override suspend fun detail(route: BusRoute) = LineGeometry(RouteDetail(route, listOf(fresh)), emptyList())
+            override suspend fun stations(city: City, keyword: String, page: Int): StationPage {
+                check(keyword == "示例站")
+                val other = fresh.copy(key = StopKey(network, "other"))
+                return if (page == 1) StationPage(listOf(StationInfo(other, emptyList())), true)
+                else StationPage(listOf(StationInfo(fresh, routes)), false)
+            }
+        }
+        DatabaseHelper(InstrumentationRegistry.getInstrumentation().targetContext, null).use { db ->
+            val repo = SQLiteTransitRepository(db)
+            runBlocking { repo.saveStop(stop) }
+            val model = LineViewModel(source, repo, SearchKind.STOP, onlineStations = true)
+            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.STOP) } }
+            compose.runOnIdle { model.openSaved(stop.key) }
+            compose.waitUntil(5000) { model.station.value?.loading == false }
+            compose.onNodeWithText("站点详情").assertIsDisplayed()
+            compose.onNodeWithTag("stationLocation").assertTextEquals("经度", "113.51000", "纬度", "22.23000")
+            compose.onNodeWithText("更新缓存").assertDoesNotExist()
+            compose.onNodeWithText("本地缓存", substring = true).assertDoesNotExist()
+            compose.onNodeWithTag("stationList").performScrollToNode(hasTestTag("stationLines"))
+            compose.onNodeWithText("途径 30 条线路").assertIsDisplayed()
+            check(runBlocking { repo.stop(stop.key) } == fresh)
+
+            compose.onNodeWithText("30路").performClick()
+            compose.waitUntil(5000) { model.detail.value?.data != null }
+            compose.onNodeWithTag("detailName").assertTextEquals("30路")
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.onNodeWithContentDescription("返回站点").performClick()
+                compose.mainClock.advanceTimeBy(PAGE_SLIDE_MS / 2L)
+                compose.onAllNodes(isDialog()).assertCountEquals(1)
+                compose.onNodeWithText("线路详情").assertExists()
+                compose.onNodeWithText("站点详情").assertExists()
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            compose.onNodeWithText("途径 30 条线路").assertIsDisplayed()
+            compose.onNodeWithContentDescription("返回").performClick()
+            compose.onNode(isDialog()).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun retrySavedRouteReadsOriginalKeyAndStationFallsBackOnNetworkFailure() {
         val source = object : LineSearch {
             override suspend fun search(city: City, keyword: String, page: Int) = throw AssertionError()
-            override suspend fun stations(city: City, keyword: String, page: Int) = throw AssertionError()
+            override suspend fun stations(city: City, keyword: String, page: Int) = throw LineFailure(LineIssue.NETWORK)
             override suspend fun detail(route: BusRoute) = throw AssertionError()
         }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         DatabaseHelper(context, null).use { db ->
             val repo = SQLiteTransitRepository(db)
             val key = RouteKey(Network(City.ZHUHAI.code, "amap"), "fixture", "out")
-            val model = LineViewModel(source, repo, SearchKind.ROUTE)
+            val model = LineViewModel(source, repo, SearchKind.ROUTE, onlineStations = true)
             compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE, model::close) } }
             compose.runOnIdle { model.openSaved(key) }
             compose.waitUntil(5000) { compose.onAllNodesWithText("重新读取").fetchSemanticsNodes().isNotEmpty() }
@@ -99,6 +149,8 @@ class ResultPositionTest {
             compose.onNodeWithTag("openStop-29").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithTag("stationName").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("stationName").assertTextEquals("测试站30")
+            compose.onNodeWithText("途径 1 条线路").assertExists()
+            compose.onNodeWithText("未能获取最新站点信息", substring = true).assertExists()
             compose.onNodeWithContentDescription("返回").performClick()
             compose.onNodeWithContentDescription("返回").performClick()
         }

@@ -152,18 +152,9 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
             }
         }
         itemsIndexed(stops) { index, stop ->
-            val corners = MaterialTheme.shapes.large
-            val square = CornerSize(0.dp)
-            val first = index == 0
-            val last = index == stops.lastIndex
             val openLabel = stringResource(R.string.station_details)
             Surface(
-                shape = corners.copy(
-                    topStart = if (first) corners.topStart else square,
-                    topEnd = if (first) corners.topEnd else square,
-                    bottomStart = if (last) corners.bottomStart else square,
-                    bottomEnd = if (last) corners.bottomEnd else square,
-                ),
+                shape = detailRowShape(index, stops.lastIndex),
                 color = if (selected == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth().testTag("stop-$index")
                     .semantics { this.selected = selected == index }
@@ -189,6 +180,18 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
             }
         }
     }
+}
+
+@Composable
+internal fun detailRowShape(index: Int, lastIndex: Int): androidx.compose.foundation.shape.CornerBasedShape {
+    val corners = MaterialTheme.shapes.large
+    val square = CornerSize(0.dp)
+    return corners.copy(
+        topStart = if (index == 0) corners.topStart else square,
+        topEnd = if (index == 0) corners.topEnd else square,
+        bottomStart = if (index == lastIndex) corners.bottomStart else square,
+        bottomEnd = if (index == lastIndex) corners.bottomEnd else square,
+    )
 }
 
 @Composable

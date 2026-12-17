@@ -27,6 +27,7 @@ import androidx.compose.ui.window.DialogProperties
 @Composable
 internal fun SlidingPageDialog(
     onDismiss: () -> Unit,
+    onNestedBack: (() -> Unit)? = null,
     content: @Composable (close: () -> Unit) -> Unit,
 ) {
     var closing by remember { mutableStateOf(false) }
@@ -39,7 +40,7 @@ internal fun SlidingPageDialog(
     val close = { closing = true }
     val dismiss by rememberUpdatedState(onDismiss)
     Dialog(
-        onDismissRequest = close,
+        onDismissRequest = onNestedBack ?: close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         val view = LocalView.current

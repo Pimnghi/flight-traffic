@@ -122,10 +122,8 @@ class UnifiedSearchTest {
         click("收藏")
         compose.onNodeWithContentDescription("站点（1）").performClick()
         click(stop.name)
-        waitNode(hasText("本地缓存", substring = true))
-        click("更新缓存")
-        click("同意并更新")
-        waitNode(hasText("已更新"))
+        waitNode(hasTestTag("stationName"))
+        compose.onNodeWithText("更新缓存").assertDoesNotExist()
         runBlocking { assertTrue(repo.favoriteStops(network).single().updatedAt > stop.updatedAt) }
         waitNode(hasContentDescription("取消收藏")).performClick()
         waitNode(hasContentDescription("收藏"))

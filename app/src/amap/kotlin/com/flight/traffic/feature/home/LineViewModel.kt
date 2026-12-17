@@ -1,5 +1,6 @@
 package com.flight.traffic.feature.home
 
+import com.flight.traffic.BuildConfig
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flight.traffic.domain.model.routeKeyword
@@ -50,13 +51,12 @@ internal data class SelectedStation(
     val refreshed: Boolean = false,
 )
 
-internal data class RefreshState(val busy: Boolean = false, val message: String? = null)
-
 internal class LineViewModel(
     private val source: LineSearch,
     private val cache: TransitRepository,
     private val mode: SearchMode,
     private val record: ((SearchMode, String) -> Unit)? = null,
+    private val onlineStations: Boolean = BuildConfig.HAS_MAP_KEY,
 ) : ViewModel() {
     private val search = TransitSearch(source, cache, City.ZHUHAI)
     private val query get() = mutable.value as? LineState.Query
@@ -65,52 +65,8 @@ internal class LineViewModel(
     private val currentStation = MutableStateFlow<SelectedStation?>(null)
     val station = currentStation.asStateFlow()
     private val parents = ArrayDeque<Pair<SelectedLine, SelectedStation?>>()
-    private val refreshState = MutableStateFlow(RefreshState())
-    val refresh = refreshState.asStateFlow()
-
-    fun refreshDetail() {
-        if (refreshState.value.busy) return
-        val line = selection.value
-        val station = currentStation.value
-        if (line?.data == null && station == null) return
-        refreshState.value = RefreshState(busy = true)
-        job = viewModelScope.launch {
-            refreshState.value = try {
-                if (line != null) {
-                    val data = source.detail(line.route)
-                    if (data.detail.route.key != line.route.key || data.detail.stops.size < 2) {
-                        throw LineFailure(LineIssue.INVALID_DATA)
-                    }
-                    cache.saveRoute(data.detail)
-                    selection.value = line.copy(
-                        route = data.detail.route, data = data, cached = true, offline = false, error = null,
-                    )
-                } else {
-                    val previous = checkNotNull(station)
-                    val stop = previous.info.stop
-                    val keyword = stop.name.removeSuffix("(公交站)").removeSuffix("（公交站）")
-                    val match = source.stations(City.ZHUHAI, keyword, 1).stations
-                        .singleOrNull { it.stop.key == stop.key } ?: throw LineFailure(LineIssue.INVALID_DATA)
-                    cache.saveStop(match.stop)
-                    currentStation.value = previous.copy(
-                        info = match, incomplete = false, cached = true, refreshed = true,
-                    )
-                }
-                RefreshState(message = "已更新")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: LineFailure) {
-                val reason = if (e.issue == LineIssue.INVALID_DATA) "未找到匹配的完整数据" else e.description()
-                RefreshState(message = "$reason，已保留原缓存")
-            } catch (_: Exception) {
-                RefreshState(message = "更新失败，已保留原缓存")
-            }
-        }
-    }
-
     private fun cancelRequest() {
         job?.cancel()
-        refreshState.value = RefreshState()
     }
 
     // Each saved line may itself have been opened from a station.
@@ -127,48 +83,65 @@ internal class LineViewModel(
     fun fromLine(stop: BusStop) {
         val parent = selection.value ?: return
         parents.addLast(parent to currentStation.value)
-        openStation(StationInfo(stop, listOf(parent.route)), lookup = true)
+        openStation(StationInfo(stop, listOf(parent.route)))
     }
 
-    fun openStation(info: StationInfo, lookup: Boolean = false) {
+    private suspend fun latestStation(stop: BusStop): StationInfo? {
+        if (!onlineStations) return null
+        val keyword = stop.name.removeSuffix("(公交站)").removeSuffix("（公交站）").trim()
+        if (keyword.isEmpty()) return null
+        // Bound the lookup for common names and never substitute a different platform.
+        for (page in 1..3) {
+            val result = source.stations(City.ZHUHAI, keyword, page)
+            result.stations.singleOrNull { it.stop.key == stop.key }?.let { return it }
+            if (!result.hasNext) break
+        }
+        return null
+    }
+
+    private fun openStation(info: StationInfo) {
         cancelRequest()
         val pending = SelectedStation(info)
+        val fromCache = local
         currentStation.value = pending
         selection.value = null
         job = viewModelScope.launch {
-            if (local) {
-                val result = try {
-                    SelectedStation(StationInfo(info.stop, cache.routesAt(info.stop.key)), loading = false, cached = true)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    SelectedStation(info, loading = false, incomplete = true)
-                }
-                if (currentStation.value === pending) currentStation.value = result
-                return@launch
-            }
-            val exact = if (!lookup) info else try {
-                source.stations(City.ZHUHAI, info.stop.name, 1).stations
-                    .singleOrNull { it.stop.key == info.stop.key }
+            val fresh = try {
+                latestStation(info.stop)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 null
             }
-            val resolved = exact ?: info
-            val cached = try {
-                cache.saveStop(resolved.stop)
-                true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
+            if (currentStation.value !== pending) return@launch
+            val result = if (fresh == null && fromCache) {
+                try {
+                    val routes = cache.routesAt(info.stop.key).ifEmpty { info.routes }
+                    SelectedStation(info.copy(routes = routes), loading = false, cached = true, incomplete = true)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    SelectedStation(info, loading = false, incomplete = true)
+                }
+            } else {
+                val resolved = fresh ?: info
+                val cached = try {
+                    cache.saveStop(resolved.stop)
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
+                SelectedStation(
+                    resolved, loading = false, cached = cached,
+                    incomplete = fresh == null, refreshed = fresh != null,
+                )
             }
-            if (currentStation.value === pending) {
-                currentStation.value = SelectedStation(resolved, false, cached, exact == null)
-            }
+            if (currentStation.value === pending) currentStation.value = result
         }
     }
+
     private val selection = MutableStateFlow<SelectedLine?>(null)
     val detail = selection.asStateFlow()
 

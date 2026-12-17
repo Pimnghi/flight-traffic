@@ -13,6 +13,7 @@ import com.flight.traffic.domain.model.duplicateNames
 import com.flight.traffic.domain.model.regionHint
 import com.flight.traffic.domain.model.sameTerminus
 import com.flight.traffic.domain.model.RouteKey
+import com.flight.traffic.domain.model.StopKey
 import com.flight.traffic.domain.model.TransitKey
 import com.flight.traffic.domain.repository.TransitRepository
 import com.flight.traffic.feature.search.SearchActions
@@ -103,28 +104,25 @@ internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode, onBack: (() -
         is LineState.Query -> key(current.keyword, current.page) {
             val scroll = rememberLazyListState()
             val page = SearchPage(selected, station, model.parentDepth)
+            val stationLists = remember { mutableMapOf<Pair<Int, StopKey>, LazyListState>() }
             val render: @Composable (SearchPage, () -> Unit) -> Unit = { screen, back ->
                 when {
                     screen.line != null -> OnlineDetail(screen.line, model, screen.station != null, back)
-                    screen.station != null -> OnlineStation(screen.station, model, back)
+                    screen.station != null -> {
+                        val id = screen.depth to screen.station.info.stop.key
+                        OnlineStation(screen.station, model, stationLists.getOrPut(id) { LazyListState() }, back)
+                    }
                     else -> LineResults(current, model, scroll, back)
                 }
             }
-            if (onBack == null) {
-                // Favorites and nearby stops open outside the search destination.
-                key(page.depth) {
-                    SlidingPageDialog(page.back(model, model::close)) { close ->
-                        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                            Box(Modifier.safeDrawingPadding()) { render(page, close) }
-                        }
-                    }
-                }
-            } else {
-                BackHandler(enabled = page.depth > 0, onBack = page.back(model, onBack))
+            // A saved detail is the root page, including while its cache is loading.
+            val rootDepth = if (current.direct) 1 else 0
+            val nestedBack = if (page.depth > rootDepth) page.back(model, model::close) else null
+            val pages: @Composable (() -> Unit) -> Unit = { exit ->
                 AnimatedContent(
                     targetState = page,
                     modifier = Modifier.fillMaxSize(),
-                    contentKey = { it.depth },
+                    contentKey = { it.depth.coerceAtLeast(rootDepth) },
                     transitionSpec = {
                         val direction = if (targetState.depth > initialState.depth) 1 else -1
                         slideInHorizontally(tween(PAGE_SLIDE_MS)) { it * direction } togetherWith
@@ -132,8 +130,18 @@ internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode, onBack: (() -
                     },
                     label = "SearchDetails",
                 ) { screen ->
-                    render(screen, screen.back(model, onBack))
+                    render(screen, if (screen.depth > rootDepth) screen.back(model, exit) else exit)
                 }
+            }
+            if (onBack == null) {
+                SlidingPageDialog(model::close, onNestedBack = nestedBack) { close ->
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        Box(Modifier.safeDrawingPadding()) { pages(close) }
+                    }
+                }
+            } else {
+                BackHandler(enabled = nestedBack != null, onBack = nestedBack ?: onBack)
+                pages(onBack)
             }
         }
     }

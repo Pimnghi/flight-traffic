@@ -6,7 +6,20 @@ import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
+import com.flight.traffic.feature.settings.CardNote
+import com.flight.traffic.feature.settings.SettingValueRow
+import com.flight.traffic.feature.settings.SettingsChevron
+import com.flight.traffic.feature.settings.SettingsGroupGap
+import com.flight.traffic.feature.settings.SettingsIconSize
+import com.flight.traffic.feature.settings.SettingsNoteGap
+import com.flight.traffic.feature.settings.SettingsTextInset
+import com.flight.traffic.ui.theme.sectionTitle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,14 +60,22 @@ internal fun StationRow(info: StationInfo, duplicate: Boolean, open: () -> Unit)
 }
 
 @Composable
-internal fun OnlineStation(state: SelectedStation, model: LineViewModel, dismiss: () -> Unit) {
+internal fun OnlineStation(
+    state: SelectedStation,
+    model: LineViewModel,
+    scroll: LazyListState,
+    dismiss: () -> Unit,
+) {
     val stop = state.info.stop
     val favorites = LocalOnlineFavorites.current
     val saved = favorites?.state?.collectAsStateWithLifecycle()?.value
+    LaunchedEffect(state.refreshed, stop.updatedAt) {
+        if (state.refreshed && state.cached) favorites?.reload()
+    }
     var consent by remember { mutableStateOf(false) }
     var showMap by rememberSaveable(stop.key.id) { mutableStateOf(false) }
     LoadingPage(state.loading, header = {
-        TrafficHeader("高德公交站点", dismiss) {
+        TrafficHeader(stringResource(R.string.station_detail), dismiss) {
             val exists = saved != null && stop.key in saved
             DetailActions(
                 saved = exists,
@@ -78,36 +99,65 @@ internal fun OnlineStation(state: SelectedStation, model: LineViewModel, dismiss
                 StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
             }
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = SecondaryContentPadding) {
+        val routes = state.info.routes
+        LazyColumn(
+            Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("stationList"),
+            state = scroll,
+            contentPadding = SecondaryContentPadding,
+        ) {
             item {
-                Text(stop.name, Modifier.testTag("stationName"), style = MaterialTheme.typography.headlineSmall)
-                Text(stop.locationLabel(), Modifier.testTag("stationLocation"))
-                if (model.local) {
-                    CacheNotice(model, stop.updatedAt)
-                    if (!state.refreshed) Text("仅显示已缓存完整站序的线路")
+                Text(
+                    stop.name, Modifier.testTag("stationName").padding(horizontal = SettingsTextInset),
+                    style = MaterialTheme.typography.sectionTitle,
+                    fontSize = 24.sp, lineHeight = 32.sp, color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(SettingsNoteGap))
+                Surface(shape = MaterialTheme.shapes.large) {
+                    Column(Modifier.testTag("stationLocation").semantics(mergeDescendants = true) {}) {
+                        val unknown = stringResource(R.string.unknown_value)
+                        SettingValueRow("经度", stop.longitude?.let { String.format(Locale.ROOT, "%.5f", it) } ?: unknown)
+                        HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                        SettingValueRow("纬度", latitude?.let { String.format(Locale.ROOT, "%.5f", it) } ?: unknown)
+                    }
                 }
-
-                if (!state.cached && model.local) {
-                    Text(stringResource(R.string.station_read_failed))
-                    TextButton(onClick = { model.openStation(state.info) }) { Text(stringResource(R.string.read_again)) }
-                } else {
-                    if (!state.cached) Text(stringResource(R.string.station_save_failed))
-                    if (state.incomplete) Text("未能匹配该站台，仅显示已知线路")
+                if (!state.cached) {
+                    CardNote(stringResource(
+                        if (model.local && !state.refreshed) R.string.station_read_failed else R.string.station_save_failed,
+                    ))
                 }
-                Text("途经线路 · ${state.info.routes.size}", Modifier.testTag("stationLines"),
-                    style = MaterialTheme.typography.titleMedium)
-                if (state.info.routes.isEmpty() && !state.incomplete) {
-                    Text(if (model.local && !state.refreshed) "暂无已缓存线路" else "高德暂未提供可用的途经线路")
+                if (state.incomplete) CardNote("未能获取最新站点信息，当前数据可能不完整")
+                if (routes.isNotEmpty()) Spacer(Modifier.height(SettingsGroupGap))
+            }
+            itemsIndexed(routes) { index, route ->
+                Surface(shape = detailRowShape(index, routes.lastIndex)) {
+                    Column {
+                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                        Row(
+                            Modifier.fillMaxWidth().testTag("stationLine").clickable { model.select(route) }
+                                .padding(horizontal = SettingsTextInset, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(painterResource(R.drawable.ic_bus), null, Modifier.size(SettingsIconSize),
+                                tint = MaterialTheme.colorScheme.primary)
+                            Column(Modifier.weight(1f)) {
+                                Text(route.name, style = MaterialTheme.typography.titleMedium)
+                                if (route.origin != null && route.destination != null) {
+                                    Text(
+                                        "${route.origin} → ${route.destination}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            SettingsChevron()
+                        }
+                    }
                 }
             }
-            items(state.info.routes) { route ->
-                HorizontalDivider()
-                Column(Modifier.fillMaxWidth().testTag("stationLine")
-                    .clickable { model.select(route) }.padding(vertical = 14.dp)) {
-                    Text(route.name, color = MaterialTheme.colorScheme.primary)
-                    if (route.origin != null && route.destination != null) {
-                        Text("${route.origin} → ${route.destination}")
-                    }
+            item {
+                Box(Modifier.testTag("stationLines").semantics(mergeDescendants = true) {}) {
+                    CardNote("途径 ${routes.size} 条线路")
                 }
             }
         }
