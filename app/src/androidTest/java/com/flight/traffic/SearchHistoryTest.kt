@@ -26,7 +26,7 @@ class SearchHistoryTest {
             SearchScreen(
                 input = HomeUiState("珠海市"), showRecent = visible.value,
                 state = SearchState(demo = false, history = history),
-                onBack = {}, onMode = {}, onEdit = {}, onSubmit = {}, onDetail = {},
+                onBack = {}, onMode = {}, onEdit = {}, onSubmit = {},
                 onRepeat = {}, onAllHistory = { opened = true }, onReload = {},
             )
         }

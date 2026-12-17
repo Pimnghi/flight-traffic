@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.flight.traffic.data.local.sqlite.DatabaseHelper
 import com.flight.traffic.data.repository.SQLiteTransitRepository
+import com.flight.traffic.data.repository.SearchCatalog
+import com.flight.traffic.feature.search.SearchViewModel
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.LineViewModel
@@ -19,6 +21,44 @@ class ResultPositionTest {
     val compose = createComposeRule()
 
     @Test
+    fun directSearchFallsBackToCacheAndRecordsOnlyOpenedResults() {
+        val source = object : LineSearch {
+            override suspend fun search(city: City, keyword: String, page: Int) = throw LineFailure(LineIssue.NETWORK)
+            override suspend fun stations(city: City, keyword: String, page: Int) = throw LineFailure(LineIssue.NETWORK)
+            override suspend fun detail(route: BusRoute) = throw AssertionError()
+        }
+        val network = Network(City.ZHUHAI.code, "amap")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        DatabaseHelper(context, null).use { db ->
+            val repo = SQLiteTransitRepository(db)
+            val route = BusRoute(RouteKey(network, "test5", "out"), "5路(甲站--乙站)", 1, number = "5")
+            runBlocking {
+                repo.saveRoute(RouteDetail(route, emptyList()))
+                repo.saveStop(BusStop(StopKey(network, "stop"), "测试站", 1))
+            }
+            val history = SearchViewModel(repo, SearchCatalog(repo, network, false))
+            val lines = LineViewModel(source, repo, SearchKind.ROUTE, history::recordViewed)
+            val stops = LineViewModel(source, repo, SearchKind.STOP, history::recordViewed)
+            compose.setContent {
+                FLightTrafficTheme {
+                    OnlineDialogs(lines, SearchKind.ROUTE, lines::close)
+                    OnlineDialogs(stops, SearchKind.STOP, stops::close)
+                }
+            }
+            compose.runOnIdle { stops.open("测试") }
+            compose.waitUntil(5000) { compose.onAllNodesWithTag("stationRow").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("同意并查询").assertDoesNotExist()
+            compose.onNodeWithContentDescription("返回搜索页").performClick()
+            compose.runOnIdle { lines.open("5") }
+            compose.waitUntil(5000) { compose.onAllNodesWithTag("onlineRow").fetchSemanticsNodes().isNotEmpty() }
+            runBlocking { check(repo.history(network.city).isEmpty()) }
+            compose.onNodeWithTag("onlineRow").performClick()
+            compose.waitUntil(5000) { history.state.value.history.singleOrNull()?.keyword == "5路" }
+            compose.waitUntil(5000) { compose.onAllNodesWithTag("detailName").fetchSemanticsNodes().isNotEmpty() }
+        }
+    }
+
+    @Test
     fun retrySavedRouteReadsOriginalKeyWithoutNetwork() {
         val source = object : LineSearch {
             override suspend fun search(city: City, keyword: String, page: Int) = throw AssertionError()
@@ -30,7 +70,7 @@ class ResultPositionTest {
             val repo = SQLiteTransitRepository(db)
             val key = RouteKey(Network(City.ZHUHAI.code, "amap"), "fixture", "out")
             val model = LineViewModel(source, repo, SearchKind.ROUTE)
-            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE) } }
+            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE, model::close) } }
             compose.runOnIdle { model.openSaved(key) }
             compose.waitUntil(5000) { compose.onAllNodesWithText("重新读取").fetchSemanticsNodes().isNotEmpty() }
             runBlocking {
@@ -60,15 +100,15 @@ class ResultPositionTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         DatabaseHelper(context, null).use { db ->
             val model = LineViewModel(source, SQLiteTransitRepository(db), SearchKind.ROUTE)
-            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE) } }
-            compose.runOnIdle { model.load("测试", 1) }
+            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE, model::close) } }
+            compose.runOnIdle { model.open("测试") }
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("测试线路1-20"))
             compose.onNodeWithText("测试线路1-20").performClick()
             compose.onNodeWithContentDescription("返回线路").performClick()
             compose.onNodeWithText("测试线路1-20").assertIsDisplayed()
             compose.onNodeWithText("下一页").performClick()
             compose.onNodeWithText("测试线路2-1").assertIsDisplayed()
-            compose.onNodeWithText("关闭").performClick()
+            compose.onNodeWithContentDescription("返回搜索页").performClick()
         }
     }
 }

@@ -12,20 +12,13 @@ class StationSearchTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
-    private fun consent() {
+    private fun submitSearch() {
         assumeTrue(BuildConfig.WITH_AMAP && BuildConfig.HAS_MAP_KEY)
         compose.onNodeWithText("出行").performClick()
         compose.onNodeWithText("搜索").performClick()
         compose.onNodeWithContentDescription("查站点").performClick()
         compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("香洲")
         compose.onNode(hasSetTextAction()).performImeAction()
-    }
-
-    @Test
-    fun cancelWithoutQuery() {
-        consent()
-        compose.onNodeWithText("取消").performClick()
-        compose.onNodeWithText("查询").assertDoesNotExist()
     }
 
     private fun waitFor(tag: String): SemanticsNodeInteraction {
@@ -46,8 +39,8 @@ class StationSearchTest {
     @Test
     fun authorizedStationProbe() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("stationProbe") == "yes")
-        consent()
-        compose.onNodeWithText("同意并查询").performClick()
+        submitSearch()
+        compose.onNodeWithText("同意并查询").assertDoesNotExist()
         waitFor("stationRow").performClick()
         val name = report("stationName")
         check(name.contains("香洲"))

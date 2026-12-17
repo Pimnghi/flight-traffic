@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.flight.traffic.FLightTrafficApplication
 import com.flight.traffic.data.repository.SearchCatalog
 import com.flight.traffic.feature.search.SearchScreen
+import com.flight.traffic.feature.search.SearchResultsPage
 import com.flight.traffic.feature.search.HistoryScreen
 import com.flight.traffic.feature.search.SearchViewModel
 import androidx.navigation.compose.rememberNavController
@@ -197,27 +198,16 @@ private fun TrafficContent(
         }
     }
 
-    fun openSearch(submitted: Boolean = true) {
+    fun submit() {
         focus.clearFocus()
-        if (nav.currentDestination?.route != "search") nav.navigate("search") { launchSingleTop = true }
-        nav.currentBackStackEntry?.savedStateHandle?.set("submitted", submitted)
+        search.reset()
+        nav.navigate("search/results") { launchSingleTop = true }
     }
-
-    fun query(kind: SearchKind, keyword: String) {
-        focus.clearFocus()
-        if (online != null) online.submit(kind, keyword)
-        else {
-            openSearch()
-            search.submit(kind, keyword)
-        }
-    }
-
-    fun submit() = query(input.mode, input.query)
 
     fun repeatSearch(item: HistoryEntry) {
         home.selectMode(item.kind)
         home.editQuery(item.keyword)
-        query(item.kind, item.keyword)
+        submit()
     }
 
     val density = LocalDensity.current
@@ -346,7 +336,7 @@ private fun TrafficContent(
                     },
                     onSearch = {
                         search.reset()
-                        openSearch(submitted = false)
+                        nav.navigate("search") { launchSingleTop = true }
                     },
                 )
             }
@@ -361,12 +351,7 @@ private fun TrafficContent(
                     }
                 }
             }
-            composable("search") { page ->
-                LaunchedEffect(page) {
-                    if (online == null && page.savedStateHandle.get<Boolean>("submitted") == true && search.state.value.results == Results.Idle) {
-                        search.submit(input.mode, input.query)
-                    }
-                }
+            composable("search") {
                 SearchScreen(
                     showRecent = preferences.values.showRecent,
                     input = input,
@@ -374,22 +359,15 @@ private fun TrafficContent(
                     onBack = { nav.popBackStack() },
                     onMode = {
                         if (it != input.mode) {
-                            page.savedStateHandle["submitted"] = false
                             search.reset()
                         }
                         home.selectMode(it)
                     },
                     onEdit = {
-                        page.savedStateHandle["submitted"] = false
                         search.reset()
                         home.editQuery(it)
                     },
                     onSubmit = ::submit,
-                    onDetail = { result ->
-                        val kind = if (result.key is RouteKey) SearchKind.ROUTE else SearchKind.STOP
-                        search.recordViewed(kind, result.title)
-                        openDetail(result.key)
-                    },
                     onRepeat = ::repeatSearch,
                     onAllHistory = {
                         focus.clearFocus()
@@ -397,6 +375,26 @@ private fun TrafficContent(
                     },
                     onReload = search::refresh,
                 )
+            }
+            composable("search/results") { page ->
+                val back: () -> Unit = { nav.popBackStack() }
+                if (online != null) {
+                    online.ResultsPage(input.mode, input.query, back)
+                } else {
+                    LaunchedEffect(page) {
+                        if (search.state.value.results == Results.Idle) search.submit(input.mode, input.query)
+                    }
+                    SearchResultsPage(
+                        state = state,
+                        onBack = back,
+                        onSubmit = { search.submit(input.mode, input.query) },
+                        onDetail = { result ->
+                            val kind = if (result.key is RouteKey) SearchKind.ROUTE else SearchKind.STOP
+                            search.recordViewed(kind, result.title)
+                            openDetail(result.key)
+                        },
+                    )
+                }
             }
             composable("search/history") {
                 HistoryScreen(

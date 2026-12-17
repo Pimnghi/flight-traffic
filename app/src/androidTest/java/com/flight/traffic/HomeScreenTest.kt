@@ -245,6 +245,7 @@ class HomeScreenTest {
         compose.onNodeWithText("暂无站点坐标").assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
         awaitText("查询结果（1）")
+        compose.onNodeWithContentDescription("返回搜索页").performClick()
         compose.onNodeWithContentDescription("返回出行页").performClick()
         compose.onNodeWithText("搜索").performClick()
         compose.onNode(hasSetTextAction()).assertTextContains("测试站")
@@ -331,6 +332,7 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription("返回").performClick()
         awaitText("06:30")
         compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithContentDescription("返回搜索页").performClick()
         compose.onNodeWithContentDescription("返回出行页").performClick()
         compose.onNodeWithText("收藏").performClick()
         compose.onNodeWithContentDescription("线路（1）").assertIsSelected()
@@ -376,6 +378,7 @@ class HomeScreenTest {
         awaitText("06:30")
         compose.onNodeWithContentDescription("返回").performClick()
         awaitText("查询结果（2）")
+        compose.onNodeWithContentDescription("返回搜索页").performClick()
         compose.onNode(hasSetTextAction()).assertTextContains("1")
     }
 
@@ -384,6 +387,7 @@ class HomeScreenTest {
         compose.onNodeWithText("示例广场 → 示例公园").performClick()
         awaitText("06:00")
         compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithContentDescription("返回搜索页").performClick()
         awaitText("最近搜索")
     }
 
@@ -406,6 +410,7 @@ class HomeScreenTest {
         compose.onNodeWithText("全部记录").assertIsDisplayed()
         compose.onNode(hasText("示例 1 路") and hasClickAction()).performScrollTo().performClick()
         awaitText("查询结果（2）")
+        compose.onNodeWithContentDescription("返回搜索页").performClick()
         compose.onNodeWithContentDescription("查线路").assertIsSelected()
         compose.onNodeWithContentDescription("返回出行页").performClick()
         compose.onNodeWithText("搜索").performClick()
@@ -422,6 +427,7 @@ class HomeScreenTest {
         compose.onNode(hasSetTextAction()).performTextInput("不存在的站")
         compose.onNode(hasSetTextAction()).performImeAction()
         awaitText("没有匹配的记录，请尝试其他关键词")
+        compose.onNodeWithContentDescription("返回搜索页").performClick()
         assertHistoryHidden()
         compose.onNode(hasSetTextAction()).performTextReplacement("测试")
         compose.onNode(hasSetTextAction()).performImeAction()
@@ -429,6 +435,7 @@ class HomeScreenTest {
         compose.onNodeWithText("测试站").performClick()
         awaitText("途经线路（2 个方向）")
         compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithContentDescription("返回搜索页").performClick()
         compose.onNode(hasText("测试站") and hasText("站点")).assertExists()
         compose.onNodeWithText("清空").assertDoesNotExist()
         compose.onNodeWithText("全部记录").performScrollTo().performClick()

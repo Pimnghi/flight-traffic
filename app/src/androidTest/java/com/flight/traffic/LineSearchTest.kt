@@ -12,28 +12,19 @@ class LineSearchTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
-    private fun openConsent() {
+    private fun submitSearch() {
         assumeTrue(BuildConfig.WITH_AMAP && BuildConfig.HAS_MAP_KEY)
         compose.onNodeWithText("出行").performClick()
         compose.onNodeWithText("搜索").performClick()
         compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("1路")
         compose.onNode(hasSetTextAction()).performImeAction()
-        compose.onNodeWithText("同意并查询").assertIsDisplayed()
-    }
-
-    @Test
-    fun cancelKeepsLocalSearchAvailable() {
-        openConsent()
-        compose.onNodeWithText("取消").performClick()
-        compose.onNodeWithText("珠海市 · 高德线路").assertDoesNotExist()
-        compose.onNodeWithText("查询").assertDoesNotExist()
     }
 
     @Test
     fun authorizedZhuhaiProbe() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("consentZhuhaiLineProbe") == "yes")
-        openConsent()
-        compose.onNodeWithText("同意并查询").performClick()
+        submitSearch()
+        compose.onNodeWithText("同意并查询").assertDoesNotExist()
         val directions = compose.onAllNodesWithTag("onlineDirection", useUnmergedTree = true)
         val errors = compose.onAllNodesWithTag("lineFailure")
         compose.waitUntil(45000) {
@@ -50,8 +41,8 @@ class LineSearchTest {
     @Test
     fun authorizedLineDetails() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("consentLineDetails") == "yes")
-        openConsent()
-        compose.onNodeWithText("同意并查询").performClick()
+        submitSearch()
+        compose.onNodeWithText("同意并查询").assertDoesNotExist()
         val results = compose.onAllNodesWithTag("onlineDirection", useUnmergedTree = true)
         compose.waitUntil(35000) { results.fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithTag("onlineRow")[0].performClick()

@@ -22,7 +22,8 @@ internal const val RECENT_COUNT = 5
 private const val HISTORY_BATCH = 50
 
 internal interface SearchActions {
-    fun submit(kind: SearchKind, keyword: String)
+    @androidx.compose.runtime.Composable
+    fun ResultsPage(kind: SearchKind, keyword: String, onBack: () -> Unit)
     fun openSaved(key: TransitKey)
 }
 

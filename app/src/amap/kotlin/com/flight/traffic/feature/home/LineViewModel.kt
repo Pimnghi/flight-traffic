@@ -20,7 +20,6 @@ import kotlinx.coroutines.launch
 
 internal sealed interface LineState {
     data object Closed : LineState
-    data class Consent(val keyword: String) : LineState
     data class Query(
         val keyword: String,
         val page: Int,
@@ -63,7 +62,6 @@ internal class LineViewModel(
     private val query get() = mutable.value as? LineState.Query
     val local get() = query?.local == true
     val direct get() = query?.direct == true
-    val recordsHistory get() = record != null
     private val currentStation = MutableStateFlow<SelectedStation?>(null)
     val station = currentStation.asStateFlow()
     private val parents = ArrayDeque<Pair<SelectedLine, SelectedStation?>>()
@@ -231,10 +229,11 @@ internal class LineViewModel(
     val state = mutable.asStateFlow()
     private var job: Job? = null
 
-    fun open(keyword: String) {
+    fun open(keyword: String, localOnly: Boolean = false) {
         if (keyword.isBlank()) return
         close()
-        mutable.value = LineState.Consent(if (mode == SearchMode.ROUTE) keyword.routeKeyword() else keyword.trim())
+        val query = if (mode == SearchMode.ROUTE) keyword.routeKeyword() else keyword.trim()
+        load(query, 1, localOnly)
     }
 
     fun openSaved(key: TransitKey) {

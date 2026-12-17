@@ -42,15 +42,10 @@ internal fun SearchScreen(
     onMode: (SearchKind) -> Unit,
     onEdit: (String) -> Unit,
     onSubmit: () -> Unit,
-    onDetail: (SearchResult) -> Unit,
     onRepeat: (HistoryEntry) -> Unit,
     onAllHistory: () -> Unit,
     onReload: () -> Unit,
 ) {
-    val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
-    LaunchedEffect(state.results) {
-        if (state.results is Results.Loading) scroll.scrollToItem(0)
-    }
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         TrafficHeader(stringResource(R.string.search_title), onBack, stringResource(R.string.back_home)) {
             Surface(Modifier.padding(end = 8.dp), shape = CircleShape) {
@@ -66,12 +61,50 @@ internal fun SearchScreen(
         }
         LazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
-            state = scroll,
             contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { QueryField(input, state.demo, onEdit, onSubmit) }
             if (state.demo) item { Text(stringResource(R.string.demo_help), style = MaterialTheme.typography.bodyMedium) }
+            if (!showRecent) return@LazyColumn
+            if (state.historyFailed) {
+                item { TrafficStatus(stringResource(R.string.history_failed), error = true, onRetry = onReload) }
+            }
+            if (state.history.isEmpty()) return@LazyColumn
+            item {
+                Column(Modifier.padding(top = 16.dp)) {
+                    SettingsGroup(R.string.recent) {
+                        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+                            Column {
+                                state.history.take(RECENT_COUNT).forEach { entry ->
+                                    HistoryRow(entry, onRepeat)
+                                    HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                                }
+                                HistoryLinkRow(onAllHistory)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SearchResultsPage(
+    state: SearchState,
+    onBack: () -> Unit,
+    onSubmit: () -> Unit,
+    onDetail: (SearchResult) -> Unit,
+) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        TrafficHeader(stringResource(R.string.search_results), onBack, "返回搜索页")
+        LazyColumn(
+            Modifier.widthIn(max = 600.dp).fillMaxSize(),
+            contentPadding = SecondaryContentPadding,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (state.demo) item { Text(stringResource(R.string.demo_notice), color = MaterialTheme.colorScheme.primary) }
             when (val results = state.results) {
                 Results.Idle -> Unit
                 Results.Loading -> item { TrafficStatus(stringResource(R.string.loading_search), loading = true) }
@@ -104,26 +137,6 @@ internal fun SearchScreen(
                                 if (result.subtitle.isNotBlank()) {
                                     Text(result.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                            }
-                        }
-                    }
-                }
-            }
-            if (!showRecent) return@LazyColumn
-            if (state.historyFailed) {
-                item { TrafficStatus(stringResource(R.string.history_failed), error = true, onRetry = onReload) }
-            }
-            if (state.history.isEmpty()) return@LazyColumn
-            item {
-                Column(Modifier.padding(top = 16.dp)) {
-                    SettingsGroup(R.string.recent) {
-                        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                            Column {
-                                state.history.take(RECENT_COUNT).forEach { entry ->
-                                    HistoryRow(entry, onRepeat)
-                                    HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
-                                }
-                                HistoryLinkRow(onAllHistory)
                             }
                         }
                     }
