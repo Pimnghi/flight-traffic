@@ -13,15 +13,13 @@
     <string name="settings">设置</string>
     <string name="transfer_note">公交换乘规划暂未开放</string>
     <string name="nearby_reference">演示距离以示例广场为起点，与您的位置无关</string>
-    <string name="nearby_demo">示例广场周边 · 演示距离</string>
-    <string name="nearby_all">查看附近</string>
+    <string name="nearby_demo">演示：%1$s</string>
     <string name="nearby_permission">尚未授权定位，请授权后重试</string>
     <string name="nearby_disabled">系统定位已关闭，请开启后重试</string>
     <string name="nearby_none">附近没有找到公交站点</string>
     <string name="nearby_failure">附近站点加载失败</string>
     <string name="nearby_estimate">约 %1$d 米</string>
     <string name="nearby_verify">查看站台详情</string>
-    <string name="nearby_distance">%1$d 米</string>
     <string name="transfer_title">公交换乘</string>
     <string name="select_start">选择起点站</string>
     <string name="select_end">选择终点站</string>

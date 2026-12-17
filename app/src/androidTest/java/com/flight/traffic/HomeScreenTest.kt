@@ -215,7 +215,7 @@ class HomeScreenTest {
         compose.onNodeWithText("首页").assertIsSelected()
         compose.onNodeWithText("出行").performClick()
         compose.onNodeWithText("公交查询").assertDoesNotExist()
-        compose.onNodeWithText("查看附近").assertExists()
+        compose.onNodeWithText("附近站点").assertExists()
         compose.onNodeWithText("常用线路").assertDoesNotExist()
         compose.onNodeWithText("最近搜索").assertDoesNotExist()
         compose.onNodeWithText("搜索").performClick()
@@ -254,8 +254,10 @@ class HomeScreenTest {
     @Test
     fun nearbyUsesDemoReferenceAndOpensStation() {
         useTestDatabase()
-        awaitText("测试站 · 320 米")
-        compose.onNodeWithText("查看附近").performClick()
+        awaitText("演示：测试站")
+        compose.onNodeWithText("查看附近").assertDoesNotExist()
+        compose.onNodeWithText("320 米", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("附近站点").performClick()
         awaitText("演示距离以示例广场为起点，与您的位置无关")
         compose.onNodeWithText("重新加载").performClick()
         awaitText("约 760 米")

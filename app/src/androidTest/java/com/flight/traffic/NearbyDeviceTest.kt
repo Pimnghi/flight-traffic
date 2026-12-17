@@ -17,7 +17,7 @@ class NearbyDeviceTest {
         assumeTrue(BuildConfig.WITH_AMAP && BuildConfig.HAS_MAP_KEY)
         compose.waitUntil(10000) { compose.onAllNodesWithText("出行").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("出行").performClick()
-        compose.onNodeWithText("查看附近").performScrollTo().performClick()
+        compose.onNodeWithText("附近站点").performScrollTo().performClick()
     }
 
     @Test
@@ -37,7 +37,7 @@ class NearbyDeviceTest {
         compose.onNodeWithText("允许高德使用位置查站").assertDoesNotExist()
         compose.onNodeWithText("同意并查询附近站点").assertDoesNotExist()
         compose.onNodeWithContentDescription("返回").performClick()
-        compose.onNodeWithText("查看附近").assertIsEnabled()
+        compose.onNodeWithText("附近站点").assertIsEnabled()
     }
 
     private fun read(tag: String): String {

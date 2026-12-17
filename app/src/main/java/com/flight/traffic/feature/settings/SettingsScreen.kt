@@ -212,18 +212,27 @@ internal fun SettingValueRow(label: String, value: String, showDropdown: Boolean
 }
 
 @Composable
-private fun LinkRow(label: Int, icon: Int, summary: String? = null, onOpen: () -> Unit) {
+internal fun LinkRow(label: Int, icon: Int, summary: String? = null, onOpen: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 20.dp, vertical = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(painterResource(icon), null, Modifier.size(SettingsIconSize), tint = MaterialTheme.colorScheme.primary)
-        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.sectionTitle)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(label), style = MaterialTheme.typography.sectionTitle)
+        Row(
+            Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+        ) {
             val color = MaterialTheme.colorScheme.onSurfaceVariant
             val style = MaterialTheme.typography.bodyLarge
-            if (summary != null) Text(summary, style = style, color = color)
+            if (summary != null) {
+                Text(
+                    summary, Modifier.weight(1f, fill = false), style = style, color = color,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
             MenuChevron(
                 modifier = Modifier.size(with(LocalDensity.current) { style.fontSize.toDp() }),
                 tint = color,

@@ -1,7 +1,7 @@
 package com.flight.traffic.feature.home
 
 import com.flight.traffic.domain.repository.NearbyStatus
-import com.flight.traffic.feature.nearby.NearbyMessage
+import com.flight.traffic.feature.settings.LinkRow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import com.flight.traffic.BuildConfig
 import com.flight.traffic.R
 import com.flight.traffic.ui.PageTitle
-import com.flight.traffic.ui.MenuChevron
 
 @Composable
 fun HomeScreen(city: String, nearby: NearbyStatus) {
@@ -86,37 +85,16 @@ internal fun TravelScreen(
         val section = Modifier.widthIn(max = 600.dp).fillMaxWidth()
         PageTitle(R.string.travel, section)
         Surface(modifier = section, shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onSearch).padding(vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(painterResource(R.drawable.ic_search), null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.search_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    MenuChevron(Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                HorizontalDivider()
-                Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onNearby).padding(vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(painterResource(R.drawable.ic_pin), null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.nearby), style = MaterialTheme.typography.titleMedium)
-                        if (nearby is NearbyStatus.Ready && nearby.stops.isNotEmpty()) {
-                            if (nearby.center == null && demo) Text(stringResource(R.string.nearby_demo), style = MaterialTheme.typography.bodySmall)
-                            val first = nearby.stops.first()
-                            Text(
-                                first.stop.name + " · " + stringResource(R.string.nearby_distance, first.meters),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        } else NearbyMessage(nearby)
-                    }
-                    Text(stringResource(R.string.nearby_all), color = MaterialTheme.colorScheme.primary)
-                }
-            }
+            LinkRow(R.string.search_title, R.drawable.ic_search, onOpen = onSearch)
+        }
+        val station = (nearby as? NearbyStatus.Ready)?.stops?.firstOrNull()?.stop
+        Surface(modifier = section, shape = MaterialTheme.shapes.large) {
+            LinkRow(
+                label = R.string.nearby,
+                icon = R.drawable.ic_pin,
+                summary = station?.let { if (demo) stringResource(R.string.nearby_demo, it.name) else it.name },
+                onOpen = onNearby,
+            )
         }
         Box(section) { transfer() }
     }
