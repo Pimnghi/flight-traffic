@@ -82,7 +82,7 @@ class ResultPositionTest {
             val repo = SQLiteTransitRepository(db)
             runBlocking { repo.saveStop(stop) }
             val model = LineViewModel(source, repo, SearchKind.STOP, onlineStations = true)
-            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.STOP) } }
+            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.STOP, model::close) } }
             compose.runOnIdle { model.openSaved(stop.key) }
             compose.waitUntil(5000) { model.station.value?.loading == false }
             compose.onNodeWithText("站点详情").assertIsDisplayed()
@@ -100,7 +100,7 @@ class ResultPositionTest {
             try {
                 compose.onNodeWithContentDescription("返回站点").performClick()
                 compose.mainClock.advanceTimeBy(PAGE_SLIDE_MS / 2L)
-                compose.onAllNodes(isDialog()).assertCountEquals(1)
+                compose.onNode(isDialog()).assertDoesNotExist()
                 compose.onNodeWithText("线路详情").assertExists()
                 compose.onNodeWithText("站点详情").assertExists()
             } finally {
@@ -108,7 +108,7 @@ class ResultPositionTest {
             }
             compose.onNodeWithText("途径 30 条线路").assertIsDisplayed()
             compose.onNodeWithContentDescription("返回").performClick()
-            compose.onNode(isDialog()).assertDoesNotExist()
+            compose.onNodeWithText("站点详情").assertDoesNotExist()
         }
     }
 

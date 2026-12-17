@@ -183,10 +183,6 @@ private fun TrafficContent(
 
     fun openDetail(key: TransitKey, replace: Boolean = false) {
         focus.clearFocus()
-        if (online != null) {
-            online.openSaved(key)
-            return
-        }
         val path = when (key) {
             is RouteKey -> listOf("line", key.network.city, key.network.source, key.id, key.direction)
             is StopKey -> listOf("stop", key.network.city, key.network.source, key.id)
@@ -418,6 +414,10 @@ private fun TrafficContent(
                     val network = Network(arg("city"), arg("source"))
                     val key = args.getString("direction")?.let { RouteKey(network, arg("id"), it) }
                         ?: StopKey(network, arg("id"))
+                    if (online != null) {
+                        online.SavedPage(key) { nav.popBackStack() }
+                        return@composable
+                    }
                     val model = viewModel { DetailViewModel(repository, key) }
                     val detail by model.state.collectAsStateWithLifecycle()
                     DetailScreen(

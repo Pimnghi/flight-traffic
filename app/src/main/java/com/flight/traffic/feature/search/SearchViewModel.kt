@@ -24,7 +24,8 @@ private const val HISTORY_BATCH = 50
 internal interface SearchActions {
     @androidx.compose.runtime.Composable
     fun ResultsPage(kind: SearchKind, keyword: String, onBack: () -> Unit)
-    fun openSaved(key: TransitKey)
+    @androidx.compose.runtime.Composable
+    fun SavedPage(key: TransitKey, onBack: () -> Unit)
 }
 
 sealed interface Results {

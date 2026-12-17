@@ -12,6 +12,8 @@ import com.flight.traffic.data.local.sqlite.DatabaseHelper
 import com.flight.traffic.data.repository.SQLiteTransitRepository
 import com.flight.traffic.data.repository.SearchCatalog
 import com.flight.traffic.domain.model.*
+import com.flight.traffic.domain.repository.TransitRepository
+import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import com.flight.traffic.feature.navigation.TrafficNavHost
 import com.flight.traffic.feature.search.SearchViewModel
 import com.flight.traffic.ui.theme.FLightTrafficTheme
@@ -28,11 +30,14 @@ class UnifiedSearchTest {
     private val network = Network("440400", "amap")
     private var db: DatabaseHelper? = null
 
-    private fun isolated(): SQLiteTransitRepository {
+    private fun isolated(
+        prepare: (SQLiteTransitRepository) -> TransitRepository = { it },
+    ): SQLiteTransitRepository {
         assumeTrue(BuildConfig.WITH_AMAP)
         val helper = DatabaseHelper(compose.activity, null)
         db = helper
         val repo = SQLiteTransitRepository(helper)
+        val repository = prepare(repo)
         compose.runOnUiThread {
             compose.activity.setContent {
                 FLightTrafficTheme {
@@ -40,7 +45,7 @@ class UnifiedSearchTest {
                     NavHost(rememberNavController(), startDestination = "fixture") {
                         composable("fixture") {
                             val search = viewModel { SearchViewModel(repo, SearchCatalog(repo, network, false)) }
-                            TrafficNavHost(search, repo, network)
+                            TrafficNavHost(search, repository, network)
                         }
                     }
                 }
@@ -61,6 +66,44 @@ class UnifiedSearchTest {
 
     private fun click(label: String) {
         waitNode(hasText(label) and hasClickAction()).performClick()
+    }
+
+    @Test
+    fun favoriteDetailsSlideInWithoutOpeningAnotherWindow() {
+        val stop = BusStop(StopKey(network, "fixture"), "示例站", 1)
+        val route = BusRoute(RouteKey(network, "fixture", "out"), "示例线路", 1)
+        isolated { repo ->
+            runBlocking {
+                val key = repo.saveRoute(RouteDetail(route, listOf(stop)))
+                repo.setFavorite(key, true)
+                repo.setFavorite(stop.key, true)
+            }
+            // Hold the station at its initial loading frame without contacting the SDK.
+            object : TransitRepository by repo {
+                override suspend fun stop(key: StopKey): BusStop? = kotlinx.coroutines.awaitCancellation()
+            }
+        }
+        click("收藏")
+        fun checkTransition(name: String, title: String) {
+            val item = waitNode(hasText(name) and hasClickAction())
+            compose.waitForIdle()
+            compose.mainClock.autoAdvance = false
+            try {
+                item.performClick()
+                compose.mainClock.advanceTimeBy(PAGE_SLIDE_MS / 2L)
+                compose.onNode(isDialog()).assertDoesNotExist()
+                compose.onNodeWithText(title).assertExists()
+                compose.onNode(hasText(name) and hasClickAction()).assertExists()
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            compose.onNodeWithText(title).assertIsDisplayed()
+            compose.onNodeWithContentDescription("返回").performClick()
+            compose.onNode(hasText(name) and hasClickAction()).assertIsDisplayed()
+        }
+        checkTransition("示例线路", "线路详情")
+        compose.onNodeWithContentDescription("站点（1）").performClick()
+        checkTransition(stop.name, "站点详情")
     }
 
     @Test

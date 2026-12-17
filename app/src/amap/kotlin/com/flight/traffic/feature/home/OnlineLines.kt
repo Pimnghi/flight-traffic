@@ -50,15 +50,7 @@ import com.flight.traffic.domain.repository.LinePage
 @Composable
 internal fun onlineSearch(repository: TransitRepository, history: SearchViewModel): SearchActions {
     val app = LocalContext.current.applicationContext
-    val lines = viewModel(key = "online-routes") {
-        LineViewModel(AmapLineSearch(app), repository, SearchMode.ROUTE, history::recordViewed)
-    }
-    val stops = viewModel(key = "online-stops") {
-        LineViewModel(AmapLineSearch(app), repository, SearchMode.STOP, history::recordViewed)
-    }
-    OnlineDialogs(lines, SearchMode.ROUTE)
-    OnlineDialogs(stops, SearchMode.STOP)
-    return remember(lines, stops) {
+    return remember(app, repository, history) {
         object : SearchActions {
             @Composable
             override fun ResultsPage(kind: SearchMode, keyword: String, onBack: () -> Unit) {
@@ -73,8 +65,13 @@ internal fun onlineSearch(repository: TransitRepository, history: SearchViewMode
                 OnlineDialogs(model, kind, onBack)
             }
 
-            override fun openSaved(key: TransitKey) {
-                (if (key is RouteKey) lines else stops).openSaved(key)
+            @Composable
+            override fun SavedPage(key: TransitKey, onBack: () -> Unit) {
+                val kind = if (key is RouteKey) SearchMode.ROUTE else SearchMode.STOP
+                val model = viewModel {
+                    LineViewModel(AmapLineSearch(app), repository, kind).apply { openSaved(key) }
+                }
+                OnlineDialogs(model, kind, onBack)
             }
         }
     }
@@ -159,7 +156,11 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
     }
     val loading = result == null && failure == null && !query.cacheFailed
     LoadingPage(loading, header = {
-        TrafficHeader(stringResource(R.string.search_results), onBack, "返回搜索页")
+        when (query.savedKey) {
+            is RouteKey -> TrafficHeader(stringResource(R.string.line_detail), onBack)
+            is StopKey -> TrafficHeader(stringResource(R.string.station_detail), onBack)
+            null -> TrafficHeader(stringResource(R.string.search_results), onBack, "返回搜索页")
+        }
     }) {
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxWidth().weight(1f),
