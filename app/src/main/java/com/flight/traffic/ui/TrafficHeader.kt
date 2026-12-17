@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +36,13 @@ internal fun PageTitle(@StringRes title: Int, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun BackButton(onClick: () -> Unit, label: String = stringResource(R.string.detail_back)) {
-    IconButton(onClick = onClick) {
+    IconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.iconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
         Icon(painterResource(R.drawable.ic_back), contentDescription = label)
     }
 }
@@ -61,7 +68,10 @@ internal fun TrafficHeader(
         Layout(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 8.dp),
             content = {
-                BackButton(onBack, backLabel)
+                // 8 dp header inset + 4 dp here + 4 dp inside the 48 dp touch target.
+                Box(Modifier.padding(start = 4.dp)) {
+                    BackButton(onBack, backLabel)
+                }
                 Row { action() }
                 Text(
                     title, Modifier.semantics { heading() },
