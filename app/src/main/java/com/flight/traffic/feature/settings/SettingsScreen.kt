@@ -243,12 +243,21 @@ private fun Hint(label: Int) {
 }
 
 @Composable
-internal fun AmapPolicyLink() {
+internal fun AmapPolicyLink(inline: Boolean = false) {
     val uri = LocalUriHandler.current
     val url = stringResource(R.string.amap_policy_url)
     var failed by remember { mutableStateOf(false) }
-    TextButton(onClick = { failed = runCatching { uri.openUri(url) }.isFailure }) {
-        Text(if (failed) url else stringResource(R.string.amap_policy))
+    val label = if (failed) url else stringResource(R.string.amap_policy)
+    val open = { failed = runCatching { uri.openUri(url) }.isFailure }
+    if (inline) {
+        Text(
+            text = label,
+            modifier = Modifier.clickable(interactionSource = null, indication = null, onClick = open),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    } else {
+        TextButton(onClick = open) { Text(label) }
     }
 }
 
@@ -273,7 +282,7 @@ internal fun InfoScreen(
                     Hint(R.string.privacy_location_text)
                     Heading(R.string.transfer_privacy)
                     Hint(R.string.transfer_privacy_text)
-                    AmapPolicyLink()
+                    AmapPolicyLink(inline = true)
                     if (settings != null) {
                         val state by settings.state.collectAsStateWithLifecycle()
                         if (state.values.transferConsent) {
