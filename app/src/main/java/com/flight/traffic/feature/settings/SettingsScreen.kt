@@ -132,6 +132,7 @@ internal fun SettingsDetail(
 }
 
 internal val SettingsTextInset = 18.dp
+internal val SettingsIconSize = 20.dp
 internal val SettingsGroupGap = 24.dp
 internal val SettingsNoteGap = 8.dp
 
@@ -215,7 +216,7 @@ private fun LinkRow(label: Int, icon: Int, summary: String? = null, onOpen: () -
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
+        Icon(painterResource(icon), null, Modifier.size(SettingsIconSize), tint = MaterialTheme.colorScheme.primary)
         Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.sectionTitle)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val color = MaterialTheme.colorScheme.onSurfaceVariant

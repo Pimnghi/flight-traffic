@@ -106,7 +106,7 @@ private fun CleanupButton(label: String, enabled: Boolean, onClick: () -> Unit) 
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
         colors = ButtonDefaults.textButtonColors(contentColor = red, disabledContentColor = red.copy(alpha = 0.55f)),
     ) {
-        Icon(painterResource(R.drawable.ic_trash), contentDescription = null)
+        Icon(painterResource(R.drawable.ic_trash), contentDescription = null, modifier = Modifier.size(SettingsIconSize))
         Spacer(Modifier.width(16.dp))
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
     }
