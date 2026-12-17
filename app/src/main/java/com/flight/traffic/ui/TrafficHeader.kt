@@ -24,7 +24,9 @@ import com.flight.traffic.ui.theme.pageHeaderTitle
 internal fun PageTitle(@StringRes title: Int, modifier: Modifier = Modifier) {
     Text(
         stringResource(title),
-        modifier.fillMaxWidth().semantics { heading() },
+        // The parent already supplies the 16 dp page margins.
+        modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp - 32.dp)
+            .fillMaxWidth().padding(start = 18.dp).semantics { heading() },
         style = MaterialTheme.typography.headlineLarge,
     )
 }
