@@ -235,20 +235,24 @@ private fun Hint(label: Int) {
 
 @Composable
 internal fun InfoScreen(privacy: Boolean, demo: Boolean, back: () -> Unit) {
-    if (privacy) {
-        SettingsColumn {
-            TrafficHeader(stringResource(R.string.privacy), back)
-            Heading(R.string.privacy_local)
-            Hint(R.string.privacy_local_text)
-            Heading(R.string.privacy_location)
-            Hint(R.string.privacy_location_text)
-            Heading(R.string.privacy_manage)
-            Hint(R.string.privacy_manage_text)
-        }
-        return
-    }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        TrafficHeader(stringResource(R.string.about), back)
+        TrafficHeader(stringResource(if (privacy) R.string.privacy else R.string.about), back)
+        if (privacy) {
+            SettingsColumn {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = SettingsTextInset),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Heading(R.string.privacy_local)
+                    Hint(R.string.privacy_local_text)
+                    Heading(R.string.privacy_location)
+                    Hint(R.string.privacy_location_text)
+                    Heading(R.string.privacy_manage)
+                    Hint(R.string.privacy_manage_text)
+                }
+            }
+            return@Column
+        }
         SettingsColumn(spacing = SettingsGroupGap) {
             val app = LocalContext.current.applicationContext
             val version by produceState<String?>(null, app) {
