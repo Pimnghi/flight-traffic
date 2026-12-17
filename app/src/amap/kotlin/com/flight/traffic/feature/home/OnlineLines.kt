@@ -16,9 +16,9 @@ import androidx.compose.ui.res.stringResource
 import com.flight.traffic.R
 import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.ui.TrafficHeader
+import com.flight.traffic.ui.LoadingPage
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.feature.navigation.SlidingPageDialog
-import androidx.compose.ui.Alignment
 import com.flight.traffic.ui.TrafficStatus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -106,8 +106,10 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
     val ordered = remember(result, query.keyword) {
         (result as? LinePage)?.routes.orEmpty().sortedByDescending { it.name.matchesLineQuery(query.keyword) }
     }
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val loading = result == null && failure == null && !query.cacheFailed
+    LoadingPage(loading, header = {
         TrafficHeader(stringResource(R.string.search_results), onBack, "返回搜索页")
+    }) {
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxWidth().weight(1f),
             state = scroll,
@@ -120,8 +122,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
                 query.local && (result is StationPage && result.stations.isEmpty() ||
                     result is LinePage && result.routes.isEmpty()) -> item { TrafficStatus("本机暂无匹配的缓存") }
                 query.cacheFailed -> item { TrafficStatus("无法读取本地缓存", error = true) }
-                failure != null && result == null -> Unit
-                result == null -> item { TrafficStatus(stringResource(R.string.loading_search), loading = true) }
+                result == null -> Unit
                 result is StationPage -> {
                     if (result.stations.isEmpty()) item { TrafficStatus("未找到匹配站点，请尝试其他站名") }
                     items(result.stations) { info ->

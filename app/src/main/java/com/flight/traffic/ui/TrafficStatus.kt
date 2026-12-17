@@ -13,6 +13,21 @@ import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 
 @Composable
+internal fun LoadingPage(
+    loading: Boolean,
+    header: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            header()
+            if (!loading) content()
+        }
+        if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
+    }
+}
+
+@Composable
 internal fun TrafficStatus(
     message: String,
     modifier: Modifier = Modifier,

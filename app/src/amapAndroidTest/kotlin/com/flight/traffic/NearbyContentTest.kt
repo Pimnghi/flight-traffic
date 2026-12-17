@@ -28,6 +28,18 @@ import org.junit.Rule
 import org.junit.Test
 
 class NearbyContentTest {
+    @Test
+    fun loadingIndicatorIsCenteredAcrossWholePage() {
+        compose.setContent { NearbyContent(NearbyStatus.Loading, onBack = {}) {} }
+        val page = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val progress = compose.onNode(
+            SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo)
+        ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertEquals(page.center.x, progress.center.x, 1f)
+        org.junit.Assert.assertEquals(page.center.y, progress.center.y, 1f)
+        org.junit.Assert.assertEquals(progress.width, progress.height, 1f)
+    }
+
     @get:Rule val compose = createComposeRule()
 
     @Test

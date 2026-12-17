@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
+import com.flight.traffic.ui.LoadingPage
 import com.flight.traffic.domain.model.StopKey
 import com.flight.traffic.domain.repository.NearbyStatus
 import com.flight.traffic.domain.repository.NearbyStop
@@ -30,12 +31,13 @@ internal fun NearbyScreen(
     onRefresh: () -> Unit,
     onStop: (StopKey) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    LoadingPage(state == NearbyStatus.Loading, header = {
         TrafficHeader(stringResource(R.string.nearby), onBack) {
             TextButton(onClick = onRefresh, enabled = state != NearbyStatus.Loading) {
                 Text(stringResource(R.string.reload))
             }
         }
+    }) {
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = SecondaryContentPadding,

@@ -44,6 +44,7 @@ import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.*
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
+import com.flight.traffic.ui.LoadingPage
 import kotlinx.coroutines.launch
 
 internal fun nearbySource(context: Context): NearbySource = AmapNearby(context.applicationContext)
@@ -158,17 +159,19 @@ internal fun NearbyContent(
     locate: () -> Unit,
 ) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        var map by remember(state) { mutableStateOf(false) }
+    var map by remember(state) { mutableStateOf(false) }
+    val loading = requesting || state == NearbyStatus.Loading
+    LoadingPage(loading, header = {
         TrafficHeader(stringResource(R.string.nearby), onBack) {
             NearbyActions(
-                locating = requesting || state == NearbyStatus.Loading,
+                locating = loading,
                 mapAvailable = state is NearbyStatus.Ready,
                 expanded = map,
                 locate = locate,
                 toggleMap = { map = !map },
             )
         }
+    }) {
         when (val status = state) {
             is NearbyStatus.Ready -> key(status) { NearbyResults(status, map) { map = true } }
             else -> Column(Modifier.verticalScroll(rememberScrollState()).padding(SecondaryContentPadding),

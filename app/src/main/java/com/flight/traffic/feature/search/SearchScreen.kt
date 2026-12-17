@@ -19,6 +19,7 @@ import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.ui.TrafficStatus
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
+import com.flight.traffic.ui.LoadingPage
 import com.flight.traffic.ui.HeaderIconButton
 import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.domain.model.SearchKind
@@ -97,8 +98,9 @@ internal fun SearchResultsPage(
     onSubmit: () -> Unit,
     onDetail: (SearchResult) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    LoadingPage(state.results == Results.Loading, header = {
         TrafficHeader(stringResource(R.string.search_results), onBack, "返回搜索页")
+    }) {
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = SecondaryContentPadding,
@@ -106,8 +108,7 @@ internal fun SearchResultsPage(
         ) {
             if (state.demo) item { Text(stringResource(R.string.demo_notice), color = MaterialTheme.colorScheme.primary) }
             when (val results = state.results) {
-                Results.Idle -> Unit
-                Results.Loading -> item { TrafficStatus(stringResource(R.string.loading_search), loading = true) }
+                Results.Idle, Results.Loading -> Unit
                 Results.Failed -> item {
                     TrafficStatus(stringResource(R.string.search_failed), error = true, onRetry = onSubmit)
                 }

@@ -98,7 +98,6 @@
     <string name="delete_entry">删除</string>
     <string name="search_failed">查询失败，请重新查询</string>
     <string name="history_failed">历史记录操作失败</string>
-    <string name="loading_search">正在查询公交数据…</string>
     <string name="loading_detail">正在加载详情…</string>
     <string name="loading_favorites">正在更新收藏…</string>
     <string name="reload">重新加载</string>
