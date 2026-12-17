@@ -19,6 +19,7 @@ import com.flight.traffic.domain.model.RouteKey
 import com.flight.traffic.ui.TransitLabel
 import com.flight.traffic.ui.TrafficStatus
 import com.flight.traffic.ui.TrafficHeader
+import com.flight.traffic.ui.HeaderIconButton
 import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.domain.model.SearchKind
 import com.flight.traffic.domain.model.TransitKey
@@ -135,7 +136,7 @@ internal fun HistoryScreen(
     var pendingId by rememberSaveable { mutableStateOf<Long?>(null) }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TrafficHeader(stringResource(R.string.all_history), onBack) {
-            if (state.history.isNotEmpty()) ClearHistoryButton(city, onClear)
+            if (state.history.isNotEmpty()) ClearHistoryButton(city, onClear, iconOnly = true)
         }
         LazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
@@ -183,9 +184,21 @@ internal fun HistoryScreen(
 }
 
 @Composable
-private fun ClearHistoryButton(city: String, onClear: () -> Unit) {
+private fun ClearHistoryButton(city: String, onClear: () -> Unit, iconOnly: Boolean = false) {
     var confirming by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { confirming = true }) { Text(stringResource(R.string.clear_history)) }
+    val label = stringResource(R.string.clear_history)
+    if (iconOnly) {
+        Box(Modifier.padding(end = 4.dp)) {
+            HeaderIconButton(
+                icon = R.drawable.ic_trash,
+                label = label,
+                onClick = { confirming = true },
+                tint = MaterialTheme.colorScheme.error,
+            )
+        }
+    } else {
+        TextButton(onClick = { confirming = true }) { Text(label) }
+    }
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },

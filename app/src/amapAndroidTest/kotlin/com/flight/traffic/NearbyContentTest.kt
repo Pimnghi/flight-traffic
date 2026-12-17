@@ -76,7 +76,7 @@ class NearbyContentTest {
             val model = LineViewModel(source, SQLiteTransitRepository(db), SearchKind.STOP)
             compose.setContent {
                 viewModel(key = "nearbyStation") { model }
-                NearbyContent(ready) {}
+                NearbyContent(ready, onBack = {}) {}
             }
             compose.onNodeWithText("约 120 米").performTouchInput { click() }
             compose.onNodeWithText("同意并查询").assertDoesNotExist()
@@ -87,11 +87,40 @@ class NearbyContentTest {
     }
 
     @Test
+    fun capsuleSizeAndActionStates() {
+        val locating = androidx.compose.runtime.mutableStateOf(false)
+        val expanded = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            com.flight.traffic.ui.TrafficHeader("附近站点", {}) {
+                com.flight.traffic.feature.nearby.NearbyActions(
+                    locating.value, true, expanded.value,
+                    { locating.value = true }, { expanded.value = !expanded.value },
+                )
+            }
+        }
+        val capsule = compose.onNodeWithTag("nearbyActions").getUnclippedBoundsInRoot()
+        val back = compose.onNodeWithContentDescription("返回").getUnclippedBoundsInRoot()
+        assertEquals(80f, (capsule.right - capsule.left).value, 0.6f)
+        val locationButton = compose.onNodeWithContentDescription("重新定位").getUnclippedBoundsInRoot()
+        val mapButton = compose.onNodeWithContentDescription("附近地图").getUnclippedBoundsInRoot()
+        assertEquals(0f, (mapButton.left - locationButton.right).value, 0.6f)
+        assertEquals(40f, (capsule.bottom - capsule.top).value, 0.6f)
+        assertEquals(((back.top + back.bottom) / 2).value, ((capsule.top + capsule.bottom) / 2).value, 0.6f)
+        compose.onNodeWithContentDescription("附近地图").performClick()
+        compose.onNodeWithContentDescription("收起地图").performClick()
+        compose.onNodeWithContentDescription("附近地图").assertExists()
+        compose.onNodeWithContentDescription("重新定位").performClick()
+        compose.onNodeWithContentDescription("正在定位").assertIsNotEnabled()
+        compose.runOnIdle { locating.value = false }
+        compose.onNodeWithContentDescription("重新定位").assertIsEnabled()
+    }
+
+    @Test
     fun resultsKeepActionsAndDistancesWithoutLocationSummary() {
         val stop = BusStop(StopKey(Network("440400", "fixture"), "1"), "测试站", 1L)
         val ready = NearbyStatus.Ready(listOf(NearbyStop(stop, 120, emptyList())), accuracy = 5, mock = true)
         var requests = 0
-        compose.setContent { NearbyContent(ready) { requests++ } }
+        compose.setContent { NearbyContent(ready, onBack = {}) { requests++ } }
 
         compose.onNodeWithText("测试站").assertIsDisplayed()
         compose.onNodeWithText("约 120 米").assertIsDisplayed()
@@ -100,8 +129,8 @@ class NearbyContentTest {
         val distance = compose.onNodeWithTag("nearbyMeters", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         check(distance.left > name.right)
         assertEquals(name.center.y, distance.center.y, 1f)
-        compose.onNodeWithText("附近地图").assertIsDisplayed().assertIsEnabled()
-        compose.onNodeWithText("重新定位").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("附近地图").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithContentDescription("重新定位").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(1, requests) }
         for (label in listOf("模拟位置", "精度约", "1 公里", "最多 25 条", "定位查站", "使用一次前台定位")) {
             compose.onNodeWithText(label, substring = true).assertDoesNotExist()

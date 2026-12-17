@@ -11,6 +11,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.flight.traffic.feature.settings.SettingsGroupGap
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -19,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.unit.dp
@@ -64,12 +67,17 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
     val supported = remember(context) { context.supportsLocation() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state by model.state.collectAsStateWithLifecycle()
+    var requesting by remember { mutableStateOf(false) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        requesting = false
         if (context.canLocate()) model.refresh() else model.denied()
     }
     fun locate() {
         if (context.canLocate()) model.refresh()
-        else permissions.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION))
+        else {
+            requesting = true
+            permissions.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION))
+        }
     }
     LaunchedEffect(lifecycle) {
         if (supported && BuildConfig.HAS_MAP_KEY) lifecycle.withResumed { locate() }
@@ -86,30 +94,79 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
             model.stop()
         }
     }
-    Column(Modifier.fillMaxSize()) {
-        TrafficHeader("附近站点", onBack)
-        if (!supported) {
-            Text("设备不支持定位，可返回出行页按站名查询。", Modifier.padding(16.dp))
-            return@Column
+    if (supported && BuildConfig.HAS_MAP_KEY) {
+        NearbyContent(state, onBack, requesting, ::locate)
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            TrafficHeader(stringResource(R.string.nearby), onBack)
+            Text(
+                if (!supported) "设备不支持定位，可返回出行页按站名查询。" else "未配置高德 Android Key",
+                Modifier.padding(16.dp),
+            )
         }
-        if (!BuildConfig.HAS_MAP_KEY) {
-            Text("未配置高德 Android Key", Modifier.padding(16.dp))
-            return@Column
-        }
-        NearbyContent(state, ::locate)
     }
 }
 
 @Composable
-internal fun NearbyContent(state: NearbyStatus, locate: () -> Unit) {
+internal fun NearbyActions(
+    locating: Boolean,
+    mapAvailable: Boolean,
+    expanded: Boolean,
+    locate: () -> Unit,
+    toggleMap: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val diameter = 40.dp
+    // Match the back chevron's 16-unit ink height within each 24-unit viewport.
+    val iconHeight = 16f
+    Surface(
+        modifier = Modifier.padding(end = 8.dp).size(diameter * 2, diameter).testTag("nearbyActions"),
+        shape = CircleShape,
+        color = colors.surface,
+        contentColor = colors.onSurface,
+    ) {
+        Row {
+            IconButton(
+                onClick = locate,
+                enabled = !locating,
+                modifier = Modifier.size(diameter),
+                colors = IconButtonDefaults.iconButtonColors(disabledContentColor = colors.onSurface),
+            ) {
+                Icon(
+                    painterResource(if (locating) R.drawable.ic_pin_filled else R.drawable.ic_pin),
+                    contentDescription = if (locating) "正在定位" else "重新定位",
+                    modifier = Modifier.scale(iconHeight / 21.8f),
+                )
+            }
+            IconButton(onClick = toggleMap, enabled = mapAvailable, modifier = Modifier.size(diameter)) {
+                Icon(
+                    painterResource(if (expanded) R.drawable.ic_map_filled else R.drawable.ic_map),
+                    contentDescription = if (expanded) "收起地图" else "附近地图",
+                    modifier = Modifier.scale(iconHeight / (if (expanded) 19.16f else 19.8f)),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NearbyContent(
+    state: NearbyStatus,
+    onBack: () -> Unit,
+    requesting: Boolean = false,
+    locate: () -> Unit,
+) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         var map by remember(state) { mutableStateOf(false) }
-        Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(enabled = state != NearbyStatus.Loading, onClick = locate) { Text("重新定位") }
-            TextButton(enabled = state is NearbyStatus.Ready, onClick = { map = !map }) {
-                Text(if (map) "收起地图" else "附近地图")
-            }
+        TrafficHeader(stringResource(R.string.nearby), onBack) {
+            NearbyActions(
+                locating = requesting || state == NearbyStatus.Loading,
+                mapAvailable = state is NearbyStatus.Ready,
+                expanded = map,
+                locate = locate,
+                toggleMap = { map = !map },
+            )
         }
         when (val status = state) {
             is NearbyStatus.Ready -> key(status) { NearbyResults(status, map) { map = true } }

@@ -31,7 +31,7 @@ class NearbyDeviceTest {
         }
         automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         compose.waitUntil(10000) {
-            compose.onAllNodesWithText("重新定位").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithContentDescription("重新定位").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("附近站点").assertIsDisplayed()
         compose.onNodeWithText("允许高德使用位置查站").assertDoesNotExist()
@@ -60,8 +60,8 @@ class NearbyDeviceTest {
         start()
         val name = read("nearbyName")
         read("nearbyMeters")
-        compose.onNodeWithText("重新定位").assertIsEnabled()
-        compose.onNodeWithText("附近地图").assertIsEnabled()
+        compose.onNodeWithContentDescription("重新定位").assertIsEnabled()
+        compose.onNodeWithContentDescription("附近地图").assertIsEnabled()
         compose.onNodeWithTag("fixLabel").assertDoesNotExist()
         compose.onAllNodesWithTag("nearbyName", useUnmergedTree = true)[0].performTouchInput { click() }
         check(read("nearbyMap") == name)

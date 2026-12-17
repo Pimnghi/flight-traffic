@@ -36,14 +36,24 @@ internal fun PageTitle(@StringRes title: Int, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun BackButton(onClick: () -> Unit, label: String = stringResource(R.string.detail_back)) {
+    HeaderIconButton(R.drawable.ic_back, label, onClick)
+}
+
+@Composable
+internal fun HeaderIconButton(
+    @androidx.annotation.DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+) {
     IconButton(
         onClick = onClick,
         colors = IconButtonDefaults.iconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = tint,
         ),
     ) {
-        Icon(painterResource(R.drawable.ic_back), contentDescription = label)
+        Icon(painterResource(icon), contentDescription = label)
     }
 }
 
