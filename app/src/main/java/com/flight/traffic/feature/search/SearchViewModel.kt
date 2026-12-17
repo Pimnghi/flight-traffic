@@ -100,12 +100,12 @@ class SearchViewModel(
         }
     }
 
-    fun recordViewed(kind: SearchKind, name: String) = changeHistory {
+    fun recordViewed(kind: SearchKind, name: String, target: TransitKey) = changeHistory {
         val label = when (kind) {
             SearchKind.ROUTE -> name.substringBefore('(').substringBefore('（').trim().ifEmpty { name }
             SearchKind.STOP -> name
         }
-        repository.recordSearch(city, kind, label)
+        repository.recordSearch(city, kind, label, target)
     }
 
     fun refresh() = changeHistory {}

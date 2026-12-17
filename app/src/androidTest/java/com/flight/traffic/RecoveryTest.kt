@@ -65,7 +65,7 @@ class RecoveryTest {
             val recorded = mutableListOf<String>()
             val repo = object : TransitRepository by SQLiteTransitRepository(db) {
                 override suspend fun history(city: String, limit: Int?) = emptyList<HistoryEntry>()
-                override suspend fun recordSearch(city: String, kind: SearchKind, keyword: String) {
+                override suspend fun recordSearch(city: String, kind: SearchKind, keyword: String, target: TransitKey?) {
                     recorded += keyword
                 }
                 override suspend fun searchRoutes(network: Network, keyword: String): List<BusRoute> =

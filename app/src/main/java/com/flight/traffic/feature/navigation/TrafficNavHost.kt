@@ -57,6 +57,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.flight.traffic.FLightTrafficApplication
 import com.flight.traffic.data.repository.SearchCatalog
 import com.flight.traffic.feature.search.SearchScreen
@@ -347,7 +349,8 @@ private fun TrafficContent(
                     }
                 }
             }
-            composable("search") {
+            composable("search") { page ->
+                val scope = rememberCoroutineScope()
                 SearchScreen(
                     showRecent = preferences.values.showRecent,
                     input = input,
@@ -364,7 +367,14 @@ private fun TrafficContent(
                         home.editQuery(it)
                     },
                     onSubmit = ::submit,
-                    onRepeat = ::repeatSearch,
+                    onRepeat = { item ->
+                        scope.launch {
+                            val target = search.catalog.recentTarget(item)
+                            if (nav.currentBackStackEntry == page) {
+                                if (target != null) openDetail(target) else repeatSearch(item)
+                            }
+                        }
+                    },
                     onAllHistory = {
                         focus.clearFocus()
                         nav.navigate("search/history") { launchSingleTop = true }
@@ -386,7 +396,7 @@ private fun TrafficContent(
                         onSubmit = { search.submit(input.mode, input.query) },
                         onDetail = { result ->
                             val kind = if (result.key is RouteKey) SearchKind.ROUTE else SearchKind.STOP
-                            search.recordViewed(kind, result.title)
+                            search.recordViewed(kind, result.title, result.key)
                             openDetail(result.key)
                         },
                     )

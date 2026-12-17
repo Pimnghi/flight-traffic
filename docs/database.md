@@ -1,6 +1,6 @@
-# 公交本地库 v3
+# 公交本地库 v4
 
-新安装依次执行[基础表](../app/src/main/assets/sql/001.sql)、[换乘收藏](../app/src/main/assets/sql/002.sql)和[双向线路收藏](../app/src/main/assets/sql/003.sql)。升级时只执行缺少的版本。
+新安装依次执行[基础表](../app/src/main/assets/sql/001.sql)、[换乘收藏](../app/src/main/assets/sql/002.sql)、[双向线路收藏](../app/src/main/assets/sql/003.sql)和[历史记录目标](../app/src/main/assets/sql/004.sql)。升级时只执行缺少的版本。
 
 ```mermaid
 erDiagram
@@ -16,6 +16,8 @@ erDiagram
         integer searched_at
     }
 ```
+
+最近搜索通过来源、稳定 ID 和线路方向直达详情。旧记录保留原有关键词，只有本地唯一匹配时才直接打开。清理缓存不会删除历史记录。
 
 ## 双向线路收藏
 

@@ -78,10 +78,11 @@ class SQLiteTransitRepository internal constructor(
     override suspend fun favoriteStops(network: Network): List<BusStop> =
         access { favoriteStops(network) }
 
-    override suspend fun recordSearch(city: String, kind: SearchKind, keyword: String) = access {
+    override suspend fun recordSearch(city: String, kind: SearchKind, keyword: String, target: TransitKey?) = access {
         require(keyword.isNotBlank())
         require(city.isNotBlank())
-        recordSearch(city, kind, keyword.trim())
+        require(target == null || (target.network.city == city && (target is RouteKey) == (kind == SearchKind.ROUTE)))
+        recordSearch(city, kind, keyword.trim(), target)
     }
 
     override suspend fun history(city: String, limit: Int?): List<HistoryEntry> =

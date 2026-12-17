@@ -6,15 +6,18 @@ data class Network(val city: String, val source: String) {
     }
 }
 
-sealed interface TransitKey
+sealed interface TransitKey {
+    val network: Network
+    val id: String
+}
 
-data class RouteKey(val network: Network, val id: String, val direction: String) : TransitKey {
+data class RouteKey(override val network: Network, override val id: String, val direction: String) : TransitKey {
     init {
         require(id.isNotBlank() && direction.isNotBlank())
     }
 }
 
-data class StopKey(val network: Network, val id: String) : TransitKey {
+data class StopKey(override val network: Network, override val id: String) : TransitKey {
     init {
         require(id.isNotBlank())
     }
@@ -69,4 +72,4 @@ fun BusRoute.directionLabel(): String =
         else -> key.direction
     }
 
-data class HistoryEntry(val id: Long, val kind: SearchKind, val keyword: String, val searchedAt: Long)
+data class HistoryEntry(val id: Long, val kind: SearchKind, val keyword: String, val searchedAt: Long, val target: TransitKey? = null)

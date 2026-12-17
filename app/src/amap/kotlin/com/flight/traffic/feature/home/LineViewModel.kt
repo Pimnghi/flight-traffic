@@ -57,7 +57,7 @@ internal class LineViewModel(
     private val source: LineSearch,
     private val cache: TransitRepository,
     private val mode: SearchMode,
-    private val record: ((SearchMode, String) -> Unit)? = null,
+    private val record: ((SearchMode, String, TransitKey) -> Unit)? = null,
     private val onlineAvailable: Boolean = BuildConfig.HAS_MAP_KEY,
 ) : ViewModel() {
     private val search = TransitSearch(source, cache, City.ZHUHAI)
@@ -240,6 +240,11 @@ internal class LineViewModel(
         load(query, 1, localOnly)
     }
 
+    private suspend fun recentName(key: TransitKey): String {
+        check(onlineAvailable && key.network == search.network)
+        return cache.history(key.network.city, 5).first { it.target == key }.keyword
+    }
+
     fun openSaved(key: TransitKey) {
         close()
         val pending = LineState.Query("", 1, local = true, savedKey = key)
@@ -248,13 +253,17 @@ internal class LineViewModel(
             try {
                 when (key) {
                     is RouteKey -> {
-                        val route = checkNotNull(cache.route(key)).route
+                        val route = cache.route(key)?.route ?: run {
+                            val data = source.detail(BusRoute(key, recentName(key), 0))
+                            val stored = cache.saveRoute(data.detail)
+                            data.detail.route.copy(key = stored)
+                        }
                         val routes = cache.searchRoutes(key.network, route.name.routeDisplayName())
                         mutable.value = pending.copy(result = LinePage(routes, false))
                         select(route)
                     }
                     is StopKey -> {
-                        val stop = checkNotNull(cache.stop(key))
+                        val stop = cache.stop(key) ?: BusStop(key, recentName(key), 0)
                         mutable.value = pending.copy(result = StationPage(emptyList(), false))
                         openStation(StationInfo(stop, emptyList()))
                     }
@@ -276,12 +285,12 @@ internal class LineViewModel(
     }
 
     fun viewResult(route: BusRoute) {
-        record?.invoke(SearchMode.ROUTE, route.name)
+        record?.invoke(SearchMode.ROUTE, route.name, route.key)
         select(route)
     }
 
     fun viewResult(info: StationInfo) {
-        record?.invoke(SearchMode.STOP, info.stop.name)
+        record?.invoke(SearchMode.STOP, info.stop.name, info.stop.key)
         openStation(info)
     }
 

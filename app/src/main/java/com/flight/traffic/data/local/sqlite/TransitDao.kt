@@ -301,10 +301,13 @@ internal class TransitDao(private val db: SQLiteDatabase) {
         network.args(),
     ) { readStop() }
 
-    fun recordSearch(city: String, kind: SearchKind, keyword: String) {
+    fun recordSearch(city: String, kind: SearchKind, keyword: String, target: TransitKey?) {
         val values = contentValuesOf(
             "city" to city, "kind" to kind.name, "keyword" to keyword,
             "searched_at" to System.currentTimeMillis(),
+            "source" to target?.network?.source,
+            "target_id" to target?.id,
+            "direction" to (target as? RouteKey)?.direction,
         )
         db.replaceOrThrow("search_history", null, values)
     }
@@ -312,7 +315,16 @@ internal class TransitDao(private val db: SQLiteDatabase) {
     fun history(city: String, limit: Int?) = rows(
         "SELECT * FROM search_history WHERE city=? ORDER BY searched_at DESC,id DESC LIMIT ?",
         arrayOf(city, (limit ?: -1).toString()),
-    ) { HistoryEntry(time("id"), SearchKind.valueOf(text("kind")), text("keyword"), time("searched_at")) }
+    ) {
+        val kind = SearchKind.valueOf(text("kind"))
+        val source = optional("source")
+        val id = optional("target_id")
+        val target = if (source == null || id == null) null else when (kind) {
+            SearchKind.ROUTE -> RouteKey(Network(city, source), id, text("direction"))
+            SearchKind.STOP -> StopKey(Network(city, source), id)
+        }
+        HistoryEntry(time("id"), kind, text("keyword"), time("searched_at"), target)
+    }
 
     fun deleteHistory(city: String, id: Long) {
         db.delete("search_history", "city=? AND id=?", arrayOf(city, id.toString()))

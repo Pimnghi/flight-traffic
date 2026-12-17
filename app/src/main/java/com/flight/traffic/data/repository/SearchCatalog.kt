@@ -14,6 +14,23 @@ class SearchCatalog(
 
     private val initLock = Mutex()
 
+    suspend fun recentTarget(item: HistoryEntry): TransitKey? {
+        item.target?.let { return it.takeIf { key -> key.network == network } }
+        // Records written before v4 only have a label. Never guess between platforms.
+        return try {
+            search(item.kind, item.keyword).singleOrNull {
+                when (item.kind) {
+                    SearchKind.ROUTE -> it.title.routeDisplayName() == item.keyword.routeDisplayName()
+                    SearchKind.STOP -> it.title == item.keyword
+                }
+            }?.key
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun stopById(id: String): BusStop? {
         prepare()
         return repository.stop(StopKey(network, id))

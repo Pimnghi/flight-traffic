@@ -397,6 +397,33 @@ class HomeScreenTest {
     }
 
     @Test
+    fun recentItemsOpenDetailsAndReturnDirectlyToSearch() {
+        useTestDatabase()
+        compose.onNodeWithText("搜索").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("1")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        awaitText("查询结果（1）")
+        openFirstRouteAndReturn()
+        compose.onNode(hasText("示例 1 路") and hasText("线路")).performClick()
+        awaitText("06:00")
+        compose.onNodeWithContentDescription("返回").performClick()
+        awaitText("最近搜索")
+        compose.onNodeWithContentDescription("查站点").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("测试站")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        awaitText("查询结果（1）")
+        compose.onNodeWithText("测试站").performClick()
+        awaitText("站点详情")
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithContentDescription("返回搜索页").performClick()
+        compose.onNode(hasText("测试站") and hasText("站点")).performClick()
+        awaitText("站点详情")
+        compose.onNodeWithContentDescription("返回").performClick()
+        awaitText("最近搜索")
+        compose.onNodeWithText("查询结果（1）").assertDoesNotExist()
+    }
+
+    @Test
     fun routeDirectionsAndHistoryActions() {
         useTestDatabase()
         compose.onNodeWithText("搜索").performClick()
