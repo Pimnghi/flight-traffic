@@ -38,7 +38,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.LayoutDirection
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
@@ -122,27 +121,25 @@ internal fun FloatingTabBar(
                     Tab.entries.forEach { tab ->
                         val gesture = if (tab != selected) Modifier else Modifier.pointerInput(tab, direction) {
                             var offset = 0f
-                            var nearest = tab.ordinal
                             detectHorizontalDragGestures(
                                 onDragStart = {
                                     dragging = true
                                     offset = position
-                                    nearest = tab.ordinal
                                 },
                                 onHorizontalDrag = { _, delta ->
                                     offset += direction * delta / size.width
-                                    val next = offset.coerceIn(0f, Tab.entries.lastIndex.toFloat())
-                                    position = next
-                                    val target = next.roundToInt()
-                                    repeat(abs(target - nearest)) { cross() }
-                                    nearest = target
+                                    val previous = preview
+                                    position = offset.coerceIn(0f, Tab.entries.lastIndex.toFloat())
+                                    val covered = preview
+                                    if (covered != null && covered != previous) cross()
                                 },
                                 onDragCancel = {
                                     dragging = false
                                     release++
                                 },
                                 onDragEnd = {
-                                    if (nearest != tab.ordinal) snap(Tab.entries[nearest])
+                                    val nearest = Tab.entries[position.roundToInt()]
+                                    if (nearest != tab) snap(nearest)
                                     dragging = false
                                     release++
                                 },
@@ -191,7 +188,7 @@ private fun FloatingTab(
                 modifier = Modifier.onGloballyPositioned {
                     onIconBounds(Rect(it.positionInRoot(), it.size.toSize()))
                 },
-                animationSpec = tween(PAGE_SLIDE_MS / 2),
+                animationSpec = tween(PAGE_SLIDE_MS),
                 label = "Tab icon",
             ) { filled ->
                 Icon(
