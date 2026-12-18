@@ -2,6 +2,8 @@ package com.flight.traffic
 
 import android.os.Build
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -15,6 +17,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.unit.dp
 import com.flight.traffic.feature.settings.ColorSelector
 import com.flight.traffic.domain.model.AppSettings
 import com.flight.traffic.ui.theme.readableAccent
@@ -52,7 +57,8 @@ class ThemeColorTest {
         compose.onNodeWithText("粉红色").assertDoesNotExist()
         compose.onNodeWithText("Material 3 调色板").assertDoesNotExist()
         compose.onNodeWithText("自定义").assertDoesNotExist()
-        system.assertIsSelected()
+        system.assertIsSelected().assertWidthIsEqualTo(32.dp).assertHeightIsEqualTo(32.dp)
+        pink.assertWidthIsEqualTo(32.dp).assertHeightIsEqualTo(32.dp)
         compose.onNodeWithContentDescription("蓝色").assertIsNotSelected()
         pink.assertIsNotSelected().performClick()
         pink.assertIsSelected()
@@ -60,6 +66,19 @@ class ThemeColorTest {
         system.assertIsSelected()
         pink.assertIsNotSelected()
         compose.runOnIdle { assertEquals(0xFFC94373.toInt(), settings.value.presetColor) }
+    }
+
+    @Test
+    fun sevenColumnsKeepLastRowAligned() {
+        compose.setContent {
+            FLightTrafficTheme {
+                Column(Modifier.width(320.dp)) { ColorSelector(AppSettings()) {} }
+            }
+        }
+        fun center(name: String) = compose.onNodeWithContentDescription(name).fetchSemanticsNode().boundsInRoot.center
+        assertEquals(center("松绿").y, center("黄色").y, 1f)
+        assertTrue(center("酸橙色").y > center("黄色").y)
+        assertEquals(center("琥珀色").x, center("灰色").x, 1f)
     }
 
     @Test
