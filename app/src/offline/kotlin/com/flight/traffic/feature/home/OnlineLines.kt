@@ -11,7 +11,4 @@ internal fun onlineSearch(
 @Composable
 internal fun CachedStationMap(
     stop: com.flight.traffic.domain.model.BusStop,
-    visible: Boolean,
-    request: Boolean,
-    onDecision: (Boolean) -> Unit,
 ) = Unit

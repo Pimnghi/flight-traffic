@@ -64,7 +64,6 @@ internal fun OnlineStation(
     LaunchedEffect(state.refreshed, stop.updatedAt) {
         if (state.refreshed && state.cached) favorites?.reload()
     }
-    var consent by remember { mutableStateOf(false) }
     var showMap by rememberSaveable(stop.key.id) { mutableStateOf(false) }
     LoadingPage(state.loading, header = {
         TrafficHeader(stringResource(R.string.station_detail), dismiss) {
@@ -79,9 +78,7 @@ internal fun OnlineStation(
                 },
                 mapLabel = "查看站点地图",
                 mapVisible = showMap,
-                onMap = if (stop.latitude == null) null else ({
-                    if (showMap) showMap = false else consent = true
-                }),
+                onMap = if (stop.latitude == null) null else ({ showMap = !showMap }),
             )
         }
     }) {
@@ -154,16 +151,14 @@ internal fun OnlineStation(
             }
         }
     }
-    if (consent) MapConsent("打开站点地图") { consent = false; showMap = it }
 }
 
 @Composable
-internal fun CachedStationMap(stop: BusStop, visible: Boolean, request: Boolean, onDecision: (Boolean) -> Unit) {
+internal fun CachedStationMap(stop: BusStop) {
     val latitude = stop.latitude ?: return
-    if (visible) Box(Modifier.fillMaxWidth().height(240.dp)) {
+    Box(Modifier.fillMaxWidth().height(240.dp)) {
         StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
     }
-    if (request) MapConsent("打开站点地图", onDecision)
 }
 
 @Composable

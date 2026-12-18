@@ -26,7 +26,6 @@ import com.flight.traffic.ui.theme.sectionTitle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -63,7 +62,6 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
         }
     }
     var showMap by rememberSaveable { mutableStateOf(false) }
-    var consent by remember { mutableStateOf(false) }
     LoadingPage(selected.data == null && selected.error == null, header = {
         TrafficHeader(
             stringResource(R.string.line_detail), dismiss,
@@ -80,9 +78,7 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
                 onSwitch = selected.reverse?.let { reverse -> { model.select(reverse) } },
                 mapLabel = "查看线路地图",
                 mapVisible = showMap,
-                onMap = if (selected.data == null) null else ({
-                    if (showMap) showMap = false else consent = true
-                }),
+                onMap = if (selected.data == null) null else ({ showMap = !showMap }),
             )
         }
     }) {
@@ -96,27 +92,6 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
             key(data.detail.route.key, data.detail.route.updatedAt) { LineBody(data, showMap, model::fromLine) }
         }
     }
-    if (consent) MapConsent("打开线路地图") { consent = false; showMap = it }
-}
-
-@Composable
-internal fun MapConsent(title: String, onDecision: (Boolean) -> Unit) {
-    val uri = LocalUriHandler.current
-    var failed by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = { onDecision(false) },
-        title = { Text(title) },
-        text = {
-            Column {
-                Text("高德地图 SDK 将联网加载地图，可能收集设备信息、IP 地址、网络状态和地图浏览区域。无需定位。")
-                TextButton(onClick = { failed = runCatching { uri.openUri(POLICY) }.isFailure }) {
-                    Text(if (failed) POLICY else "高德地图开放平台隐私权政策")
-                }
-            }
-        },
-        confirmButton = { Button(onClick = { onDecision(true) }) { Text("同意并打开") } },
-        dismissButton = { TextButton(onClick = { onDecision(false) }) { Text("取消") } },
-    )
 }
 
 @Composable

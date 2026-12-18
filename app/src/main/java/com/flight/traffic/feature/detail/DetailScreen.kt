@@ -39,7 +39,6 @@ internal fun DetailScreen(
     val station = (state as? DetailState.Station)?.stop
     val mappable = BuildConfig.WITH_AMAP && station?.key?.network?.source == "amap" && station.latitude != null
     var showMap by remember(station?.key) { mutableStateOf(false) }
-    var requestMap by remember(station?.key) { mutableStateOf(false) }
     LoadingPage(state == DetailState.Loading, header = {
         TrafficHeader(
             title = stringResource(if (line) R.string.line_detail else R.string.station_detail),
@@ -63,9 +62,7 @@ internal fun DetailScreen(
                     onSwitch = reverse?.let { route -> { onSwitch(route.key) } },
                     mapLabel = "查看站点地图",
                     mapVisible = showMap,
-                    onMap = if (!mappable) null else ({
-                        if (showMap) showMap = false else requestMap = true
-                    }),
+                    onMap = if (!mappable) null else ({ showMap = !showMap }),
                 )
             }
         }
@@ -85,11 +82,8 @@ internal fun DetailScreen(
             Text(android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", updatedAt).toString())
             if (CachePolicy.stale(updatedAt)) Text("缓存时间较早或异常，建议联网更新")
         }
-        if (mappable && station != null) {
-            com.flight.traffic.feature.home.CachedStationMap(station, showMap, requestMap) {
-                requestMap = false
-                showMap = it
-            }
+        if (showMap && mappable && station != null) {
+            com.flight.traffic.feature.home.CachedStationMap(station)
         }
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),

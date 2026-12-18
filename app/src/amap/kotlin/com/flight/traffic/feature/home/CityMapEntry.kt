@@ -21,8 +21,6 @@ import com.amap.api.maps.model.LatLng
 import com.flight.traffic.BuildConfig
 import kotlinx.coroutines.delay
 
-internal const val POLICY = "https://lbs.amap.com/pages/privacy/"
-
 @Composable
 internal fun CityMapEntry(close: () -> Unit) {
     val camera = rememberSaveable { mutableStateOf(CameraPosition(LatLng(22.271, 113.577), 12f, 0f, 0f)) }
