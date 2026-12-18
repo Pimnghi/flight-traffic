@@ -5,6 +5,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val appVersion = Properties().apply {
+    val file = rootProject.layout.projectDirectory.file("version.properties")
+    providers.fileContents(file).asText.get().reader().use { load(it) }
+}
+
 // Keep offline builds free of SDK code.
 val mapOverride = providers.gradleProperty("withAmap").orNull?.toBooleanStrict()
 val candidate = providers.gradleProperty("rc").orNull
@@ -70,8 +75,8 @@ android {
         applicationId = "com.flight.traffic"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = appVersion.getProperty("versionCode").toInt()
+        versionName = appVersion.getProperty("versionName")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

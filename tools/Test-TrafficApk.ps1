@@ -37,12 +37,16 @@ $packageLine = $info | Where-Object { $_ -like 'package: *' } | Select-Object -F
 Assert-ApkRule ($packageLine -match "versionCode='(\d+)' versionName='([^']+)'") '无法读取版本'
 $code = [int]$Matches[1]
 $version = $Matches[2]
+$release = Get-Content -Raw -LiteralPath "$PSScriptRoot/../version.properties" | ConvertFrom-StringData
+$releaseName = $release.versionName
+$releaseCode = [int]$release.versionCode
+Assert-ApkRule ($releaseName -and $releaseCode -gt 0) '版本配置无效'
 if ($Candidate) {
     $suffix = if ($qa) { '-qa' } else { '' }
-    Assert-ApkRule ($Mode -ne 'Distribution' -and $version -ceq "1.0-rc.$Candidate$suffix" -and $code -eq 1) '候选版本名、版本码或模式不符'
+    Assert-ApkRule ($Mode -ne 'Distribution' -and $version -ceq "$releaseName-rc.$Candidate$suffix" -and $code -eq $releaseCode) '候选版本名、版本码或模式不符'
 }
 if ($Mode -eq 'Distribution') {
-    Assert-ApkRule ($version -ceq '1.0' -and $code -eq 1) '正式包版本与 1.0 发布计划不符'
+    Assert-ApkRule ($version -ceq $releaseName -and $code -eq $releaseCode) "正式包版本与 $releaseName 发布计划不符"
 }
 Assert-ApkRule (!($tree -match 'E: instrumentation\s')) '应用清单包含测试入口'
 $zip = [IO.Compression.ZipFile]::OpenRead($Apk)
