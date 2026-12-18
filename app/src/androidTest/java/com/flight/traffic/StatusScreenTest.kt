@@ -66,6 +66,24 @@ class StatusScreenTest {
     }
 
     @Test
+    fun favoriteSliderPreviewsThenSnapsWithoutChangingPageDuringDrag() {
+        compose.setContent { FLightTrafficTheme { FavoriteScreen(FavoriteState(), false, {}, {}) } }
+        val routes = compose.onNodeWithContentDescription("线路（0）")
+        val stops = compose.onNodeWithContentDescription("站点（0）")
+        compose.onNodeWithTag("favoriteIndicator", useUnmergedTree = true).assertHeightIsEqualTo(35.dp)
+        listOf("线路", "站点", "换乘").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        routes.performTouchInput {
+            down(center)
+            moveBy(androidx.compose.ui.geometry.Offset(width * 1.12f, 0f))
+        }
+        stops.assertIsSelected()
+        compose.onNodeWithText("暂无收藏线路").assertIsDisplayed()
+        routes.performTouchInput { up() }
+        stops.assertIsSelected()
+        compose.onNodeWithText("暂无收藏站点").assertIsDisplayed()
+    }
+
+    @Test
     fun restorationKeepsSelectedFavoriteTab() {
         fun assertCentered(label: String) {
             val center = compose.onRoot().fetchSemanticsNode().boundsInRoot.center

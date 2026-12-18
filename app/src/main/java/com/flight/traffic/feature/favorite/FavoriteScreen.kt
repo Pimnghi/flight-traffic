@@ -1,9 +1,10 @@
 package com.flight.traffic.feature.favorite
 
 import com.flight.traffic.domain.model.routeDisplayName
-import com.flight.traffic.ui.HeaderTab
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
+import android.view.HapticFeedbackConstants
+import androidx.compose.ui.platform.LocalView
+import com.flight.traffic.feature.navigation.SlidingTab
+import com.flight.traffic.feature.navigation.SlidingTabBar
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -47,13 +48,35 @@ internal fun FavoriteScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PageTitle(R.string.saved, Modifier.weight(1f))
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
-                    Row(Modifier.selectableGroup()) {
-                        HeaderTab(R.drawable.ic_bus, stringResource(R.string.saved_routes, state.routes.size), tab == 0) { tab = 0 }
-                        HeaderTab(R.drawable.ic_pin, stringResource(R.string.saved_stops, state.stops.size), tab == 1) { tab = 1 }
-                        HeaderTab(R.drawable.ic_transfer, "换乘（${state.plans.size}）", tab == 2) { tab = 2 }
-                    }
-                }
+                val view = LocalView.current
+                val tick: () -> Unit = { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+                SlidingTabBar(
+                    items = listOf(
+                        SlidingTab(
+                            label = null, icon = R.drawable.ic_bus, selectedIcon = R.drawable.ic_bus_selected,
+                            description = stringResource(R.string.saved_routes, state.routes.size),
+                        ),
+                        SlidingTab(
+                            label = null, icon = R.drawable.ic_pin, selectedIcon = R.drawable.ic_pin_filled,
+                            description = stringResource(R.string.saved_stops, state.stops.size),
+                        ),
+                        SlidingTab(
+                            label = null, icon = R.drawable.ic_transfer, selectedIcon = R.drawable.ic_swap_horiz,
+                            description = "换乘（${state.plans.size}）",
+                        ),
+                    ),
+                    selected = tab,
+                    height = 40.dp,
+                    indicatorTag = "favoriteIndicator",
+                    onClick = {
+                        if (it != tab) {
+                            tab = it
+                            tick()
+                        }
+                    },
+                    onCross = tick,
+                    onSnap = { tab = it },
+                )
             }
             LazyColumn(
                 Modifier.widthIn(max = 600.dp).fillMaxSize(),
