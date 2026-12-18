@@ -1,11 +1,7 @@
 <resources>
-    <string name="region_check">请核对运营区域</string>
     <string name="read_again">重新读取</string>
     <string name="station_read_failed">读取站点缓存失败</string>
     <string name="station_save_failed">站点缓存写入失败，暂时无法收藏</string>
-    <string name="exact_match">精确匹配</string>
-    <string name="related_match">相关结果</string>
-    <string name="same_terminus_match">%1$s · 首尾同站</string>
     <string name="route_stop_count">沿途 %1$d 站</string>
     <string name="station_details">站点详情</string>
     <string name="open_location_settings">打开系统设置</string>

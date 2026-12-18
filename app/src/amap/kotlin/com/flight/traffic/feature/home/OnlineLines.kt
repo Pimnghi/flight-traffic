@@ -10,7 +10,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.clickable
 import com.flight.traffic.domain.model.duplicateNames
 import com.flight.traffic.domain.model.regionHint
 import com.flight.traffic.domain.model.sameTerminus
@@ -24,7 +23,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.res.stringResource
 import com.flight.traffic.R
-import com.flight.traffic.ui.TransitLabel
+import com.flight.traffic.feature.search.SearchResultCard
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.ui.LoadingPage
 import com.flight.traffic.ui.SecondaryContentPadding
@@ -168,7 +167,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
             Modifier.widthIn(max = 600.dp).fillMaxWidth().weight(1f),
             state = scroll,
             contentPadding = SecondaryContentPadding,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (failure != null) item { TrafficStatus(failure.description(), Modifier.testTag("lineFailure"), error = true) }
             if (query.local && result != null) item { Text("本地缓存 · 仅含已保存的公交数据") }
@@ -188,23 +187,13 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
                 }
                 result is LinePage -> items(ordered) { option ->
                     val route = option.route
-                    HorizontalDivider()
-                    TransitLabel(
-                        R.drawable.ic_bus, route.name.routeDisplayName(),
-                        Modifier.fillMaxWidth().testTag("onlineRow").clickable { model.viewResult(route) }.padding(vertical = 8.dp),
-                    ) {
-                        val exact = route.name.matchesLineQuery(query.keyword)
-                        if (route.regionHint) Text(stringResource(R.string.region_check), color = MaterialTheme.colorScheme.error)
-                        val label = stringResource(if (exact) R.string.exact_match else R.string.related_match)
-                        Text(
-                            if (route.sameTerminus) stringResource(R.string.same_terminus_match, label) else label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        val direction = if (option.reverse != null) option.label else
-                            "${route.origin ?: "起点未知"} → ${route.destination ?: "终点未知"}"
-                        Text(direction, Modifier.testTag("onlineDirection"))
-                    }
+                    SearchResultCard(
+                        name = route.name.routeDisplayName(),
+                        route = true,
+                        direction = if (option.reverse != null) option.label else
+                            "${route.origin ?: "起点未知"} → ${route.destination ?: "终点未知"}",
+                        onClick = { model.viewResult(route) },
+                    )
                 }
             }
         }

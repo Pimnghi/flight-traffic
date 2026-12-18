@@ -26,7 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.flight.traffic.R
 import androidx.compose.ui.res.stringResource
-import com.flight.traffic.ui.TransitLabel
+import com.flight.traffic.feature.search.SearchResultCard
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -40,24 +40,14 @@ import com.flight.traffic.domain.repository.StationInfo
 import com.flight.traffic.feature.navigation.LocalOnlineFavorites
 import java.util.Locale
 
-private fun BusStop.locationLabel(): String =
-    if (latitude == null) "暂无坐标 · 站点编号 ${key.id}"
-    else String.format(Locale.ROOT, "北纬 %.5f · 东经 %.5f", latitude, longitude)
-
 @Composable
 internal fun StationRow(info: StationInfo, duplicate: Boolean, open: () -> Unit) {
-    HorizontalDivider()
-    TransitLabel(
-        R.drawable.ic_pin, info.stop.name,
-        Modifier.fillMaxWidth().testTag("stationRow").clickable(onClick = open).padding(vertical = 10.dp),
-    ) {
-        if (duplicate && info.stop.latitude != null) Text(stringResource(R.string.duplicate_station, info.stop.key.id))
-        Text(info.stop.locationLabel(), style = MaterialTheme.typography.bodySmall)
-        if (info.routes.isNotEmpty()) {
-            Text("途经 ${info.routes.size} 条 · " + info.routes.map { it.name.routeDisplayName() }.distinct().joinToString("、", limit = 3, truncated = "…"),
-                color = MaterialTheme.colorScheme.primary, maxLines = 3)
-        }
-    }
+    SearchResultCard(
+        name = info.stop.name,
+        route = false,
+        note = if (duplicate) stringResource(R.string.duplicate_station, info.stop.key.id) else null,
+        onClick = open,
+    )
 }
 
 @Composable

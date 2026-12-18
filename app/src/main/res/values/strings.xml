@@ -103,7 +103,6 @@
     <string name="reload">重新加载</string>
     <string name="no_results">没有匹配的记录，请尝试其他关键词</string>
     <string name="search_results">搜索结果</string>
-    <string name="results_count">查询结果（%1$d）</string>
     <string name="route_type">线路</string>
     <string name="stop_type">站点</string>
     <string name="back_home">返回出行页</string>

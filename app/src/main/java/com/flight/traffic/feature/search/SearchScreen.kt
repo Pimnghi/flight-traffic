@@ -16,7 +16,8 @@ import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.feature.settings.CardNote
 import com.flight.traffic.domain.model.RouteKey
-import com.flight.traffic.ui.TransitLabel
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import com.flight.traffic.ui.TrafficStatus
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
@@ -105,7 +106,7 @@ internal fun SearchResultsPage(
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = SecondaryContentPadding,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (state.demo) item { Text(stringResource(R.string.demo_notice), color = MaterialTheme.colorScheme.primary) }
             when (val results = state.results) {
@@ -114,35 +115,62 @@ internal fun SearchResultsPage(
                     TrafficStatus(stringResource(R.string.search_failed), error = true, onRetry = onSubmit)
                 }
                 is Results.Ready -> {
-                    item {
-                        if (results.items.isEmpty()) {
-                            TrafficStatus(stringResource(R.string.no_results))
-                        } else {
-                            Text(
-                                stringResource(R.string.results_count, results.items.size),
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                    }
+                    if (results.items.isEmpty()) item { TrafficStatus(stringResource(R.string.no_results)) }
                     items(results.items) { result ->
-                        Surface(
+                        val route = result.key is RouteKey
+                        SearchResultCard(
+                            name = if (route) result.title.routeDisplayName() else result.title,
+                            route = route,
+                            direction = if (route) result.subtitle else null,
                             onClick = { onDetail(result) },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.medium,
-                        ) {
-                            TransitLabel(
-                                if (result.key is RouteKey) R.drawable.ic_bus else R.drawable.ic_pin,
-                                if (result.key is RouteKey) result.title.routeDisplayName() else result.title,
-                                Modifier.padding(16.dp),
-                            ) {
-                                if (result.subtitle.isNotBlank()) {
-                                    Text(result.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
+                        )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SearchResultCard(
+    name: String,
+    route: Boolean,
+    direction: String? = null,
+    note: String? = null,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().testTag(if (route) "onlineRow" else "stationRow"),
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Row(
+            Modifier.padding(horizontal = SettingsTextInset, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                painterResource(if (route) R.drawable.ic_bus else R.drawable.ic_pin),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Column(Modifier.weight(0.35f)) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                if (note != null) Text(
+                    note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (!direction.isNullOrBlank()) {
+                Text(
+                    direction,
+                    Modifier.weight(0.65f).testTag("onlineDirection"),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                )
             }
         }
     }
