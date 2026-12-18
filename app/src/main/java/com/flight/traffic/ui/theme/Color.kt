@@ -25,11 +25,12 @@ internal fun trafficColors(dark: Boolean, dynamic: Boolean, presetColor: Int? = 
         if (dark) darkColorScheme() else lightColorScheme()
     }
     val background = colorResource(if (dark) R.color.dark_background else R.color.light_background)
-    val card = if (dark) Color(0xFF262626) else Color(0xFFF5F5F5)
+    val card = if (dark) Color(0xFF1C1C1E) else Color.White
     val scheme = palette.copy(
         background = background,
         surface = card,
         surfaceContainer = card,
+        surfaceContainerHighest = card,
         surfaceContainerLowest = background,
     )
     if (dynamic || presetColor == null) return scheme
@@ -62,7 +63,7 @@ internal fun trafficColors(dark: Boolean, dynamic: Boolean, presetColor: Int? = 
 
 // Keep small accent text legible on both the page and its neutral cards.
 internal fun readableAccent(seed: Color, dark: Boolean): Color {
-    fun readable(color: Color) = if (dark) color.luminance() >= 0.32f else color.luminance() <= 0.16f
+    fun readable(color: Color) = if (dark) color.luminance() >= 0.32f else color.luminance() <= 0.155f
     if (readable(seed)) return seed
     var low = seed
     var high = if (dark) Color.White else Color.Black

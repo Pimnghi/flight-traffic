@@ -82,31 +82,40 @@ class ThemeColorTest {
     }
 
     @Test
-    fun extremeSeedsStayReadableOnNeutralCards() {
+    fun extremeSeedsStayReadableOnFilledCards() {
         for (seed in listOf(Color.White, Color.Black, Color.Yellow, Color.Blue, Color.Red, Color.Green)) {
             val light = readableAccent(seed, false).luminance()
             val dark = readableAccent(seed, true).luminance()
-            assertTrue((Color(0xFFF5F5F5).luminance() + .05f) / (light + .05f) >= 4.5f)
-            assertTrue((dark + .05f) / (Color(0xFF262626).luminance() + .05f) >= 4.5f)
+            assertTrue((Color(0xFFF2F1F7).luminance() + .05f) / (light + .05f) >= 4.5f)
+            assertTrue((dark + .05f) / (Color(0xFF1C1C1E).luminance() + .05f) >= 4.5f)
         }
     }
 
     @Test
-    fun accentAndBackgroundAreIndependent() {
+    fun pageAndCardStayFixedAcrossAccentModes() {
         compose.setContent {
             val context = LocalContext.current
             for (dark in listOf(false, true)) {
+                val background = if (dark) Color(0xFF010101) else Color(0xFFF2F1F7)
+                val card = if (dark) Color(0xFF1C1C1E) else Color.White
                 for (dynamic in listOf(false, true)) {
                     val expected = if (dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
                     } else {
                         if (dark) darkColorScheme() else lightColorScheme()
                     }
+                    FLightTrafficTheme(darkTheme = dark, dynamicColor = dynamic, presetColor = 0xFF1976D2.toInt()) {
+                        assertEquals(background, MaterialTheme.colorScheme.background)
+                        assertEquals(card, MaterialTheme.colorScheme.surfaceContainerHighest)
+                    }
                     FLightTrafficTheme(darkTheme = dark, dynamicColor = dynamic) {
                         val colors = MaterialTheme.colorScheme
                         assertEquals(expected.primary, colors.primary)
-                        assertEquals(if (dark) Color(0xFF1A1A1A) else Color.White, colors.background)
-                        assertNotEquals(colors.background, colors.surface)
+                        assertEquals(background, colors.background)
+                        assertEquals(card, colors.surface)
+                        assertEquals(card, colors.surfaceContainer)
+                        assertEquals(card, colors.surfaceContainerHighest)
+                        assertNotEquals(colors.background, colors.surfaceContainerHighest)
                     }
                 }
             }
