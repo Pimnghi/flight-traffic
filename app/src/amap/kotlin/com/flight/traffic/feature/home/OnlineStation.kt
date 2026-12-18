@@ -26,7 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.flight.traffic.R
 import androidx.compose.ui.res.stringResource
-import com.flight.traffic.feature.search.SearchResultCard
+import com.flight.traffic.ui.TransitCard
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -42,7 +42,7 @@ import java.util.Locale
 
 @Composable
 internal fun StationRow(info: StationInfo, duplicate: Boolean, open: () -> Unit) {
-    SearchResultCard(
+    TransitCard(
         name = info.stop.name,
         route = false,
         note = if (duplicate) stringResource(R.string.duplicate_station, info.stop.key.id) else null,

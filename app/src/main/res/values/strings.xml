@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">FLight Traffic</string>
-    <string name="remove_saved_label">取消收藏 %1$s</string>
     <string name="remove_history_label">删除搜索记录 %1$s</string>
     <string name="clear_query">清除输入</string>
     <string name="home">首页</string>

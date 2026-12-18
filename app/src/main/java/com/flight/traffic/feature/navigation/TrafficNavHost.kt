@@ -292,7 +292,6 @@ private fun TrafficContent(
                     state = saved,
                     demo = state.demo,
                     onOpen = { openDetail(it) },
-                    onRemove = { favorites.setFavorite(it, false) },
                     onReload = favorites::reload,
                     onPlan = {
                         selectedPlan.value = it

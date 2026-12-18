@@ -23,7 +23,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.res.stringResource
 import com.flight.traffic.R
-import com.flight.traffic.feature.search.SearchResultCard
+import com.flight.traffic.ui.TransitCard
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.ui.LoadingPage
 import com.flight.traffic.ui.SecondaryContentPadding
@@ -187,7 +187,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
                 }
                 result is LinePage -> items(ordered) { option ->
                     val route = option.route
-                    SearchResultCard(
+                    TransitCard(
                         name = route.name.routeDisplayName(),
                         route = true,
                         direction = if (option.reverse != null) option.label else

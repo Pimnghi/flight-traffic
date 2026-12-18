@@ -25,7 +25,7 @@ class StatusScreenTest {
     val compose = createComposeRule()
 
     @Test
-    fun narrowDarkStationCardKeepsOpenAndRemoveSeparate() {
+    fun narrowDarkStationCardOnlyOpensDetails() {
         val stop = BusStop(StopKey(Network("test", "fixture"), "01"), "测试滨海公园东站", 1)
         val actions = mutableListOf<String>()
         compose.setContent {
@@ -36,7 +36,6 @@ class StatusScreenTest {
                         FavoriteScreen(
                             FavoriteState(stops = listOf(stop)), false,
                             onOpen = { actions += "open" },
-                            onRemove = { actions += "remove" },
                             onReload = {},
                         )
                     }
@@ -45,8 +44,8 @@ class StatusScreenTest {
         }
         compose.onNodeWithContentDescription("站点（1）").performClick()
         compose.onNodeWithText(stop.name).performScrollTo().assertIsDisplayed().performClick()
-        compose.onNodeWithText("取消收藏").performScrollTo().assertIsDisplayed().performClick()
-        compose.runOnIdle { org.junit.Assert.assertEquals(listOf("open", "remove"), actions) }
+        compose.onNodeWithText("取消收藏").assertDoesNotExist()
+        compose.runOnIdle { org.junit.Assert.assertEquals(listOf("open"), actions) }
     }
 
     @Test
@@ -54,7 +53,7 @@ class StatusScreenTest {
         val state = mutableStateOf(FavoriteState(failed = true))
         compose.setContent {
             FLightTrafficTheme(darkTheme = true) {
-                FavoriteScreen(state.value, false, {}, {}, { state.value = FavoriteState(busy = true) })
+                FavoriteScreen(state.value, false, {}, { state.value = FavoriteState(busy = true) })
             }
         }
         compose.onNodeWithText("重新加载").performClick()
@@ -76,7 +75,7 @@ class StatusScreenTest {
         }
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            FLightTrafficTheme { FavoriteScreen(FavoriteState(), false, {}, {}, {}) }
+            FLightTrafficTheme { FavoriteScreen(FavoriteState(), false, {}, {}) }
         }
         compose.onNodeWithContentDescription("站点（0）").performClick()
         restoration.emulateSavedInstanceStateRestore()
