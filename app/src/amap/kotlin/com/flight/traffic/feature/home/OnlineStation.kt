@@ -26,6 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.flight.traffic.R
 import androidx.compose.ui.res.stringResource
+import com.flight.traffic.ui.DirectionText
 import com.flight.traffic.ui.TransitCard
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -134,7 +135,7 @@ internal fun OnlineStation(
                             Column(Modifier.weight(1f)) {
                                 Text(route.name.routeDisplayName(), style = MaterialTheme.typography.titleMedium)
                                 if (route.origin != null && route.destination != null) {
-                                    Text(
+                                    DirectionText(
                                         "${route.origin} → ${route.destination}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,

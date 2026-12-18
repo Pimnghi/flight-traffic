@@ -2,6 +2,7 @@ package com.flight.traffic.feature.home
 
 import com.flight.traffic.feature.detail.DetailActions
 import com.flight.traffic.feature.detail.StopNodeRow
+import com.flight.traffic.ui.DirectionText
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
@@ -277,7 +278,7 @@ private fun RouteMap(data: LineGeometry, selected: Int, onSelect: (Int) -> Unit)
         if (controller != null) {
             Surface(Modifier.padding(8.dp), shape = MaterialTheme.shapes.small) {
                 val label = data.detail.stops.getOrNull(selected)?.name ?: data.detail.route.directionLabel()
-                Text(label, Modifier.testTag("routeMapLoaded").padding(6.dp),
+                DirectionText(label, Modifier.testTag("routeMapLoaded").padding(6.dp),
                     maxLines = 1, style = MaterialTheme.typography.labelMedium)
             }
         }

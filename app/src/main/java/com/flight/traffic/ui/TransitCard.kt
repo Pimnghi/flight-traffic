@@ -47,7 +47,7 @@ internal fun TransitCard(
                 )
             }
             if (!direction.isNullOrBlank()) {
-                Text(
+                DirectionText(
                     direction,
                     Modifier.weight(0.65f).testTag("onlineDirection"),
                     style = MaterialTheme.typography.bodyLarge,

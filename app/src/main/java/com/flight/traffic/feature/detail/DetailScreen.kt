@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.DirectionText
 import com.flight.traffic.ui.LoadingPage
 import com.flight.traffic.ui.TrafficStatus
 import com.flight.traffic.ui.SecondaryContentPadding
@@ -122,7 +123,7 @@ private fun LazyListScope.lineContent(
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(route.name.routeDisplayName(), style = MaterialTheme.typography.headlineLarge)
                 route.number?.let { Text(stringResource(R.string.route_number, it)) }
-                Text(route.directionLabel(), style = MaterialTheme.typography.titleMedium)
+                DirectionText(route.directionLabel(), style = MaterialTheme.typography.titleMedium)
                 RouteNotes(state.detail)
                 HorizontalDivider()
                 RouteSchedule(route)
@@ -150,7 +151,7 @@ private fun LazyListScope.lineContent(
 
 @Composable
 internal fun RouteNotes(detail: RouteDetail) {
-    detail.viaLabel()?.let { Text(it) }
+    detail.viaLabel()?.let { DirectionText(it) }
     if (detail.route.regionHint) Text(stringResource(R.string.region_warning))
 }
 
@@ -194,7 +195,7 @@ private fun LazyListScope.stationContent(state: DetailState.Station, onOpen: (Tr
         Surface(onClick = { onOpen(route.key) }, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text(route.name.routeDisplayName(), style = MaterialTheme.typography.titleMedium)
-                Text(route.directionLabel(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                DirectionText(route.directionLabel(), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

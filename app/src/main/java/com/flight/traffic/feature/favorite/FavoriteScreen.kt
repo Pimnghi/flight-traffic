@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.domain.repository.TransitPlan
+import com.flight.traffic.ui.DirectionText
 import com.flight.traffic.ui.TransitCard
 import com.flight.traffic.ui.PageTitle
 import com.flight.traffic.ui.theme.sectionTitle
@@ -70,8 +71,8 @@ internal fun FavoriteScreen(
                     items(state.plans, key = { it.itinerary }) { plan ->
                         Surface(onClick = { onPlan(plan) }, shape = MaterialTheme.shapes.large) {
                             Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                                Text("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
-                                Text(plan.legs.joinToString(" → ") { it.line.routeDisplayName() }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                DirectionText("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
+                                DirectionText(plan.legs.joinToString(" → ") { it.line.routeDisplayName() }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
