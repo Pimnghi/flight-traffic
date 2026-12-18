@@ -53,22 +53,17 @@ class HomeScreenTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun cityMapRequiresConsentOnEveryAttempt() {
-        awaitText("浮光出行")
-        compose.onNodeWithText("查看珠海地图").assertDoesNotExist()
-        compose.onNodeWithContentDescription("查线路").assertDoesNotExist()
-        compose.onNodeWithText("查珠海公交，找附近站点，规划换乘。").assertIsDisplayed()
-        compose.onNodeWithText("附近站点").assertDoesNotExist()
-        compose.onNodeWithText("常用线路").assertDoesNotExist()
-        compose.onNodeWithText("最近搜索").assertDoesNotExist()
-        val entry = compose.onNodeWithText("珠海市")
+    fun cityBannerOpensSettingsAndMapSeparately() {
+        awaitText("珠海市")
+        compose.onNodeWithText("浮光出行").assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.home_intro)).assertIsDisplayed()
+        compose.onNodeWithText("珠海市").performClick()
+        awaitText("当前仅支持珠海市")
+        compose.onNodeWithContentDescription("返回").performClick()
         repeat(2) {
-            entry.performScrollTo().performClick()
-            if (BuildConfig.HAS_MAP_KEY) {
-                compose.onNodeWithText("同意并打开").assertIsDisplayed()
-            } else {
-                compose.onNodeWithText("同意并打开").assertDoesNotExist()
-            }
+            compose.onNodeWithContentDescription("查看珠海地图").performScrollTo().performClick()
+            awaitText("珠海市 · 在线地图")
+            compose.onNodeWithText("同意并打开").assertDoesNotExist()
             compose.onNodeWithContentDescription("返回").performClick()
         }
     }
@@ -195,7 +190,7 @@ class HomeScreenTest {
         }
         compose.onNodeWithText("珠海市").assertIsDisplayed()
         compose.onNodeWithText("首页").assertIsSelected()
-        compose.onNodeWithText("浮光出行").assertIsDisplayed()
+        compose.onNodeWithContentDescription("查看珠海地图").assertIsDisplayed()
         compose.onNodeWithText("出行").performClick()
         compose.onNode(hasText("出行") and !hasClickAction()).assertIsDisplayed()
         compose.onNodeWithText("搜索").performClick()

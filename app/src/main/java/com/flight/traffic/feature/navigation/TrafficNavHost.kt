@@ -69,6 +69,7 @@ import androidx.navigation.compose.rememberNavController
 import com.flight.traffic.R
 import com.flight.traffic.data.repository.DefaultCityRepository
 import com.flight.traffic.feature.home.onlineSearch
+import com.flight.traffic.feature.home.CityMapEntry
 import com.flight.traffic.feature.home.HomeScreen
 import com.flight.traffic.feature.home.TravelScreen
 import com.flight.traffic.feature.home.HomeViewModel
@@ -320,7 +321,14 @@ private fun TrafficContent(
             composable("privacy") { InfoScreen(privacy = true, demo = state.demo) { nav.popBackStack() } }
             composable("about") { InfoScreen(privacy = false, demo = state.demo) { nav.popBackStack() } }
             composable(Tab.HOME.route) {
-                HomeScreen(input.city, nearbyState)
+                HomeScreen(
+                    city = input.city,
+                    onCity = { nav.navigate(SettingsSection.CITY.route) { launchSingleTop = true } },
+                    onMap = { nav.navigate("city-map") { launchSingleTop = true } },
+                )
+            }
+            composable("city-map") {
+                CityMapEntry { nav.popBackStack() }
             }
             composable(Tab.TRAVEL.route) {
                 TravelScreen(

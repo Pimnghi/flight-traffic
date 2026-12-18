@@ -1,20 +1,16 @@
 package com.flight.traffic.feature.home
 
-import com.flight.traffic.ui.BackButton
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.flight.traffic.feature.navigation.SlidingPageDialog
+import androidx.lifecycle.withResumed
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.AMap
@@ -29,44 +25,30 @@ internal const val POLICY = "https://lbs.amap.com/pages/privacy/"
 
 @Composable
 internal fun CityMapEntry(close: () -> Unit) {
-    var agreed by rememberSaveable { mutableStateOf(false) }
-    val uri = LocalUriHandler.current
-    var linkFailed by remember { mutableStateOf(false) }
-    if (!agreed || !BuildConfig.HAS_MAP_KEY) {
-        AlertDialog(
-            onDismissRequest = close,
-            title = { Text("珠海市 · 在线地图") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (BuildConfig.HAS_MAP_KEY) {
-                        Text("同意后，高德地图 SDK 将联网加载底图，可能收集设备信息、IP 地址、网络状态和地图浏览区域。本页不申请定位权限，也不显示演示公交数据。拒绝不影响其他功能。")
-                        TextButton(onClick = {
-                            linkFailed = runCatching { uri.openUri(POLICY) }.isFailure
-                        }) { Text("高德地图开放平台隐私权政策") }
-                        if (linkFailed) Text("请用浏览器打开 $POLICY")
-                    } else {
-                        Text("当前版本未配置高德 Android Key，无法打开地图。")
-                    }
-                }
-            },
-            confirmButton = {
-                if (BuildConfig.HAS_MAP_KEY) {
-                    Button(onClick = { agreed = true }) { Text("同意并打开") }
-                }
-            },
-            dismissButton = { BackButton(close) },
-        )
-        return
-    }
     val camera = rememberSaveable { mutableStateOf(CameraPosition(LatLng(22.271, 113.577), 12f, 0f, 0f)) }
-    SlidingPageDialog(close) { dismiss ->
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.safeDrawingPadding()) {
-                TrafficHeader("珠海市 · 在线地图", dismiss)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var entered by remember(lifecycle) { mutableStateOf(false) }
+    // Navigation resumes the destination once the slide transition has finished.
+    LaunchedEffect(lifecycle) { lifecycle.withResumed { entered = true } }
+    Column(Modifier.fillMaxSize()) {
+        TrafficHeader("珠海市 · 在线地图", close)
+        when {
+            !BuildConfig.HAS_MAP_KEY -> Text(
+                "当前版本未配置高德 Android Key，无法打开地图。", Modifier.padding(16.dp),
+            )
+            !entered -> MapLoading()
+            else -> {
                 var attempt by remember { mutableIntStateOf(0) }
                 key(attempt) { CityMap(camera) { attempt++ } }
             }
         }
+    }
+}
+
+@Composable
+private fun MapLoading() {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
     }
 }
 
@@ -138,13 +120,6 @@ internal fun CityMap(
         view?.let { mapView ->
             key(mapView) { AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize()) }
         }
-        if (!loaded) {
-            Surface(shape = MaterialTheme.shapes.large) {
-                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator()
-                    Text("正在加载珠海地图…")
-                }
-            }
-        }
+        if (!loaded) MapLoading()
     }
 }

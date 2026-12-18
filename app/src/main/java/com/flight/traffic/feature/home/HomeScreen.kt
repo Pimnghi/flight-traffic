@@ -3,7 +3,6 @@ package com.flight.traffic.feature.home
 import com.flight.traffic.domain.repository.NearbyStatus
 import com.flight.traffic.feature.settings.LinkRow
 import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,14 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -31,7 +24,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
@@ -43,31 +35,22 @@ import com.flight.traffic.R
 import com.flight.traffic.ui.PageTitle
 
 @Composable
-fun HomeScreen(city: String, nearby: NearbyStatus) {
-    var showMap by rememberSaveable { mutableStateOf(false) }
+fun HomeScreen(city: String, onCity: () -> Unit, onMap: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        PageTitle(R.string.home_title, Modifier.widthIn(max = 600.dp))
-        Column(
-            Modifier.weight(1f).widthIn(max = 576.dp).fillMaxWidth()
-                .verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            CityBanner(city, nearby as? NearbyStatus.Ready) { showMap = true }
-            Spacer(Modifier.height(24.dp))
-            Text(
-                stringResource(R.string.home_intro),
-                modifier = Modifier.widthIn(max = 480.dp),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        CityBanner(city, onCity, onMap)
+        Spacer(Modifier.height(24.dp))
+        Text(
+            stringResource(R.string.home_intro),
+            modifier = Modifier.widthIn(max = 480.dp).padding(horizontal = 12.dp),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
-    if (showMap) CityMapEntry { showMap = false }
 }
 
 @Composable
@@ -104,50 +87,34 @@ internal fun TravelScreen(
 }
 
 @Composable
-private fun CityBanner(city: String, nearby: NearbyStatus.Ready?, open: () -> Unit) {
+private fun CityBanner(city: String, onCity: () -> Unit, onMap: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val ink = colors.onPrimary
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(
-            Brush.linearGradient(listOf(colors.primary, colors.secondary)),
-        ).clickable(onClickLabel = stringResource(R.string.city_map_action), role = Role.Button, onClick = open)
-            .padding(vertical = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.widthIn(max = 568.dp).fillMaxWidth().height(IntrinsicSize.Min)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(Brush.horizontalGradient(listOf(colors.primary, colors.secondary))),
     ) {
-        Column(Modifier.weight(1f).padding(start = 20.dp, top = 18.dp, bottom = 18.dp)) {
-            Text(stringResource(R.string.app_name), color = ink.copy(alpha = 0.9f), style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(12.dp))
-            Text(city, color = ink, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-            val location = when {
-                nearby?.center == null -> stringResource(R.string.location_off)
-                nearby.mock -> "上次定位 · 模拟位置"
-                nearby.approximate -> "上次定位 · 大致位置"
-                else -> "上次定位 · 精确定位已授权"
-            }
-            Text(location, color = ink, style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(24.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(18.dp), tint = ink.copy(alpha = 0.9f))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.city_map_hint), color = ink, style = MaterialTheme.typography.labelLarge)
-            }
+        Box(
+            Modifier.weight(1f).fillMaxHeight()
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.settings_city), onClick = onCity)
+                .padding(horizontal = 12.dp, vertical = 24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(city, color = colors.onPrimary, style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
-        val compact = LocalDensity.current.fontScale > 1.25f
-        Canvas(Modifier.weight(if (compact) 0.5f else 0.88f).height(134.dp)) {
-            fun point(x: Float, y: Float) = Offset(size.width * x, size.height * y)
-            val accent = ink.copy(alpha = 0.65f)
-            drawCircle(colors.tertiaryContainer, size.minDimension * .16f, point(.73f, .28f))
-            for (tower in listOf(.28f, .6f)) {
-                for (step in 1..3) {
-                    for (side in listOf(-1, 1)) {
-                        drawLine(accent, point(tower, .24f), point(tower + side * step * .055f, .7f), 1.dp.toPx())
-                    }
-                }
-                drawLine(ink, point(tower, .18f), point(tower, .82f), 3.dp.toPx(), StrokeCap.Round)
-            }
-            drawLine(ink, point(.02f, .7f), point(1f, .7f), 3.dp.toPx())
-            drawLine(accent, point(.14f, .84f), point(.85f, .84f), 2.dp.toPx(), StrokeCap.Round)
-            drawLine(accent, point(.38f, .94f), point(.69f, .94f), 2.dp.toPx(), StrokeCap.Round)
+        Box(
+            Modifier.weight(1.1f).fillMaxHeight().heightIn(min = 168.dp)
+                .clickable(role = Role.Button, onClick = onMap)
+                .padding(end = 20.dp, start = 4.dp, top = 16.dp, bottom = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_zhuhai_outline),
+                contentDescription = stringResource(R.string.city_map_action),
+                modifier = Modifier.widthIn(max = 184.dp).fillMaxWidth().aspectRatio(1.4f),
+                tint = colors.onSecondary,
+            )
         }
     }
 }
