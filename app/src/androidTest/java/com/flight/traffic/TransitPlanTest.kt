@@ -48,8 +48,7 @@ class TransitPlanTest {
     @Test
     fun positionIsAvailableInBothPickers() {
         assumeTrue(BuildConfig.HAS_MAP_KEY)
-        waitFor(hasText("出行"))
-        click("出行")
+        waitFor(hasText("换乘"))
         click("换乘")
         compose.onNodeWithText("使用当前位置").assertDoesNotExist()
         compose.onNodeWithText("选择终点站").performClick()
@@ -63,7 +62,7 @@ class TransitPlanTest {
     @Test
     fun authorizedConnection() {
         assumeTrue(BuildConfig.HAS_MAP_KEY && InstrumentationRegistry.getArguments().getString("changeProbe") == "yes")
-        click("出行")
+        click("首页")
         click("换乘")
         pick("选择起点站", "珠海渔女")
         pick("选择终点站", "横琴口岸")
@@ -79,7 +78,7 @@ class TransitPlanTest {
     @Test
     fun authorizedTransit() {
         assumeTrue(BuildConfig.HAS_MAP_KEY && InstrumentationRegistry.getArguments().getString("planProbe") == "yes")
-        click("出行")
+        click("首页")
         click("换乘")
         pick("选择起点站", "香洲")
         pick("选择终点站", "青茂口岸总站")

@@ -35,26 +35,10 @@ import com.flight.traffic.R
 import com.flight.traffic.ui.PageTitle
 
 @Composable
-fun HomeScreen(city: String, onCity: () -> Unit, onMap: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        CityBanner(city, onCity, onMap)
-        Spacer(Modifier.height(24.dp))
-        Text(
-            stringResource(R.string.home_intro),
-            modifier = Modifier.widthIn(max = 480.dp).padding(horizontal = 12.dp),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-internal fun TravelScreen(
+internal fun HomeScreen(
+    city: String,
+    onCity: () -> Unit,
+    onMap: () -> Unit,
     onTransfer: () -> Unit,
     demo: Boolean,
     nearby: NearbyStatus,
@@ -67,7 +51,8 @@ internal fun TravelScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val section = Modifier.widthIn(max = 600.dp).fillMaxWidth()
-        PageTitle(R.string.travel, section)
+        PageTitle(R.string.home, section)
+        CityBanner(city, onCity, onMap)
         Surface(modifier = section, shape = MaterialTheme.shapes.large) {
             LinkRow(R.string.search_title, R.drawable.ic_search, onOpen = onSearch)
         }
@@ -90,7 +75,7 @@ internal fun TravelScreen(
 private fun CityBanner(city: String, onCity: () -> Unit, onMap: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.widthIn(max = 568.dp).fillMaxWidth().height(IntrinsicSize.Min)
+        Modifier.widthIn(max = 600.dp).fillMaxWidth().height(IntrinsicSize.Min)
             .clip(MaterialTheme.shapes.extraLarge)
             .background(Brush.horizontalGradient(listOf(colors.primary, colors.secondary))),
     ) {

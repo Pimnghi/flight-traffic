@@ -15,8 +15,7 @@ class NearbyDeviceTest {
 
     private fun start() {
         assumeTrue(BuildConfig.WITH_AMAP && BuildConfig.HAS_MAP_KEY)
-        compose.waitUntil(10000) { compose.onAllNodesWithText("出行").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("出行").performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("附近站点").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("附近站点").performScrollTo().performClick()
     }
 

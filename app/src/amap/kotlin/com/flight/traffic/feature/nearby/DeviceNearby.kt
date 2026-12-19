@@ -102,7 +102,7 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize()) {
             TrafficHeader(stringResource(R.string.nearby), onBack)
             Text(
-                if (!supported) "设备不支持定位，可返回出行页按站名查询。" else "未配置高德 Android Key",
+                if (!supported) "设备不支持定位，可返回首页按站名查询。" else "未配置高德 Android Key",
                 Modifier.padding(SecondaryContentPadding),
             )
         }

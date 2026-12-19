@@ -37,7 +37,6 @@ class NavigationMotionTest {
                 .assertIsSelected()
         }
         swipe(false, "首页")
-        swipe(true, "出行")
         swipe(true, "收藏")
         swipe(true, "设置")
         swipe(true, "设置")
@@ -46,7 +45,6 @@ class NavigationMotionTest {
         compose.onNodeWithText("主题模式").assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
         swipe(false, "收藏")
-        swipe(false, "出行")
         swipe(false, "首页")
     }
 
@@ -96,11 +94,10 @@ class NavigationMotionTest {
     fun tabOrderAndBackStackControlDirection() {
         // Wait for the initial DataStore read before pausing the animation clock.
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithText("出行").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("收藏").fetchSemanticsNodes().isNotEmpty()
         }
-        checkSlide("出行", "出行", fromRight = true)
         checkSlide("收藏", "收藏", fromRight = true)
-        checkSlide("出行", "出行", fromRight = false)
+        checkSlide("首页", "首页", fromRight = false)
         checkSlide("设置", "设置", fromRight = true)
         compose.onNodeWithText("隐私政策").performScrollTo()
         checkSlide("隐私政策", "本地存储", fromRight = true)

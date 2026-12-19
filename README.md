@@ -6,7 +6,7 @@
 
 [1.0 源码发布页](https://github.com/Pimnghi/flight-traffic/releases/tag/v1.0) · [更新日志](CHANGELOG.md) · [高德配置](docs/amap-setup.md) · [珠海数据抽测](docs/zhuhai-coverage.md)
 
-首页轻触珠海卡片可打开地图。底部选择「出行」，即可切换「查线路」「查站点」「换乘」，下方可查看附近站点、常用线路和最近搜索。
+首页从上到下依次显示城市卡片、搜索、附近站点和换乘。点击城市名称可选择默认城市，点击珠海轮廓可打开地图。底部导航可切换首页、收藏和设置。
 
 ## 可以查什么
 
@@ -71,6 +71,6 @@ cd flight-traffic
 
 - `app/src/main/java/com/flight/traffic` 包含 Compose 页面、导航、ViewModel、领域模型和数据仓库。UI 通过 StateFlow 订阅状态。
 - `app/src/amap/kotlin` 和 `app/src/offline/kotlin` 分别提供高德及离线实现。构建脚本按变体选择源码和依赖。
-- SQLite 保存线路、站点、站序、收藏与历史。数据库访问在 IO 调度器上执行。出行页只加载最近三条历史，完整历史可在搜索页查看。详见[数据库设计](docs/database.md)。
+- SQLite 保存线路、站点、站序、收藏与历史。数据库访问在 IO 调度器上执行。搜索页显示最近浏览的五条记录，可进入「全部记录」查看完整历史。详见[数据库设计](docs/database.md)。
 - 新增数据库版本时保留旧脚本，在 `app/src/main/assets/sql` 顺序添加迁移文件并同步更新 DatabaseHelper.VERSION。当前执行器按分号分隔语句。
 - Preferences DataStore 保存偏好设置。功能边界参见[首版核对表](docs/feature-audit.md)。依赖及版本统一维护在 [Version Catalog](gradle/libs.versions.toml)。

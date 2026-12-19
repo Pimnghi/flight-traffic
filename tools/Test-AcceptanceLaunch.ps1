@@ -33,7 +33,7 @@ foreach ($attempt in 1..$Runs) {
         if ($screen -notmatch '<hierarchy') { continue }
         $xml = [xml]($screen -replace '</hierarchy>.*', '</hierarchy>')
         $nodes = $xml.SelectNodes("//node[@package='$package']")
-        if ($nodes.text -contains '珠海市' -and $nodes.text -contains '出行') {
+        if ($nodes.text -contains '珠海市' -and $nodes.text -contains '搜索') {
             $ready = $true
             break
         }

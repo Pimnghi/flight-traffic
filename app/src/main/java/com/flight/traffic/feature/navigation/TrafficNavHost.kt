@@ -71,14 +71,12 @@ import com.flight.traffic.data.repository.DefaultCityRepository
 import com.flight.traffic.feature.home.onlineSearch
 import com.flight.traffic.feature.home.CityMapEntry
 import com.flight.traffic.feature.home.HomeScreen
-import com.flight.traffic.feature.home.TravelScreen
 import com.flight.traffic.feature.home.HomeViewModel
 
 internal val LocalOnlineFavorites = staticCompositionLocalOf<FavoriteViewModel?> { null }
 
 internal enum class Tab(val route: String, val label: Int, val icon: Int, val selectedIcon: Int) {
     HOME("home", R.string.home, R.drawable.ic_home, R.drawable.ic_home_selected),
-    TRAVEL("transfer", R.string.travel, R.drawable.ic_bus, R.drawable.ic_bus_selected),
     SAVED("saved", R.string.saved, R.drawable.ic_favorite, R.drawable.ic_favorite_selected),
     SETTINGS("settings", R.string.settings, R.drawable.ic_settings, R.drawable.ic_settings_selected),
 }
@@ -325,13 +323,6 @@ private fun TrafficContent(
                     city = input.city,
                     onCity = { nav.navigate(SettingsSection.CITY.route) { launchSingleTop = true } },
                     onMap = { nav.navigate("city-map") { launchSingleTop = true } },
-                )
-            }
-            composable("city-map") {
-                CityMapEntry { nav.popBackStack() }
-            }
-            composable(Tab.TRAVEL.route) {
-                TravelScreen(
                     onTransfer = { nav.navigate("tripPlanner") { launchSingleTop = true } },
                     demo = state.demo,
                     nearby = nearbyState,
@@ -345,10 +336,13 @@ private fun TrafficContent(
                     },
                 )
             }
+            composable("city-map") {
+                CityMapEntry { nav.popBackStack() }
+            }
             composable("tripPlanner") { page ->
-                val travel = remember(page) { nav.getBackStackEntry(Tab.TRAVEL.route) }
+                val homeEntry = remember(page) { nav.getBackStackEntry(Tab.HOME.route) }
                 val back: () -> Unit = { nav.popBackStack() }
-                CompositionLocalProvider(LocalViewModelStoreOwner provides travel) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides homeEntry) {
                     if (device != null) OnlineTransfer(search.catalog, back)
                     else {
                         val transfer = viewModel { TransferViewModel(search.catalog, saved = createSavedStateHandle()) }

@@ -43,16 +43,16 @@ class FloatingTabBarTest {
             moveBy(Offset(width * 0.65f, 0f))
         }
         home.assertIsNotSelected()
-        compose.onNodeWithText("出行").assertIsNotSelected()
+        compose.onNodeWithText("收藏").assertIsNotSelected()
         assertEquals(0, ticks)
         home.performTouchInput { moveBy(Offset(width * 0.4f, 0f)) }
-        compose.onNodeWithText("出行").assertIsSelected()
+        compose.onNodeWithText("收藏").assertIsSelected()
         assertEquals(1, ticks)
         home.performTouchInput { moveBy(Offset(width * 0.05f, 0f)) }
         assertEquals(1, ticks)
         home.performTouchInput { moveBy(Offset(width.toFloat(), 0f)) }
         home.assertIsNotSelected()
-        compose.onNodeWithText("收藏").assertIsSelected()
+        compose.onNodeWithText("设置").assertIsSelected()
         compose.runOnIdle {
             assertEquals(2, ticks)
             assertEquals(Tab.HOME, selected.value)
@@ -60,13 +60,13 @@ class FloatingTabBarTest {
         home.performTouchInput {
             moveBy(Offset(-width.toFloat(), 0f))
         }
-        compose.onNodeWithText("收藏").assertIsNotSelected()
-        compose.onNodeWithText("出行").assertIsSelected()
+        compose.onNodeWithText("设置").assertIsNotSelected()
+        compose.onNodeWithText("收藏").assertIsSelected()
         assertEquals(3, ticks)
         compose.runOnIdle { assertEquals(Tab.HOME, selected.value) }
         home.performTouchInput { up() }
-        compose.runOnIdle { assertEquals(Tab.TRAVEL, selected.value) }
-        compose.onNodeWithText("出行").assertIsSelected()
+        compose.runOnIdle { assertEquals(Tab.SAVED, selected.value) }
+        compose.onNodeWithText("收藏").assertIsSelected()
         assertEquals(3, ticks)
         assertEquals(0, clicks)
         val start = indicatorX()

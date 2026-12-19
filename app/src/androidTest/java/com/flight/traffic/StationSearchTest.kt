@@ -14,7 +14,6 @@ class StationSearchTest {
 
     private fun submitSearch() {
         assumeTrue(BuildConfig.WITH_AMAP && BuildConfig.HAS_MAP_KEY)
-        compose.onNodeWithText("出行").performClick()
         compose.onNodeWithText("搜索").performClick()
         compose.onNodeWithContentDescription("查站点").performClick()
         compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("香洲")

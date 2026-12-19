@@ -129,7 +129,6 @@ class UnifiedSearchTest {
     fun authorizedUnifiedFlow() {
         assumeTrue(BuildConfig.HAS_MAP_KEY && InstrumentationRegistry.getArguments().getString("unifiedProbe") == "yes")
         val repo = isolated()
-        click("出行")
         click("搜索")
         val input = compose.onNode(hasSetTextAction())
         input.performTextReplacement("1路")
@@ -141,7 +140,7 @@ class UnifiedSearchTest {
         waitNode(hasContentDescription("取消收藏"))
         waitNode(hasContentDescription("返回线路") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("返回搜索页").performClick()
-        compose.onNodeWithContentDescription("返回出行页").performClick()
+        compose.onNodeWithContentDescription("返回首页").performClick()
         click("收藏")
         val route = runBlocking { repo.favoriteRoutes(network).single() }
         waitNode(hasText(route.name.routeDisplayName()) and hasClickAction()).performScrollTo().performClick()
@@ -149,7 +148,7 @@ class UnifiedSearchTest {
         compose.onNodeWithText("更新缓存").assertDoesNotExist()
         runBlocking { assertEquals(route.updatedAt, repo.favoriteRoutes(network).single().updatedAt) }
         waitNode(hasContentDescription("返回") and hasClickAction()).performClick()
-        click("出行")
+        click("首页")
         click("搜索")
         compose.onNodeWithContentDescription("查站点").performClick()
         input.performTextReplacement("香洲")
@@ -160,7 +159,7 @@ class UnifiedSearchTest {
         waitNode(hasContentDescription("取消收藏"))
         waitNode(hasContentDescription("返回") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("返回搜索页").performClick()
-        compose.onNodeWithContentDescription("返回出行页").performClick()
+        compose.onNodeWithContentDescription("返回首页").performClick()
         val stop = runBlocking { repo.favoriteStops(network).single() }
         click("收藏")
         compose.onNodeWithContentDescription("站点（1）").performClick()
@@ -175,7 +174,7 @@ class UnifiedSearchTest {
             assertTrue(repo.favoriteStops(network).isEmpty())
             assertEquals(listOf(SearchKind.STOP, SearchKind.ROUTE), repo.history(network.city).map { it.kind })
         }
-        click("出行")
+        click("首页")
         click("搜索")
         compose.onNodeWithText("全部记录").performScrollTo().performClick()
         waitNode(hasText("1路")).performScrollTo().performTouchInput { longClick() }
