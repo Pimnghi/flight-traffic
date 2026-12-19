@@ -11,8 +11,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.flight.traffic.feature.settings.SettingsGroupGap
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -21,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.unit.dp
@@ -44,7 +41,8 @@ import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.*
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
-import com.flight.traffic.ui.LoadingPage
+import com.flight.traffic.feature.detail.DetailPage
+import com.flight.traffic.ui.HeaderIconButton
 import kotlinx.coroutines.launch
 
 internal fun nearbySource(context: Context): NearbySource = AmapNearby(context.applicationContext)
@@ -110,48 +108,6 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-internal fun NearbyActions(
-    locating: Boolean,
-    mapAvailable: Boolean,
-    expanded: Boolean,
-    locate: () -> Unit,
-    toggleMap: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val diameter = 40.dp
-    // Match the back chevron's 16-unit ink height within each 24-unit viewport.
-    val iconHeight = 16f
-    Surface(
-        modifier = Modifier.padding(end = 8.dp).size(diameter * 2, diameter).testTag("nearbyActions"),
-        shape = CircleShape,
-        color = colors.surface,
-        contentColor = colors.onSurface,
-    ) {
-        Row {
-            IconButton(
-                onClick = locate,
-                enabled = !locating,
-                modifier = Modifier.size(diameter),
-                colors = IconButtonDefaults.iconButtonColors(disabledContentColor = colors.onSurface),
-            ) {
-                Icon(
-                    painterResource(if (locating) R.drawable.ic_pin_filled else R.drawable.ic_pin),
-                    contentDescription = if (locating) "正在定位" else "重新定位",
-                    modifier = Modifier.scale(iconHeight / 21.8f),
-                )
-            }
-            IconButton(onClick = toggleMap, enabled = mapAvailable, modifier = Modifier.size(diameter)) {
-                Icon(
-                    painterResource(if (expanded) R.drawable.ic_map_filled else R.drawable.ic_map),
-                    contentDescription = if (expanded) "收起地图" else "附近地图",
-                    modifier = Modifier.scale(iconHeight / (if (expanded) 19.16f else 19.8f)),
-                )
-            }
-        }
-    }
-}
-
-@Composable
 internal fun NearbyContent(
     state: NearbyStatus,
     onBack: () -> Unit,
@@ -161,20 +117,10 @@ internal fun NearbyContent(
     val context = LocalContext.current
     var map by remember(state) { mutableStateOf(false) }
     val loading = requesting || state == NearbyStatus.Loading
-    LoadingPage(loading, header = {
-        TrafficHeader(stringResource(R.string.nearby), onBack) {
-            NearbyActions(
-                locating = loading,
-                mapAvailable = state is NearbyStatus.Ready,
-                expanded = map,
-                locate = locate,
-                toggleMap = { map = !map },
-            )
-        }
-    }) {
+    NearbyPage(loading, state is NearbyStatus.Ready, map, locate, { map = !map }, onBack) { listPadding ->
         when (val status = state) {
-            is NearbyStatus.Ready -> key(status) { NearbyResults(status, map) { map = true } }
-            else -> Column(Modifier.verticalScroll(rememberScrollState()).padding(SecondaryContentPadding),
+            is NearbyStatus.Ready -> key(status) { NearbyResults(status, map, listPadding) { map = true } }
+            else -> Column(Modifier.verticalScroll(rememberScrollState()).padding(listPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (status) {
                     is NearbyStatus.SearchError -> Text(status.failure.description())
@@ -197,7 +143,35 @@ internal fun NearbyContent(
 }
 
 @Composable
-private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, showMap: () -> Unit) {
+internal fun NearbyPage(
+    locating: Boolean,
+    mapAvailable: Boolean,
+    expanded: Boolean,
+    locate: () -> Unit,
+    toggleMap: () -> Unit,
+    onBack: () -> Unit,
+    content: @Composable ColumnScope.(PaddingValues) -> Unit,
+) {
+    DetailPage(
+        loading = locating,
+        startAction = {
+            HeaderIconButton(
+                if (locating) R.drawable.ic_pin_filled else R.drawable.ic_pin,
+                if (locating) "正在定位" else "重新定位",
+                locate, enabled = !locating,
+            )
+        },
+        mapLabel = "附近地图",
+        mapVisible = expanded,
+        mapEnabled = mapAvailable && !locating,
+        onMap = toggleMap,
+        header = { TrafficHeader(stringResource(R.string.nearby), onBack) },
+        content = content,
+    )
+}
+
+@Composable
+private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, listPadding: PaddingValues, showMap: () -> Unit) {
     val app = LocalContext.current.applicationContext as FLightTrafficApplication
     val search = viewModel(key = "nearbyStation") { LineViewModel(AmapLineSearch(app), app.transitRepository, SearchMode.STOP) }
     val list = rememberLazyListState()
@@ -213,7 +187,7 @@ private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, showMap: () ->
     LazyColumn(
         modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
         state = list,
-        contentPadding = SecondaryContentPadding,
+        contentPadding = listPadding,
         verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
     ) {
         itemsIndexed(data.stops) { index, row ->

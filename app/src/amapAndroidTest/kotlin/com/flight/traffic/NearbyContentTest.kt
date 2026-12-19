@@ -99,25 +99,25 @@ class NearbyContentTest {
     }
 
     @Test
-    fun capsuleSizeAndActionStates() {
+    fun bottomButtonBoundsAndActionStates() {
         val locating = androidx.compose.runtime.mutableStateOf(false)
         val expanded = androidx.compose.runtime.mutableStateOf(false)
         compose.setContent {
-            com.flight.traffic.ui.TrafficHeader("附近站点", {}) {
-                com.flight.traffic.feature.nearby.NearbyActions(
-                    locating.value, true, expanded.value,
-                    { locating.value = true }, { expanded.value = !expanded.value },
-                )
-            }
+            com.flight.traffic.feature.nearby.NearbyPage(
+                locating.value, true, expanded.value,
+                { locating.value = true }, { expanded.value = !expanded.value }, {},
+            ) {}
         }
-        val capsule = compose.onNodeWithTag("nearbyActions").getUnclippedBoundsInRoot()
-        val back = compose.onNodeWithContentDescription("返回").getUnclippedBoundsInRoot()
-        assertEquals(80f, (capsule.right - capsule.left).value, 0.6f)
-        val locationButton = compose.onNodeWithContentDescription("重新定位").getUnclippedBoundsInRoot()
-        val mapButton = compose.onNodeWithContentDescription("附近地图").getUnclippedBoundsInRoot()
-        assertEquals(0f, (mapButton.left - locationButton.right).value, 0.6f)
-        assertEquals(40f, (capsule.bottom - capsule.top).value, 0.6f)
-        assertEquals(((back.top + back.bottom) / 2).value, ((capsule.top + capsule.bottom) / 2).value, 0.6f)
+        val page = compose.onRoot().getUnclippedBoundsInRoot()
+        val location = compose.onNodeWithContentDescription("重新定位").getUnclippedBoundsInRoot()
+        val map = compose.onNodeWithContentDescription("附近地图").getUnclippedBoundsInRoot()
+        assertEquals(16f, (location.left - page.left).value, 0.6f)
+        assertEquals(16f, (page.right - map.right).value, 0.6f)
+        for (button in listOf(location, map)) {
+            assertEquals(40f, (button.right - button.left).value, 0.6f)
+            assertEquals(40f, (button.bottom - button.top).value, 0.6f)
+            assertEquals(8f, (page.bottom - button.bottom).value, 0.6f)
+        }
         compose.onNodeWithContentDescription("附近地图").performClick()
         compose.onNodeWithContentDescription("收起地图").performClick()
         compose.onNodeWithContentDescription("附近地图").assertExists()

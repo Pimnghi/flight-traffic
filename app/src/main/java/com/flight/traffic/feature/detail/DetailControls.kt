@@ -24,6 +24,7 @@ private val ActionBottomGap = 8.dp
 internal fun DetailPage(
     loading: Boolean = false,
     onSwitch: (() -> Unit)? = null,
+    startAction: (@Composable () -> Unit)? = null,
     mapLabel: String,
     mapVisible: Boolean = false,
     mapEnabled: Boolean = true,
@@ -31,18 +32,20 @@ internal fun DetailPage(
     header: @Composable () -> Unit,
     content: @Composable ColumnScope.(PaddingValues) -> Unit,
 ) {
-    val clearance = if (onSwitch != null || onMap != null) ActionSize + ActionBottomGap else 0.dp
+    val clearance = if (startAction != null || onSwitch != null || onMap != null) ActionSize + ActionBottomGap else 0.dp
     Box(Modifier.fillMaxSize()) {
         com.flight.traffic.ui.LoadingPage(loading, header) {
             content(PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp + clearance))
         }
-        if (!loading) {
+        if (!loading || startAction != null) {
             Box(
                 Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp).fillMaxWidth()
                     // The header button includes 4 dp around its visible circle.
                     .padding(start = 12.dp, end = 12.dp, bottom = ActionBottomGap - 4.dp),
             ) {
-                if (onSwitch != null) {
+                if (startAction != null) {
+                    Box(Modifier.align(Alignment.CenterStart)) { startAction() }
+                } else if (onSwitch != null) {
                     Box(Modifier.align(Alignment.CenterStart)) {
                         HeaderIconButton(R.drawable.ic_transfer, stringResource(R.string.direction_switch), onSwitch)
                     }
