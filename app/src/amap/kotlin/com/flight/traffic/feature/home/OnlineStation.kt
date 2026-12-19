@@ -1,8 +1,7 @@
 package com.flight.traffic.feature.home
 
 import com.flight.traffic.domain.model.routeDisplayName
-import com.flight.traffic.feature.detail.DetailActions
-import com.flight.traffic.ui.SecondaryContentPadding
+import com.flight.traffic.feature.detail.DetailFavorite
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -31,7 +30,7 @@ import com.flight.traffic.ui.TransitCard
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.flight.traffic.ui.LoadingPage
+import com.flight.traffic.feature.detail.DetailPage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amap.api.maps.model.CameraPosition
 import com.amap.api.maps.model.LatLng
@@ -65,23 +64,26 @@ internal fun OnlineStation(
         if (state.refreshed && state.cached) favorites?.reload()
     }
     var showMap by rememberSaveable(stop.key.id) { mutableStateOf(false) }
-    LoadingPage(state.loading, header = {
-        TrafficHeader(stringResource(R.string.station_detail), dismiss) {
-            val exists = saved != null && stop.key in saved
-            DetailActions(
-                saved = exists,
-                favoriteEnabled = state.cached && saved?.busy == false,
-                reload = saved?.failed == true,
-                onFavorite = {
-                    if (saved?.failed == true) favorites?.reload()
-                    else favorites?.setFavorite(stop.key, !exists)
-                },
-                mapLabel = "查看站点地图",
-                mapVisible = showMap,
-                onMap = if (stop.latitude == null) null else ({ showMap = !showMap }),
-            )
-        }
-    }) {
+    DetailPage(
+        loading = state.loading,
+        mapLabel = "查看站点地图",
+        mapVisible = showMap,
+        onMap = if (stop.latitude == null) null else ({ showMap = !showMap }),
+        header = {
+            TrafficHeader(stringResource(R.string.station_detail), dismiss) {
+                val exists = saved != null && stop.key in saved
+                DetailFavorite(
+                    saved = exists,
+                    favoriteEnabled = state.cached && saved?.busy == false,
+                    reload = saved?.failed == true,
+                    onFavorite = {
+                        if (saved?.failed == true) favorites?.reload()
+                        else favorites?.setFavorite(stop.key, !exists)
+                    },
+                )
+            }
+        },
+    ) { listPadding ->
         val latitude = stop.latitude
         if (showMap && latitude != null) {
             Box(Modifier.fillMaxWidth().fillMaxHeight(0.42f)) {
@@ -92,7 +94,7 @@ internal fun OnlineStation(
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("stationList"),
             state = scroll,
-            contentPadding = SecondaryContentPadding,
+            contentPadding = listPadding,
         ) {
             item {
                 Text(

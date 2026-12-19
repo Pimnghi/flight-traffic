@@ -8,9 +8,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.flight.traffic.feature.detail.TimelineRow
+import com.flight.traffic.feature.detail.DetailFavorite
+import com.flight.traffic.feature.detail.DetailPage
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
@@ -21,14 +22,10 @@ import com.flight.traffic.feature.settings.CardNote
 import com.flight.traffic.feature.settings.SettingValueRow
 import com.flight.traffic.feature.settings.SettingsGroupGap
 import com.flight.traffic.feature.settings.SettingsTextInset
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flight.traffic.feature.navigation.LocalOnlineFavorites
 import com.flight.traffic.BuildConfig
-import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 
 @Composable
@@ -43,33 +40,22 @@ internal fun TransferPlansScreen(
     val favorites = LocalOnlineFavorites.current
     val state = favorites?.state?.collectAsStateWithLifecycle()?.value
     val saved = state?.plans?.any { it.itinerary == plan.itinerary } == true
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        TrafficHeader("换乘方案", onBack, "返回换乘") {
-            Surface(
-                Modifier.padding(end = 8.dp).size(80.dp, 40.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
-            ) {
-                Row {
-                    IconToggleButton(
-                        checked = saved,
-                        onCheckedChange = { favorites?.setPlan(plan, it) },
-                        enabled = state?.busy == false,
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Icon(
-                            painterResource(if (saved) R.drawable.ic_favorite_selected else R.drawable.ic_favorite),
-                            if (saved) "取消收藏方案" else "收藏方案",
-                            Modifier.scale(16f / 19.8f),
-                        )
-                    }
-                    IconButton({ onMap(plan) }, Modifier.size(40.dp), enabled = hasMap) {
-                        Icon(painterResource(R.drawable.ic_map), "查看换乘地图", Modifier.scale(16f / 19.8f))
-                    }
-                }
+    DetailPage(
+        mapLabel = "查看换乘地图",
+        mapEnabled = hasMap,
+        onMap = { onMap(plan) },
+        header = {
+            TrafficHeader("换乘方案", onBack, "返回换乘") {
+                DetailFavorite(
+                    saved = saved,
+                    favoriteEnabled = state?.busy == false,
+                    label = if (saved) "取消收藏方案" else "收藏方案",
+                    onFavorite = { favorites?.setPlan(plan, !saved) },
+                )
             }
-        }
-        Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(SecondaryContentPadding)) {
+        },
+    ) { listPadding ->
+        Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             if (plans.size > 1) {
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
@@ -85,7 +71,7 @@ internal fun TransferPlansScreen(
                 }
             }
             key(selected) {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = listPadding.calculateBottomPadding())) {
                     Surface(shape = MaterialTheme.shapes.large) {
                         Column(Modifier.testTag("planMetrics").semantics(mergeDescendants = true) {}) {
                             SettingValueRow("预计时间", "${plan.minutes} 分钟")

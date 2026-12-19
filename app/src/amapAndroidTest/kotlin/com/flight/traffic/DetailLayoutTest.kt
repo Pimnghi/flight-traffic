@@ -8,7 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import com.flight.traffic.feature.detail.DetailActions
+import com.flight.traffic.feature.detail.DetailFavorite
+import com.flight.traffic.feature.detail.DetailPage
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import com.flight.traffic.feature.detail.StopNodeRow
 import com.flight.traffic.feature.navigation.SlidingPageDialog
 import com.flight.traffic.ui.TrafficHeader
@@ -26,21 +29,22 @@ class DetailLayoutTest {
         compose.setContent {
             SlidingPageDialog({}) { close ->
                 Surface(Modifier.fillMaxSize(), color = Color.White) {
-                    Column(Modifier.safeDrawingPadding()) {
-                        TrafficHeader("线路详情", close) {
-                            DetailActions(
-                                saved = saved.value,
-                                favoriteEnabled = true,
-                                onFavorite = { saved.value = !saved.value },
-                                onSwitch = { reverse.value = !reverse.value },
-                                mapLabel = "查看线路地图",
-                                mapVisible = map.value,
-                                onMap = { map.value = !map.value },
-                            )
-                        }
-                        val stops = listOf("示例广场", "中心站", "示例公园")
-                        (if (reverse.value) stops.reversed() else stops).forEachIndexed { index, name ->
-                            StopNodeRow(index, stops.lastIndex) { Text(name) }
+                    Box(Modifier.safeDrawingPadding().fillMaxSize().testTag("safePage")) {
+                        DetailPage(
+                            onSwitch = { reverse.value = !reverse.value },
+                            mapLabel = "查看线路地图",
+                            mapVisible = map.value,
+                            onMap = { map.value = !map.value },
+                            header = {
+                                TrafficHeader("线路详情", close) {
+                                    DetailFavorite(saved.value, true, { saved.value = !saved.value })
+                                }
+                            },
+                        ) {
+                            val stops = listOf("示例广场", "中心站", "示例公园")
+                            (if (reverse.value) stops.reversed() else stops).forEachIndexed { index, name ->
+                                StopNodeRow(index, stops.lastIndex) { Text(name) }
+                            }
                         }
                     }
                 }
@@ -48,7 +52,16 @@ class DetailLayoutTest {
         }
         compose.onNodeWithContentDescription("收藏").performClick()
         compose.onNodeWithContentDescription("取消收藏").assertIsOn()
-        compose.onNodeWithContentDescription("切换方向").performClick()
+        val page = compose.onNodeWithTag("safePage").getUnclippedBoundsInRoot()
+        val switch = compose.onNodeWithContentDescription("切换方向")
+        val show = compose.onNodeWithContentDescription("查看线路地图")
+        for (button in listOf(switch, show)) {
+            button.assertWidthIsEqualTo(40.dp).assertHeightIsEqualTo(40.dp)
+            val bottom = button.getUnclippedBoundsInRoot().bottom
+            org.junit.Assert.assertEquals(8f, (page.bottom - bottom).value, 0.5f)
+        }
+        org.junit.Assert.assertTrue(switch.getUnclippedBoundsInRoot().right < show.getUnclippedBoundsInRoot().left)
+        switch.performClick()
         compose.onNodeWithText("1").assertIsDisplayed()
         compose.onNodeWithContentDescription("查看线路地图").performClick()
         compose.onNodeWithContentDescription("收起地图").assertIsDisplayed()

@@ -1,9 +1,8 @@
 package com.flight.traffic.feature.home
 
-import com.flight.traffic.feature.detail.DetailActions
+import com.flight.traffic.feature.detail.DetailFavorite
 import com.flight.traffic.feature.detail.StopNodeRow
 import com.flight.traffic.ui.DirectionText
-import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -31,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.flight.traffic.ui.LoadingPage
+import com.flight.traffic.feature.detail.DetailPage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.model.*
@@ -62,26 +61,29 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
         }
     }
     var showMap by rememberSaveable { mutableStateOf(false) }
-    LoadingPage(selected.data == null && selected.error == null, header = {
-        TrafficHeader(
-            stringResource(R.string.line_detail), dismiss,
-            if (fromStation) "返回站点" else if (model.direct) "返回" else "返回线路",
-        ) {
-            DetailActions(
-                saved = exists,
-                favoriteEnabled = (exists || selected.cached) && saved?.busy == false,
-                reload = saved?.failed == true,
-                onFavorite = {
-                    if (saved?.failed == true) favorites?.reload()
-                    else favorites?.setFavorite(routeKey, !exists, reverse)
-                },
-                onSwitch = selected.reverse?.let { reverse -> { model.select(reverse) } },
-                mapLabel = "查看线路地图",
-                mapVisible = showMap,
-                onMap = if (selected.data == null) null else ({ showMap = !showMap }),
-            )
-        }
-    }) {
+    DetailPage(
+        loading = selected.data == null && selected.error == null,
+        onSwitch = selected.reverse?.let { reverse -> { model.select(reverse) } },
+        mapLabel = "查看线路地图",
+        mapVisible = showMap,
+        onMap = if (selected.data == null) null else ({ showMap = !showMap }),
+        header = {
+            TrafficHeader(
+                stringResource(R.string.line_detail), dismiss,
+                if (fromStation) "返回站点" else if (model.direct) "返回" else "返回线路",
+            ) {
+                DetailFavorite(
+                    saved = exists,
+                    favoriteEnabled = (exists || selected.cached) && saved?.busy == false,
+                    reload = saved?.failed == true,
+                    onFavorite = {
+                        if (saved?.failed == true) favorites?.reload()
+                        else favorites?.setFavorite(routeKey, !exists, reverse)
+                    },
+                )
+            }
+        },
+    ) { listPadding ->
         if (selected.error != null) {
             Text(if (model.local && selected.offline && selected.data == null) "无法读取本地线路" else selected.error.description() +
                 if (selected.offline) " · 当前显示本地缓存" else "")
@@ -89,13 +91,13 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
         }
         selected.data?.let { data ->
             if (!selected.cached) Text("本地缓存写入失败，暂时无法收藏")
-            key(data.detail.route.key, data.detail.route.updatedAt) { LineBody(data, showMap, model::fromLine) }
+            key(data.detail.route.key, data.detail.route.updatedAt) { LineBody(data, showMap, listPadding, model::fromLine) }
         }
     }
 }
 
 @Composable
-private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) -> Unit) {
+private fun LineBody(data: LineGeometry, showMap: Boolean, listPadding: PaddingValues, onStation: (BusStop) -> Unit) {
     val route = data.detail.route
     val stops = data.detail.stops
     val list = rememberLazyListState()
@@ -112,7 +114,7 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, onStation: (BusStop) 
     LazyColumn(
         Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("routeList"),
         state = list,
-        contentPadding = SecondaryContentPadding,
+        contentPadding = listPadding,
     ) {
         // Keep the summary in one item so map marker i scrolls to list item i + 1.
         item {

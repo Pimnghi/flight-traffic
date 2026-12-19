@@ -15,41 +15,67 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.HeaderIconButton
+
+private val ActionSize = 40.dp
+private val ActionBottomGap = 8.dp
 
 @Composable
-internal fun DetailActions(
+internal fun DetailPage(
+    loading: Boolean = false,
+    onSwitch: (() -> Unit)? = null,
+    mapLabel: String,
+    mapVisible: Boolean = false,
+    mapEnabled: Boolean = true,
+    onMap: (() -> Unit)? = null,
+    header: @Composable () -> Unit,
+    content: @Composable ColumnScope.(PaddingValues) -> Unit,
+) {
+    val clearance = if (onSwitch != null || onMap != null) ActionSize + ActionBottomGap else 0.dp
+    Box(Modifier.fillMaxSize()) {
+        com.flight.traffic.ui.LoadingPage(loading, header) {
+            content(PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp + clearance))
+        }
+        if (!loading) {
+            Box(
+                Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp).fillMaxWidth()
+                    // The header button includes 4 dp around its visible circle.
+                    .padding(start = 12.dp, end = 12.dp, bottom = ActionBottomGap - 4.dp),
+            ) {
+                if (onSwitch != null) {
+                    Box(Modifier.align(Alignment.CenterStart)) {
+                        HeaderIconButton(R.drawable.ic_transfer, stringResource(R.string.direction_switch), onSwitch)
+                    }
+                }
+                if (onMap != null) {
+                    Box(Modifier.align(Alignment.CenterEnd)) {
+                        HeaderIconButton(
+                            if (mapVisible) R.drawable.ic_map_filled else R.drawable.ic_map,
+                            if (mapVisible) "收起地图" else mapLabel,
+                            onMap, enabled = mapEnabled,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DetailFavorite(
     saved: Boolean,
     favoriteEnabled: Boolean,
     onFavorite: () -> Unit,
     reload: Boolean = false,
-    onSwitch: (() -> Unit)? = null,
-    mapLabel: String? = null,
-    mapVisible: Boolean = false,
-    onMap: (() -> Unit)? = null,
+    label: String = stringResource(if (saved) R.string.remove_item else R.string.save_item),
 ) {
-    Surface(Modifier.padding(end = 8.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
-        Row {
-            IconToggleButton(saved, { onFavorite() }, Modifier.size(40.dp), enabled = favoriteEnabled) {
-                Icon(
-                    painterResource(if (saved) R.drawable.ic_favorite_selected else R.drawable.ic_favorite),
-                    if (reload) "重载收藏" else stringResource(if (saved) R.string.remove_item else R.string.save_item),
-                    Modifier.scale(16f / 19.8f),
-                )
-            }
-            if (onSwitch != null) {
-                IconButton(onSwitch, Modifier.size(40.dp)) {
-                    Icon(painterResource(R.drawable.ic_transfer), stringResource(R.string.direction_switch), Modifier.size(20.dp))
-                }
-            }
-            if (onMap != null) {
-                IconButton(onMap, Modifier.size(40.dp)) {
-                    Icon(
-                        painterResource(if (mapVisible) R.drawable.ic_map_filled else R.drawable.ic_map),
-                        if (mapVisible) "收起地图" else mapLabel,
-                        Modifier.size(20.dp),
-                    )
-                }
-            }
+    Surface(Modifier.padding(end = 8.dp).size(ActionSize), shape = CircleShape) {
+        IconToggleButton(saved, { onFavorite() }, Modifier.fillMaxSize(), enabled = favoriteEnabled) {
+            Icon(
+                painterResource(if (saved) R.drawable.ic_favorite_selected else R.drawable.ic_favorite),
+                if (reload) "重载收藏" else label,
+                Modifier.scale(16f / 19.8f),
+            )
         }
     }
 }

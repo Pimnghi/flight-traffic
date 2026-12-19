@@ -15,9 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.ui.DirectionText
-import com.flight.traffic.ui.LoadingPage
 import com.flight.traffic.ui.TrafficStatus
-import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.feature.favorite.FavoriteError
@@ -39,34 +37,37 @@ internal fun DetailScreen(
     val station = (state as? DetailState.Station)?.stop
     val mappable = BuildConfig.WITH_AMAP && station?.key?.network?.source == "amap" && station.latitude != null
     var showMap by remember(station?.key) { mutableStateOf(false) }
-    LoadingPage(state == DetailState.Loading, header = {
-        TrafficHeader(
-            title = stringResource(if (line) R.string.line_detail else R.string.station_detail),
-            onBack = onBack,
-        ) {
-            val key = when (state) {
-                is DetailState.Line -> state.detail.route.key
-                is DetailState.Station -> state.stop.key
-                else -> null
-            }
-            if (key != null) {
-                val saved = key in favorites
-                val reverse = (state as? DetailState.Line)?.run {
-                    val index = directions.indexOfFirst { it.key == key }
-                    if (index >= 0 && directions.size > 1) directions[(index + 1) % directions.size] else null
+    val reverse = (state as? DetailState.Line)?.run {
+        val index = directions.indexOfFirst { it.key == detail.route.key }
+        if (index >= 0 && directions.size > 1) directions[(index + 1) % directions.size] else null
+    }
+    DetailPage(
+        loading = state == DetailState.Loading,
+        onSwitch = reverse?.let { route -> { onSwitch(route.key) } },
+        mapLabel = "查看站点地图",
+        mapVisible = showMap,
+        onMap = if (!mappable) null else ({ showMap = !showMap }),
+        header = {
+            TrafficHeader(
+                title = stringResource(if (line) R.string.line_detail else R.string.station_detail),
+                onBack = onBack,
+            ) {
+                val key = when (state) {
+                    is DetailState.Line -> state.detail.route.key
+                    is DetailState.Station -> state.stop.key
+                    else -> null
                 }
-                DetailActions(
-                    saved = saved,
-                    onFavorite = { onFavorite(!saved) },
-                    favoriteEnabled = !favorites.busy && !favorites.failed,
-                    onSwitch = reverse?.let { route -> { onSwitch(route.key) } },
-                    mapLabel = "查看站点地图",
-                    mapVisible = showMap,
-                    onMap = if (!mappable) null else ({ showMap = !showMap }),
-                )
+                if (key != null) {
+                    val saved = key in favorites
+                    DetailFavorite(
+                        saved = saved,
+                        onFavorite = { onFavorite(!saved) },
+                        favoriteEnabled = !favorites.busy && !favorites.failed,
+                    )
+                }
             }
-        }
-    }) {
+        },
+    ) { listPadding ->
         if (favorites.failed) FavoriteError(onReload)
         Text(
             stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
@@ -87,7 +88,7 @@ internal fun DetailScreen(
         }
         LazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
-            contentPadding = SecondaryContentPadding,
+            contentPadding = listPadding,
             verticalArrangement = Arrangement.spacedBy(if (line) 0.dp else 8.dp),
         ) {
             when (state) {
