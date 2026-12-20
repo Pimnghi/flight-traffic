@@ -8,6 +8,8 @@ import com.amap.api.maps.MapsInitializer
 import com.amap.api.maps.model.LatLng
 import com.amap.api.services.core.AMapException
 import com.amap.api.services.core.LatLonPoint
+import com.amap.api.services.geocoder.GeocodeSearch
+import com.amap.api.services.geocoder.RegeocodeQuery
 import com.amap.api.services.poisearch.PoiSearchV2
 import com.flight.traffic.core.location.*
 import com.flight.traffic.domain.model.*
@@ -34,7 +36,22 @@ internal fun nearbyRows(center: GeoPoint, stops: List<BusStop>): List<NearbyStop
         if (meters > RADIUS) null else NearbyStop(stop, meters.roundToInt(), emptyList())
     }.sortedBy { it.meters }.distinctBy { it.stop.key }
 
+internal fun isZhuhaiDistrict(code: String?): Boolean =
+    code != null && code.length == 6 && code.all { it in '0'..'9' } &&
+        code.startsWith(City.ZHUHAI.code.take(4))
+
 internal class AmapNearby(private val app: Context) : NearbySource {
+    suspend fun cityMapCenter(): GeoPoint? = withContext(Dispatchers.IO) {
+        val fix = locate() as? NearbyStatus.Ready ?: return@withContext null
+        val center = fix.center ?: return@withContext null
+        ensureActive()
+        if (!app.canLocate()) return@withContext null
+        prepareSearch(app)
+        val query = RegeocodeQuery(LatLonPoint(center.latitude, center.longitude), 200f, GeocodeSearch.AMAP)
+        val address = GeocodeSearch(app).getFromLocation(query)
+        center.takeIf { isZhuhaiDistrict(address?.adCode) }
+    }
+
     suspend fun locate(): NearbyStatus = withContext(Dispatchers.IO) {
         if (!app.canLocate()) return@withContext NearbyStatus.PermissionRequired
         val locator = ForegroundLocation(app)

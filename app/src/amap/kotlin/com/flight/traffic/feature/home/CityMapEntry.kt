@@ -1,16 +1,25 @@
 package com.flight.traffic.feature.home
 
-import com.flight.traffic.ui.TrafficHeader
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.withResumed
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.AMap
@@ -19,17 +28,74 @@ import com.amap.api.maps.MapView
 import com.amap.api.maps.MapsInitializer
 import com.amap.api.maps.model.LatLng
 import com.flight.traffic.BuildConfig
+import com.flight.traffic.core.location.canLocate
+import com.flight.traffic.core.location.supportsLocation
+import com.flight.traffic.data.remote.amap.AmapNearby
+import com.flight.traffic.feature.detail.DetailPage
+import com.flight.traffic.feature.nearby.RelocateButton
+import com.flight.traffic.ui.TrafficHeader
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
+
+private fun defaultCamera() = CameraPosition(LatLng(22.271, 113.577), 12f, 0f, 0f)
+
+private enum class LocationRequest { Automatic, Manual }
 
 @Composable
 internal fun CityMapEntry(close: () -> Unit) {
-    val camera = rememberSaveable { mutableStateOf(CameraPosition(LatLng(22.271, 113.577), 12f, 0f, 0f)) }
+    val camera = rememberSaveable { mutableStateOf(defaultCamera()) }
+    val app = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var map by remember(lifecycle) { mutableStateOf<AMap?>(null) }
+    var initial by rememberSaveable { mutableStateOf(true) }
+    var request by remember { mutableStateOf<LocationRequest?>(null) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (app.canLocate()) request = LocationRequest.Manual
+        else Toast.makeText(app, "未授权定位，仍可浏览地图", Toast.LENGTH_SHORT).show()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { request = null }
+    LaunchedEffect(map, request) {
+        val target = map ?: return@LaunchedEffect
+        val action = request ?: return@LaunchedEffect
+        lifecycle.withResumed { }
+        val point = try {
+            AmapNearby(app).cityMapCenter()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } catch (_: LinkageError) {
+            null
+        }
+        ensureActive()
+        if (request != action || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@LaunchedEffect
+        request = null
+        val position = if (point != null && app.canLocate()) {
+            CameraPosition(LatLng(point.latitude, point.longitude), 16f, 0f, 0f)
+        } else {
+            if (action == LocationRequest.Automatic) return@LaunchedEffect
+            Toast.makeText(app, "未能确认当前位置在珠海市内，已显示珠海市", Toast.LENGTH_SHORT).show()
+            defaultCamera()
+        }
+        target.animateCamera(CameraUpdateFactory.newCameraPosition(position))
+    }
     var entered by remember(lifecycle) { mutableStateOf(false) }
     // Navigation resumes the destination once the slide transition has finished.
     LaunchedEffect(lifecycle) { lifecycle.withResumed { entered = true } }
-    Column(Modifier.fillMaxSize()) {
-        TrafficHeader("珠海市 · 在线地图", close)
+    DetailPage(
+        header = { TrafficHeader("地图", close) },
+        mapLabel = "",
+        startAction = if (map == null) null else ({
+            RelocateButton(request != null) {
+                when {
+                    !app.supportsLocation() -> Toast.makeText(app, "设备不支持定位", Toast.LENGTH_SHORT).show()
+                    app.canLocate() -> request = LocationRequest.Manual
+                    else -> permission.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION))
+                }
+            }
+        }),
+    ) {
         when {
             !BuildConfig.HAS_MAP_KEY -> Text(
                 "当前版本未配置高德 Android Key，无法打开地图。", Modifier.padding(16.dp),
@@ -37,7 +103,25 @@ internal fun CityMapEntry(close: () -> Unit) {
             !entered -> MapLoading()
             else -> {
                 var attempt by remember { mutableIntStateOf(0) }
-                key(attempt) { CityMap(camera) { attempt++ } }
+                // A late automatic fix must not undo a user's pan or zoom.
+                Box(Modifier.fillMaxSize().pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            if (request == LocationRequest.Automatic) request = null
+                        }
+                    }
+                }) {
+                    key(attempt) {
+                        CityMap(camera, onReady = { ready ->
+                            map = ready
+                            if (initial && app.canLocate() && app.supportsLocation()) {
+                                request = LocationRequest.Automatic
+                            }
+                            initial = false
+                        }) { attempt++ }
+                    }
+                }
             }
         }
     }

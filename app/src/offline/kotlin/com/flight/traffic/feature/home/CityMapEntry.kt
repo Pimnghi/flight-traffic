@@ -11,7 +11,7 @@ import com.flight.traffic.ui.TrafficHeader
 @Composable
 internal fun CityMapEntry(close: () -> Unit) {
     Column {
-        TrafficHeader("珠海市 · 在线地图", close)
+        TrafficHeader("地图", close)
         Text("当前版本不含在线地图，请使用已配置高德服务的版本。", Modifier.padding(16.dp))
     }
 }

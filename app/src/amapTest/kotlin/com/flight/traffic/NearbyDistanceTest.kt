@@ -1,6 +1,7 @@
 package com.flight.traffic
 
 import com.flight.traffic.data.remote.amap.distanceMeters
+import com.flight.traffic.data.remote.amap.isZhuhaiDistrict
 import com.flight.traffic.data.remote.amap.nearbyRows
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.model.Network
@@ -10,6 +11,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class NearbyDistanceTest {
+    @Test
+    fun cityMapRequiresValidZhuhaiCode() {
+        for (code in listOf("440400", "440402", "440403", "440404")) {
+            assertEquals(true, isZhuhaiDistrict(code))
+        }
+        for (code in listOf(null, "", "4404", "4404ab", "442000", "440305", "820000")) {
+            assertEquals(false, isZhuhaiDistrict(code))
+        }
+    }
+
     private val center = GeoPoint(22.25, 113.5)
 
     @Test

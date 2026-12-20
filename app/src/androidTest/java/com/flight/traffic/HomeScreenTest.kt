@@ -66,7 +66,7 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription("返回").performClick()
         repeat(2) {
             compose.onNodeWithContentDescription("查看珠海地图").performScrollTo().performClick()
-            awaitText("珠海市 · 在线地图")
+            awaitText("地图")
             compose.onNodeWithText("同意并打开").assertDoesNotExist()
             compose.onNodeWithContentDescription("返回").performClick()
         }

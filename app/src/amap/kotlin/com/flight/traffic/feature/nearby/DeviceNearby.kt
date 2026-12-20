@@ -154,19 +154,22 @@ internal fun NearbyPage(
 ) {
     DetailPage(
         loading = locating,
-        startAction = {
-            HeaderIconButton(
-                if (locating) R.drawable.ic_pin_filled else R.drawable.ic_pin,
-                if (locating) "正在定位" else "重新定位",
-                locate, enabled = !locating,
-            )
-        },
+        startAction = { RelocateButton(locating, locate) },
         mapLabel = "附近地图",
         mapVisible = expanded,
         mapEnabled = mapAvailable && !locating,
         onMap = toggleMap,
         header = { TrafficHeader(stringResource(R.string.nearby), onBack) },
         content = content,
+    )
+}
+
+@Composable
+internal fun RelocateButton(locating: Boolean, locate: () -> Unit) {
+    HeaderIconButton(
+        if (locating) R.drawable.ic_pin_filled else R.drawable.ic_pin,
+        if (locating) "正在定位" else "重新定位",
+        locate, enabled = !locating,
     )
 }
 
