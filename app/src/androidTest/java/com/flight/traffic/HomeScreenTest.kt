@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import com.flight.traffic.feature.settings.InfoScreen
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpSize
@@ -162,6 +165,31 @@ class HomeScreenTest {
         record.assertIsDisplayed().performTouchInput { longClick() }
         compose.onNodeWithText("删除").performClick()
         awaitText("暂无搜索记录")
+    }
+
+    @Test
+    fun aboutLinksOpenDeveloperAndRepository() {
+        val opened = mutableListOf<String>()
+        val handler = object : UriHandler {
+            override fun openUri(uri: String) { opened.add(uri) }
+        }
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                FLightTrafficTheme {
+                    CompositionLocalProvider(LocalUriHandler provides handler) {
+                        InfoScreen(privacy = false, demo = false, back = {})
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Pimnghi").performScrollTo().performClick()
+        compose.onNodeWithText("flight-traffic").performScrollTo().performClick()
+        compose.runOnIdle {
+            org.junit.Assert.assertEquals(
+                listOf("https://github.com/Pimnghi", "https://github.com/Pimnghi/flight-traffic"),
+                opened,
+            )
+        }
     }
 
     @Test

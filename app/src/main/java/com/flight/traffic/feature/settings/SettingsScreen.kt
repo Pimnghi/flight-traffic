@@ -2,6 +2,9 @@ package com.flight.traffic.feature.settings
 
 import com.flight.traffic.ui.MenuChevron
 import android.content.pm.PackageManager
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flight.traffic.R
@@ -196,7 +200,12 @@ internal fun CardNote(text: String, color: Color = MaterialTheme.colorScheme.onS
 }
 
 @Composable
-internal fun SettingValueRow(label: String, value: String, showDropdown: Boolean = false) {
+internal fun SettingValueRow(
+    label: String,
+    value: String,
+    showDropdown: Boolean = false,
+    trailing: @Composable () -> Unit = {},
+) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = SettingsTextInset, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -220,6 +229,7 @@ internal fun SettingValueRow(label: String, value: String, showDropdown: Boolean
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            trailing()
         }
     }
 }
@@ -329,16 +339,57 @@ internal fun InfoScreen(
                     }
                 }
             }
-            SettingsGroup(R.string.app_name) {
+            AppIntroduction()
+            Column {
+                Surface(shape = MaterialTheme.shapes.large) {
+                    SettingValueRow(stringResource(R.string.version_title), version ?: "…")
+                }
+                if (demo) CardNote(stringResource(R.string.demo_notice))
+            }
+            Surface(shape = MaterialTheme.shapes.large) {
                 Column {
-                    Surface(shape = MaterialTheme.shapes.large) {
-                        SettingValueRow(stringResource(R.string.version_title), version ?: "…")
-                    }
-                    if (demo) CardNote(stringResource(R.string.demo_notice))
-                    CardNote(stringResource(R.string.app_summary))
+                    GitHubRow(R.string.about_developer, "Pimnghi", "https://github.com/Pimnghi")
+                    HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                    GitHubRow(R.string.about_repository, "flight-traffic", "https://github.com/Pimnghi/flight-traffic")
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AppIntroduction() {
+    Surface(shape = MaterialTheme.shapes.large) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = SettingsTextInset, vertical = 24.dp),
+            horizontalAlignment = Alignment.Start,
+        ) {
+            // Draw the launcher layers directly so the device's icon mask cannot force a circle.
+            Box(Modifier.size(72.dp).clip(MaterialTheme.shapes.large)) {
+                Image(painterResource(R.drawable.ic_launcher_background), null, Modifier.fillMaxSize())
+                Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(108.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.sectionTitle, fontSize = 20.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.app_summary),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Start,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GitHubRow(label: Int, name: String, url: String) {
+    val handler = LocalUriHandler.current
+    var failed by remember(url) { mutableStateOf(false) }
+    Box(Modifier.clickable(role = Role.Button) {
+        failed = runCatching { handler.openUri(url) }.isFailure
+    }) {
+        SettingValueRow(stringResource(label), if (failed) url else name) { SettingsChevron() }
     }
 }
 
