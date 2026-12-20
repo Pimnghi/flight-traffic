@@ -1,30 +1,33 @@
 package com.flight.traffic.ui
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.*
+import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import com.flight.traffic.feature.navigation.SlidingTab
+import com.flight.traffic.feature.navigation.SlidingTabBar
 
 @Composable
-internal fun HeaderTab(icon: Int, label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.size(40.dp),
-        shape = CircleShape,
-        color = if (selected) colors.primaryContainer else colors.surface,
-        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
-    ) {
-        Box(
-            Modifier.fillMaxSize().selectable(selected, role = Role.Tab, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(icon), label, Modifier.size(20.dp))
-        }
-    }
+internal fun HeaderTabs(
+    items: List<SlidingTab>,
+    selected: Int,
+    indicatorTag: String,
+    onSelect: (Int) -> Unit,
+) {
+    val view = LocalView.current
+    val tick: () -> Unit = { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+    SlidingTabBar(
+        items = items,
+        selected = selected,
+        height = 40.dp,
+        indicatorTag = indicatorTag,
+        onClick = {
+            if (it != selected) {
+                onSelect(it)
+                tick()
+            }
+        },
+        onCross = tick,
+        onSnap = { if (it != selected) onSelect(it) },
+    )
 }

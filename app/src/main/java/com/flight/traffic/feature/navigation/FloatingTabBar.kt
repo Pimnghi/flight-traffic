@@ -75,9 +75,9 @@ internal fun FloatingTabBar(
 }
 
 internal data class SlidingTab(
-    val label: Int?,
-    val icon: Int,
-    val selectedIcon: Int,
+    val label: Int,
+    val icon: Int? = null,
+    val selectedIcon: Int? = icon,
     val description: String? = null,
 )
 
@@ -224,16 +224,25 @@ private fun FloatingTab(
                     onIconBounds(Rect(it.positionInRoot(), it.size.toSize()))
                 },
                 animationSpec = tween(PAGE_SLIDE_MS),
-                label = "Tab icon",
+                label = "Tab content",
             ) { filled ->
-                Icon(
-                    painterResource(if (filled) tab.selectedIcon else tab.icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(if (tab.label == null) 20.dp else 24.dp * factor),
-                    tint = if (filled) colors.onSecondaryContainer else colors.onSurfaceVariant,
-                )
+                val icon = if (filled) tab.selectedIcon else tab.icon
+                val tint = if (filled) colors.onSecondaryContainer else colors.onSurfaceVariant
+                if (icon == null) {
+                    val style = MaterialTheme.typography.labelLarge
+                    val fontScale = LocalDensity.current.fontScale
+                    val scale = fontScale.coerceAtMost(1.15f) / fontScale
+                    Text(
+                        stringResource(tab.label),
+                        style = style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale),
+                        color = tint,
+                        maxLines = 1,
+                    )
+                } else {
+                    Icon(painterResource(icon), null, Modifier.size(24.dp * factor), tint)
+                }
             }
-            if (tab.label != null) {
+            if (tab.icon != null) {
                 val style = MaterialTheme.typography.labelMedium
                 val scale = factor * LocalDensity.current.fontScale.coerceAtMost(1.3f) / LocalDensity.current.fontScale
                 Text(

@@ -1,10 +1,8 @@
 package com.flight.traffic.feature.favorite
 
 import com.flight.traffic.domain.model.routeDisplayName
-import android.view.HapticFeedbackConstants
-import androidx.compose.ui.platform.LocalView
 import com.flight.traffic.feature.navigation.SlidingTab
-import com.flight.traffic.feature.navigation.SlidingTabBar
+import com.flight.traffic.ui.HeaderTabs
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -48,34 +46,24 @@ internal fun FavoriteScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PageTitle(R.string.saved, Modifier.weight(1f))
-                val view = LocalView.current
-                val tick: () -> Unit = { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
-                SlidingTabBar(
+                HeaderTabs(
                     items = listOf(
                         SlidingTab(
-                            label = null, icon = R.drawable.ic_bus, selectedIcon = R.drawable.ic_bus_selected,
+                            label = R.string.route_type,
                             description = stringResource(R.string.saved_routes, state.routes.size),
                         ),
                         SlidingTab(
-                            label = null, icon = R.drawable.ic_pin, selectedIcon = R.drawable.ic_pin_filled,
+                            label = R.string.stop_type,
                             description = stringResource(R.string.saved_stops, state.stops.size),
                         ),
                         SlidingTab(
-                            label = null, icon = R.drawable.ic_transfer, selectedIcon = R.drawable.ic_swap_horiz,
+                            label = R.string.transfer_title,
                             description = "换乘（${state.plans.size}）",
                         ),
                     ),
                     selected = tab,
-                    height = 40.dp,
                     indicatorTag = "favoriteIndicator",
-                    onClick = {
-                        if (it != tab) {
-                            tab = it
-                            tick()
-                        }
-                    },
-                    onCross = tick,
-                    onSnap = { tab = it },
+                    onSelect = { tab = it },
                 )
             }
             LazyColumn(

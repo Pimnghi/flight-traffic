@@ -27,9 +27,8 @@ import com.flight.traffic.domain.model.SearchKind
 import com.flight.traffic.data.repository.SearchResult
 import com.flight.traffic.feature.home.HomeUiState
 import com.flight.traffic.feature.home.QueryField
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import com.flight.traffic.ui.HeaderTab
+import com.flight.traffic.feature.navigation.SlidingTab
+import com.flight.traffic.ui.HeaderTabs
 import com.flight.traffic.feature.settings.SettingsGroup
 import com.flight.traffic.feature.settings.SettingsTextInset
 import com.flight.traffic.ui.MenuChevron
@@ -50,15 +49,16 @@ internal fun SearchScreen(
 ) {
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         TrafficHeader(stringResource(R.string.search_title), onBack, stringResource(R.string.back_home)) {
-            Surface(Modifier.padding(end = 8.dp), shape = CircleShape) {
-                Row(Modifier.selectableGroup()) {
-                    HeaderTab(R.drawable.ic_bus, stringResource(R.string.routes), input.mode == SearchKind.ROUTE) {
-                        onMode(SearchKind.ROUTE)
-                    }
-                    HeaderTab(R.drawable.ic_pin, stringResource(R.string.stops), input.mode == SearchKind.STOP) {
-                        onMode(SearchKind.STOP)
-                    }
-                }
+            Box(Modifier.padding(end = 8.dp)) {
+                HeaderTabs(
+                    items = listOf(
+                        SlidingTab(R.string.route_type, description = stringResource(R.string.routes)),
+                        SlidingTab(R.string.stop_type, description = stringResource(R.string.stops)),
+                    ),
+                    selected = if (input.mode == SearchKind.ROUTE) 0 else 1,
+                    indicatorTag = "searchIndicator",
+                    onSelect = { onMode(if (it == 0) SearchKind.ROUTE else SearchKind.STOP) },
+                )
             }
         }
         SecondaryLazyColumn(
