@@ -4,7 +4,7 @@ import com.flight.traffic.domain.model.routeDisplayName
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.flight.traffic.ui.SecondaryLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -61,18 +61,18 @@ internal fun SearchScreen(
                 }
             }
         }
-        LazyColumn(
+        SecondaryLazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { QueryField(input, state.demo, onEdit, onSubmit) }
             if (state.demo) item { Text(stringResource(R.string.demo_help), style = MaterialTheme.typography.bodyMedium) }
-            if (!showRecent) return@LazyColumn
+            if (!showRecent) return@SecondaryLazyColumn
             if (state.historyFailed) {
                 item { TrafficStatus(stringResource(R.string.history_failed), error = true, onRetry = onReload) }
             }
-            if (state.history.isEmpty()) return@LazyColumn
+            if (state.history.isEmpty()) return@SecondaryLazyColumn
             item {
                 Column(Modifier.padding(top = 16.dp)) {
                     SettingsGroup(R.string.recent) {
@@ -102,7 +102,7 @@ internal fun SearchResultsPage(
     LoadingPage(state.results == Results.Loading, header = {
         TrafficHeader(stringResource(R.string.search_results), onBack, "返回搜索页")
     }) {
-        LazyColumn(
+        SecondaryLazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -160,7 +160,7 @@ internal fun HistoryScreen(
         TrafficHeader(stringResource(R.string.all_history), onBack) {
             if (state.history.isNotEmpty()) ClearHistoryButton(city, onClear)
         }
-        LazyColumn(
+        SecondaryLazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(16.dp),

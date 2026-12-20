@@ -2,7 +2,7 @@ package com.flight.traffic.feature.detail
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.flight.traffic.ui.SecondaryLazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -86,8 +86,9 @@ internal fun DetailScreen(
         if (showMap && mappable && station != null) {
             com.flight.traffic.feature.home.CachedStationMap(station)
         }
-        LazyColumn(
+        SecondaryLazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
+            underHeader = false,
             contentPadding = listPadding,
             verticalArrangement = Arrangement.spacedBy(if (line) 0.dp else 8.dp),
         ) {

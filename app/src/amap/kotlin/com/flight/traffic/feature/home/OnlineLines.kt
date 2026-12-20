@@ -29,7 +29,7 @@ import com.flight.traffic.ui.LoadingPage
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.feature.navigation.SlidingPageDialog
 import com.flight.traffic.ui.TrafficStatus
-import androidx.compose.foundation.lazy.LazyColumn
+import com.flight.traffic.ui.SecondaryLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -163,7 +163,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
             null -> TrafficHeader(stringResource(R.string.search_results), onBack, "返回搜索页")
         }
     }) {
-        LazyColumn(
+        SecondaryLazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxWidth().weight(1f),
             state = scroll,
             contentPadding = SecondaryContentPadding,

@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.flight.traffic.R
 import com.flight.traffic.ui.theme.pageHeaderTitle
 
@@ -74,6 +75,15 @@ internal fun MenuChevron(modifier: Modifier = Modifier, tint: Color = LocalConte
 internal val SecondaryContentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
 
 @Composable
+internal fun primaryTitleHeightPx(): Int {
+    val line = rememberTextMeasurer().measure(
+        stringResource(R.string.settings),
+        style = MaterialTheme.typography.headlineLarge,
+    ).size.height
+    return line + 2 * with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
+}
+
+@Composable
 internal fun TrafficHeader(
     title: String,
     onBack: () -> Unit,
@@ -81,11 +91,8 @@ internal fun TrafficHeader(
     action: @Composable () -> Unit = {},
 ) {
     // Chinese fallback fonts can extend beyond the nominal line height.
-    val primaryLineHeight = rememberTextMeasurer().measure(
-        stringResource(R.string.settings),
-        style = MaterialTheme.typography.headlineLarge,
-    ).size.height
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    val primaryHeight = primaryTitleHeightPx()
+    Box(Modifier.fillMaxWidth().zIndex(1f), contentAlignment = Alignment.Center) {
         Layout(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 8.dp),
             content = {
@@ -110,7 +117,6 @@ internal fun TrafficHeader(
             val stacked = label.width + 2 * maxOf(back.width, end.width) > width
             val controls = maxOf(back.height, end.height)
             // Match the primary title with its top inset and gap before the first card.
-            val primaryHeight = primaryLineHeight + 2 * 16.dp.roundToPx()
             val rowHeight = maxOf(primaryHeight, controls, if (stacked) 0 else label.height)
             val height = if (stacked) rowHeight + label.height else rowHeight
             layout(width, height) {

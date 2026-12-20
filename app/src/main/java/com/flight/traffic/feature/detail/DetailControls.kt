@@ -11,14 +11,16 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.ui.HeaderIconButton
+import com.flight.traffic.ui.actionBarBackdrop
+import com.flight.traffic.ui.primaryTitleHeightPx
 
 private val ActionSize = 40.dp
-private val ActionBottomGap = 8.dp
 
 @Composable
 internal fun DetailPage(
@@ -28,20 +30,26 @@ internal fun DetailPage(
     mapLabel: String,
     mapVisible: Boolean = false,
     mapEnabled: Boolean = true,
+    showActionBackdrop: Boolean = true,
     onMap: (() -> Unit)? = null,
     header: @Composable () -> Unit,
     content: @Composable ColumnScope.(PaddingValues) -> Unit,
 ) {
-    val clearance = if (startAction != null || onSwitch != null || onMap != null) ActionSize + ActionBottomGap else 0.dp
+    val hasActions = startAction != null || (!loading && (onSwitch != null || onMap != null))
+    val barHeight = if (hasActions) {
+        val pixels = primaryTitleHeightPx()
+        with(LocalDensity.current) { pixels.toDp() }
+    } else 0.dp
     Box(Modifier.fillMaxSize()) {
-        com.flight.traffic.ui.LoadingPage(loading, header) {
-            content(PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp + clearance))
+        Box(Modifier.fillMaxSize().actionBarBackdrop(if (showActionBackdrop) barHeight else 0.dp)) {
+            com.flight.traffic.ui.LoadingPage(loading, header) {
+                content(PaddingValues(start = 16.dp, end = 16.dp, bottom = barHeight + 16.dp))
+            }
         }
-        if (!loading || startAction != null) {
+        if (hasActions) {
             Box(
                 Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp).fillMaxWidth()
-                    // The header button includes 4 dp around its visible circle.
-                    .padding(start = 12.dp, end = 12.dp, bottom = ActionBottomGap - 4.dp),
+                    .height(barHeight).padding(horizontal = 12.dp),
             ) {
                 if (startAction != null) {
                     Box(Modifier.align(Alignment.CenterStart)) { startAction() }

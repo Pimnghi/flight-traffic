@@ -6,7 +6,7 @@ import com.flight.traffic.ui.DirectionText
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.flight.traffic.ui.SecondaryLazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
@@ -91,13 +91,21 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
         }
         selected.data?.let { data ->
             if (!selected.cached) Text("本地缓存写入失败，暂时无法收藏")
-            key(data.detail.route.key, data.detail.route.updatedAt) { LineBody(data, showMap, listPadding, model::fromLine) }
+            key(data.detail.route.key, data.detail.route.updatedAt) {
+                LineBody(data, showMap, listPadding, selected.error == null && selected.cached, model::fromLine)
+            }
         }
     }
 }
 
 @Composable
-private fun LineBody(data: LineGeometry, showMap: Boolean, listPadding: PaddingValues, onStation: (BusStop) -> Unit) {
+private fun LineBody(
+    data: LineGeometry,
+    showMap: Boolean,
+    listPadding: PaddingValues,
+    belowHeader: Boolean,
+    onStation: (BusStop) -> Unit,
+) {
     val route = data.detail.route
     val stops = data.detail.stops
     val list = rememberLazyListState()
@@ -111,9 +119,10 @@ private fun LineBody(data: LineGeometry, showMap: Boolean, listPadding: PaddingV
             }
         }
     }
-    LazyColumn(
+    SecondaryLazyColumn(
         Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("routeList"),
         state = list,
+        underHeader = belowHeader && !showMap,
         contentPadding = listPadding,
     ) {
         // Keep the summary in one item so map marker i scrolls to list item i + 1.

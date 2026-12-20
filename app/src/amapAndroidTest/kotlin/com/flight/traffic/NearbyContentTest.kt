@@ -113,10 +113,13 @@ class NearbyContentTest {
         val map = compose.onNodeWithContentDescription("附近地图").getUnclippedBoundsInRoot()
         assertEquals(16f, (location.left - page.left).value, 0.6f)
         assertEquals(16f, (page.right - map.right).value, 0.6f)
+        val back = compose.onNodeWithContentDescription("返回").getUnclippedBoundsInRoot()
+        val backCenter = (back.top + back.bottom) / 2 - page.top
         for (button in listOf(location, map)) {
             assertEquals(40f, (button.right - button.left).value, 0.6f)
             assertEquals(40f, (button.bottom - button.top).value, 0.6f)
-            assertEquals(8f, (page.bottom - button.bottom).value, 0.6f)
+            val centerFromBottom = page.bottom - (button.top + button.bottom) / 2
+            assertEquals(backCenter.value, centerFromBottom.value, 0.6f)
         }
         compose.onNodeWithContentDescription("附近地图").performClick()
         compose.onNodeWithContentDescription("收起地图").performClick()
@@ -125,6 +128,25 @@ class NearbyContentTest {
         compose.onNodeWithContentDescription("正在定位").assertIsNotEnabled()
         compose.runOnIdle { locating.value = false }
         compose.onNodeWithContentDescription("重新定位").assertIsEnabled()
+    }
+
+    @Test
+    fun lastStopScrollsAboveMirroredBar() {
+        val network = Network("440400", "fixture")
+        val stops = (1..40).map {
+            val stop = BusStop(StopKey(network, it.toString()), "测试站$it", 1L)
+            NearbyStop(stop, it * 10, emptyList())
+        }
+        compose.setContent { NearbyContent(NearbyStatus.Ready(stops), onBack = {}) {} }
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performScrollToIndex(18)
+        compose.onNodeWithText("测试站19").assertIsDisplayed()
+        list.performScrollToIndex(stops.lastIndex)
+        val last = compose.onNodeWithText("测试站40").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val page = compose.onRoot().getUnclippedBoundsInRoot()
+        val back = compose.onNodeWithContentDescription("返回").getUnclippedBoundsInRoot()
+        val barHeight = (back.top - page.top) + (back.bottom - page.top)
+        check(last.bottom <= page.bottom - barHeight)
     }
 
     @Test

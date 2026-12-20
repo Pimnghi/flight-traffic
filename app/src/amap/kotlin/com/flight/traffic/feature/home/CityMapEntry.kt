@@ -86,6 +86,7 @@ internal fun CityMapEntry(close: () -> Unit) {
     DetailPage(
         header = { TrafficHeader("地图", close) },
         mapLabel = "",
+        showActionBackdrop = false,
         startAction = if (map == null) null else ({
             RelocateButton(request != null) {
                 when {

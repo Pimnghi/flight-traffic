@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import com.flight.traffic.feature.settings.SettingsGroupGap
 import com.flight.traffic.feature.settings.SettingsTextInset
-import androidx.compose.foundation.lazy.LazyColumn
+import com.flight.traffic.ui.SecondaryLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -39,7 +39,7 @@ internal fun NearbyScreen(
             }
         }
     }) {
-        LazyColumn(
+        SecondaryLazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),

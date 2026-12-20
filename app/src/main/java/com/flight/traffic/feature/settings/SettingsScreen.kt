@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import com.flight.traffic.ui.secondaryScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -54,7 +55,7 @@ internal fun SettingsScreen(
     onAbout: () -> Unit,
 ) {
     val values = state.values
-    SettingsColumn(contentPadding = PaddingValues(16.dp)) {
+    SettingsColumn(primary = true) {
         PageTitle(R.string.settings)
         if (state.failed) SettingsError(onReload)
         SettingsSection.entries.forEach { section ->
@@ -153,13 +154,15 @@ internal fun SettingsGroup(title: Int, content: @Composable () -> Unit) {
 
 @Composable
 private fun SettingsColumn(
-    contentPadding: PaddingValues = SecondaryContentPadding,
+    primary: Boolean = false,
     spacing: androidx.compose.ui.unit.Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(contentPadding),
+            Modifier.widthIn(max = 600.dp).fillMaxWidth()
+                .then(if (primary) Modifier.verticalScroll(rememberScrollState()) else Modifier.secondaryScroll())
+                .padding(if (primary) PaddingValues(16.dp) else SecondaryContentPadding),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )

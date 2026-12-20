@@ -5,7 +5,7 @@ import com.flight.traffic.feature.detail.DetailFavorite
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.flight.traffic.ui.SecondaryLazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.Alignment
@@ -91,9 +91,10 @@ internal fun OnlineStation(
             }
         }
         val routes = state.info.routes
-        LazyColumn(
+        SecondaryLazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("stationList"),
             state = scroll,
+            underHeader = !(showMap && latitude != null),
             contentPadding = listPadding,
         ) {
             item {

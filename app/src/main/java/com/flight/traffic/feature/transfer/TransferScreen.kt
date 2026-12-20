@@ -1,8 +1,7 @@
 package com.flight.traffic.feature.transfer
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.flight.traffic.ui.secondaryScroll
 import com.flight.traffic.feature.settings.SettingsGroup
 import com.flight.traffic.feature.settings.CardNote
 import com.flight.traffic.feature.settings.SettingsGroupGap
@@ -49,7 +48,7 @@ internal fun TransferScreen(
             }
         }
         Column(
-            Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+            Modifier.widthIn(max = 600.dp).fillMaxWidth().secondaryScroll()
                 .padding(SecondaryContentPadding),
             verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
         ) {

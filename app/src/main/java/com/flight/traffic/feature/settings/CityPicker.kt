@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.*
 import com.flight.traffic.ui.SecondaryContentPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.LazyColumn
+import com.flight.traffic.ui.SecondaryLazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,7 +31,7 @@ private val cityEndInset = indexWidth + indexInset - pageInset
 internal fun CityPicker(current: City, onSelect: (City) -> Unit) {
     val state = rememberLazyListState()
     Box(Modifier.widthIn(max = 600.dp).fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-        LazyColumn(
+        SecondaryLazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = state,
             contentPadding = SecondaryContentPadding,

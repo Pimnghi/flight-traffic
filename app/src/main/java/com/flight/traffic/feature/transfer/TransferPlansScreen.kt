@@ -4,7 +4,7 @@ import com.flight.traffic.domain.model.routeDisplayName
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.flight.traffic.ui.secondaryScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,7 +71,8 @@ internal fun TransferPlansScreen(
                 }
             }
             key(selected) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = listPadding.calculateBottomPadding())) {
+                val bottom = listPadding.calculateBottomPadding()
+                Column(Modifier.secondaryScroll(underHeader = plans.size == 1).padding(bottom = bottom)) {
                     Surface(shape = MaterialTheme.shapes.large) {
                         Column(Modifier.testTag("planMetrics").semantics(mergeDescendants = true) {}) {
                             SettingValueRow("预计时间", "${plan.minutes} 分钟")

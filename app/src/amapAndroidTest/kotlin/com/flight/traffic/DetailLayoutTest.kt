@@ -55,10 +55,13 @@ class DetailLayoutTest {
         val page = compose.onNodeWithTag("safePage").getUnclippedBoundsInRoot()
         val switch = compose.onNodeWithContentDescription("切换方向")
         val show = compose.onNodeWithContentDescription("查看线路地图")
+        val back = compose.onNodeWithContentDescription("返回").getUnclippedBoundsInRoot()
         for (button in listOf(switch, show)) {
             button.assertWidthIsEqualTo(40.dp).assertHeightIsEqualTo(40.dp)
-            val bottom = button.getUnclippedBoundsInRoot().bottom
-            org.junit.Assert.assertEquals(8f, (page.bottom - bottom).value, 0.5f)
+            val bounds = button.getUnclippedBoundsInRoot()
+            val topOffset = (back.top + back.bottom) / 2 - page.top
+            val bottomOffset = page.bottom - (bounds.top + bounds.bottom) / 2
+            org.junit.Assert.assertEquals(topOffset.value, bottomOffset.value, 0.5f)
         }
         org.junit.Assert.assertTrue(switch.getUnclippedBoundsInRoot().right < show.getUnclippedBoundsInRoot().left)
         switch.performClick()

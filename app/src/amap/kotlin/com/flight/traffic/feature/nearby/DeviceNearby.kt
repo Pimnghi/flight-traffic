@@ -11,11 +11,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.flight.traffic.feature.settings.SettingsGroupGap
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.flight.traffic.ui.SecondaryLazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.flight.traffic.ui.secondaryScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -120,7 +119,7 @@ internal fun NearbyContent(
     NearbyPage(loading, state is NearbyStatus.Ready, map, locate, { map = !map }, onBack) { listPadding ->
         when (val status = state) {
             is NearbyStatus.Ready -> key(status) { NearbyResults(status, map, listPadding) { map = true } }
-            else -> Column(Modifier.verticalScroll(rememberScrollState()).padding(listPadding),
+            else -> Column(Modifier.secondaryScroll().padding(listPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (status) {
                     is NearbyStatus.SearchError -> Text(status.failure.description())
@@ -187,9 +186,10 @@ private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, listPadding: P
         }
     }
     if (data.stops.isEmpty()) Text("该范围内未检索到珠海公交站点", Modifier.padding(SecondaryContentPadding))
-    LazyColumn(
+    SecondaryLazyColumn(
         modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
         state = list,
+        underHeader = !map,
         contentPadding = listPadding,
         verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
     ) {
