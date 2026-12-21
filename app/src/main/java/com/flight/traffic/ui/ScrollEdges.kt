@@ -39,6 +39,8 @@ private fun headerOverlap(underHeader: Boolean): Dp {
     return with(LocalDensity.current) { (height / 2).toDp() }
 }
 
+internal val MapListGap = 16.dp
+
 @Composable
 internal fun SecondaryLazyColumn(
     modifier: Modifier = Modifier,
@@ -46,9 +48,10 @@ internal fun SecondaryLazyColumn(
     contentPadding: PaddingValues = SecondaryContentPadding,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     underHeader: Boolean = true,
+    underMap: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
-    val overlap = headerOverlap(underHeader)
+    val overlap = if (underMap) MapListGap else headerOverlap(underHeader)
     LazyColumn(
         modifier = modifier.scrollUnderHeader(state, overlap),
         state = state,

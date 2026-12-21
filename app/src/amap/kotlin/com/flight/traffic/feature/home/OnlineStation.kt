@@ -2,6 +2,7 @@ package com.flight.traffic.feature.home
 
 import com.flight.traffic.domain.model.routeDisplayName
 import com.flight.traffic.feature.detail.DetailFavorite
+import com.flight.traffic.feature.detail.ExpandedMap
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -93,7 +94,7 @@ internal fun OnlineStation(
     ) { listPadding ->
         val latitude = stop.latitude
         if (showMap && latitude != null) {
-            Box(Modifier.fillMaxWidth().fillMaxHeight(0.42f)) {
+            ExpandedMap {
                 StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
             }
         }
@@ -101,7 +102,7 @@ internal fun OnlineStation(
         SecondaryLazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("stationList"),
             state = scroll,
-            underHeader = !(showMap && latitude != null),
+            underMap = showMap && latitude != null,
             contentPadding = listPadding,
         ) {
             item {
@@ -166,7 +167,7 @@ internal fun OnlineStation(
 @Composable
 internal fun CachedStationMap(stop: BusStop) {
     val latitude = stop.latitude ?: return
-    Box(Modifier.fillMaxWidth().height(240.dp)) {
+    ExpandedMap {
         StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
     }
 }

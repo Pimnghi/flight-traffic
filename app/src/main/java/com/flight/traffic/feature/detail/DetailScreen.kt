@@ -68,30 +68,36 @@ internal fun DetailScreen(
             }
         },
     ) { listPadding ->
-        if (favorites.failed) FavoriteError(onReload)
-        Text(
-            stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        val updatedAt = when (state) {
-            is DetailState.Line -> state.detail.route.updatedAt
-            is DetailState.Station -> state.stop.updatedAt
-            else -> null
-        }
-        if (!demo && updatedAt != null) {
-            Text(android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", updatedAt).toString())
-            if (CachePolicy.stale(updatedAt)) Text("缓存时间较早或异常，建议联网更新")
-        }
         if (showMap && mappable && station != null) {
             com.flight.traffic.feature.home.CachedStationMap(station)
         }
+        val notices: @Composable () -> Unit = {
+            if (favorites.failed) FavoriteError(onReload)
+            Text(
+                stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            val updatedAt = when (state) {
+                is DetailState.Line -> state.detail.route.updatedAt
+                is DetailState.Station -> state.stop.updatedAt
+                else -> null
+            }
+            if (!demo && updatedAt != null) {
+                Text(android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", updatedAt).toString())
+                if (CachePolicy.stale(updatedAt)) Text("缓存时间较早或异常，建议联网更新")
+            }
+        }
+        val mapExpanded = showMap && mappable && station != null
+        if (!mapExpanded) notices()
         SecondaryLazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
             underHeader = false,
+            underMap = mapExpanded,
             contentPadding = listPadding,
             verticalArrangement = Arrangement.spacedBy(if (line) 0.dp else 8.dp),
         ) {
+            if (mapExpanded) item { notices() }
             when (state) {
                 DetailState.Loading -> Unit
                 DetailState.Missing, DetailState.Failed -> item {

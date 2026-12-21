@@ -36,6 +36,7 @@ import com.flight.traffic.data.remote.amap.*
 import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.*
 import com.flight.traffic.ui.SecondaryContentPadding
+import com.flight.traffic.feature.detail.ExpandedMap
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.feature.detail.DetailPage
 import com.flight.traffic.ui.HeaderIconButton
@@ -173,7 +174,7 @@ private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, listPadding: P
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var selected by remember { mutableIntStateOf(-1) }
-    if (map) Box(Modifier.fillMaxWidth().fillMaxHeight(0.44f)) {
+    if (map) ExpandedMap {
         NearbyMap(data, selected) { index ->
             selected = index
             scope.launch { list.scrollToItem(index) }
@@ -183,7 +184,7 @@ private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, listPadding: P
     SecondaryLazyColumn(
         modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
         state = list,
-        underHeader = !map,
+        underMap = map,
         contentPadding = listPadding,
         verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
     ) {

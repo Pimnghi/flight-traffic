@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -17,10 +20,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.ui.HeaderIconButton
+import com.flight.traffic.ui.MapListGap
 import com.flight.traffic.ui.actionBarBackdrop
 import com.flight.traffic.ui.primaryTitleHeightPx
 
 private val ActionSize = 40.dp
+private val LocalPageHeightPx = compositionLocalOf { 0 }
+
+@Composable
+internal fun ExpandedMap(content: @Composable () -> Unit) {
+    val pageHeight = LocalPageHeightPx.current
+    Box(Modifier.fillMaxWidth().layout { measurable, constraints ->
+        // The column has already measured the header, including any wrapped title.
+        val remaining = constraints.maxHeight
+        val height = (remaining - pageHeight / 2).coerceAtLeast(0)
+        val map = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+        layout(map.width, height) { map.place(0, 0) }
+    }) { content() }
+    Spacer(Modifier.height(MapListGap))
+}
 
 @Composable
 internal fun DetailPage(
@@ -41,9 +59,11 @@ internal fun DetailPage(
         with(LocalDensity.current) { pixels.toDp() }
     } else 0.dp
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().actionBarBackdrop(if (showActionBackdrop) barHeight else 0.dp)) {
-            com.flight.traffic.ui.LoadingPage(loading, header) {
-                content(PaddingValues(start = 16.dp, end = 16.dp, bottom = barHeight + 16.dp))
+        BoxWithConstraints(Modifier.fillMaxSize().actionBarBackdrop(if (showActionBackdrop) barHeight else 0.dp)) {
+            CompositionLocalProvider(LocalPageHeightPx provides constraints.maxHeight) {
+                com.flight.traffic.ui.LoadingPage(loading, header) {
+                    content(PaddingValues(start = 16.dp, end = 16.dp, bottom = barHeight + 16.dp))
+                }
             }
         }
         if (hasActions) {

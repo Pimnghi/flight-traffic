@@ -3,6 +3,7 @@ package com.flight.traffic.feature.home
 import com.flight.traffic.feature.detail.DetailFavorite
 import com.flight.traffic.feature.detail.StopNodeRow
 import com.flight.traffic.ui.DirectionText
+import com.flight.traffic.feature.detail.ExpandedMap
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -84,15 +85,18 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
             }
         },
     ) { listPadding ->
-        if (selected.error != null) {
-            Text(if (model.local && selected.offline && selected.data == null) "无法读取本地线路" else selected.error.description() +
-                if (selected.offline) " · 当前显示本地缓存" else "")
-            TextButton(onClick = { model.select(selected.route) }) { Text("重试") }
+        val notices: @Composable () -> Unit = {
+            if (selected.error != null) {
+                Text(if (model.local && selected.offline && selected.data == null) "无法读取本地线路" else selected.error.description() +
+                    if (selected.offline) " · 当前显示本地缓存" else "")
+                TextButton(onClick = { model.select(selected.route) }) { Text("重试") }
+            }
+            if (selected.data != null && !selected.cached) Text("本地缓存写入失败，暂时无法收藏")
         }
-        selected.data?.let { data ->
-            if (!selected.cached) Text("本地缓存写入失败，暂时无法收藏")
+        val data = selected.data
+        if (data == null) notices() else {
             key(data.detail.route.key, data.detail.route.updatedAt) {
-                LineBody(data, showMap, listPadding, selected.error == null && selected.cached, model::fromLine)
+                LineBody(data, showMap, listPadding, selected.error == null && selected.cached, notices, model::fromLine)
             }
         }
     }
@@ -104,6 +108,7 @@ private fun LineBody(
     showMap: Boolean,
     listPadding: PaddingValues,
     belowHeader: Boolean,
+    notices: @Composable () -> Unit,
     onStation: (BusStop) -> Unit,
 ) {
     val route = data.detail.route
@@ -112,7 +117,7 @@ private fun LineBody(
     val scope = rememberCoroutineScope()
     var selected by rememberSaveable { mutableIntStateOf(-1) }
     if (showMap) {
-        Box(Modifier.fillMaxWidth().fillMaxHeight(0.46f)) {
+        ExpandedMap {
             RouteMap(data, selected) { index ->
                 selected = index
                 scope.launch { list.scrollToItem(index + 1) }
@@ -122,11 +127,13 @@ private fun LineBody(
     SecondaryLazyColumn(
         Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("routeList"),
         state = list,
-        underHeader = belowHeader && !showMap,
+        underHeader = belowHeader,
+        underMap = showMap,
         contentPadding = listPadding,
     ) {
         // Keep the summary in one item so map marker i scrolls to list item i + 1.
         item {
+            notices()
             Column(Modifier.padding(bottom = SettingsGroupGap)) {
                 Text(
                     route.name.routeDisplayName(), Modifier.testTag("detailName").padding(horizontal = SettingsTextInset),
