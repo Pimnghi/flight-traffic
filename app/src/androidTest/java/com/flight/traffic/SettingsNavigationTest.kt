@@ -59,6 +59,19 @@ class SettingsNavigationTest {
         compose.waitUntil(5_000) {
             compose.onAllNodes(hasText("主题模式") and hasText("深色")).fetchSemanticsNodes().isNotEmpty()
         }
+        val black = compose.onNodeWithText("纯黑背景")
+        black.assertIsOff().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("纯黑背景") and isOn()).fetchSemanticsNodes().isNotEmpty() }
+        mode.performClick()
+        compose.onNode(hasText("浅色") and hasAnyAncestor(isPopup())).performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("主题模式") and hasText("浅色")).fetchSemanticsNodes().isNotEmpty()
+        }
+        black.assertIsDisplayed().assertIsOn().assertIsEnabled()
+        mode.performClick()
+        compose.onNode(hasText("深色") and hasAnyAncestor(isPopup())).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("纯黑背景") and isOn()).fetchSemanticsNodes().isNotEmpty() }
+        black.performClick()
         mode.performClick()
         compose.onNode(hasText("跟随系统") and hasAnyAncestor(isPopup())).performClick()
         compose.onNodeWithText("主题色").assertIsDisplayed()

@@ -111,7 +111,16 @@ internal fun SettingsDetail(
             when (section) {
                 SettingsSection.CITY -> Unit
                 SettingsSection.THEME -> {
-                    ThemeModeSelector(values.theme, model::theme)
+                    Column {
+                        Surface(shape = MaterialTheme.shapes.large) {
+                            Column {
+                                ThemeModeSelector(values.theme, model::theme)
+                                HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                                PreferenceRow(R.string.pure_black, values.pureBlack, model::pureBlack)
+                            }
+                        }
+                        CardNote(stringResource(R.string.pure_black_help))
+                    }
                     SettingsGroup(R.string.theme_color) {
                         Surface(shape = MaterialTheme.shapes.large) {
                             Box(Modifier.fillMaxWidth().padding(SettingsTextInset)) {
@@ -176,17 +185,22 @@ private fun SettingsColumn(
 private fun Preference(title: Int, hint: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
     Column {
         Surface(shape = MaterialTheme.shapes.large) {
-            Row(
-                Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange)
-                    .padding(horizontal = SettingsTextInset, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Switch(checked = checked, onCheckedChange = null)
-            }
+            PreferenceRow(title, checked, onChange)
         }
         CardNote(stringResource(hint))
+    }
+}
+
+@Composable
+private fun PreferenceRow(title: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = SettingsTextInset, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -402,7 +416,7 @@ private fun ThemeMode.label() = when (this) {
 private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        Surface(onClick = { expanded = true }, shape = MaterialTheme.shapes.large) {
+        Box(Modifier.clickable { expanded = true }) {
             SettingValueRow(stringResource(R.string.theme_mode), stringResource(selected.label()), showDropdown = true)
         }
         Box(Modifier.align(Alignment.BottomEnd)) {

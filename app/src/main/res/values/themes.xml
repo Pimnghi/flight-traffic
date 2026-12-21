@@ -2,7 +2,7 @@
 <resources>
 
     <color name="light_background">#F2F1F7</color>
-    <color name="dark_background">#010101</color>
+    <color name="dark_background">#121212</color>
     <color name="launch_surface">@color/light_background</color>
     <style name="Theme.FLightTraffic" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/launch_surface</item>

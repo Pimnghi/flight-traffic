@@ -18,10 +18,11 @@ fun FLightTrafficTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     presetColor: Int? = null,
+    pureBlack: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = trafficColors(darkTheme, dynamicColor, presetColor),
+        colorScheme = trafficColors(darkTheme, dynamicColor, presetColor, pureBlack),
         shapes = TrafficShapes,
         typography = Typography,
         content = content,

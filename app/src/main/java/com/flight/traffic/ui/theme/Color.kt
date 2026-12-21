@@ -17,14 +17,23 @@ import androidx.compose.ui.res.colorResource
 import com.flight.traffic.R
 
 @Composable
-internal fun trafficColors(dark: Boolean, dynamic: Boolean, presetColor: Int? = null): ColorScheme {
+internal fun trafficColors(
+    dark: Boolean,
+    dynamic: Boolean,
+    presetColor: Int? = null,
+    pureBlack: Boolean = false,
+): ColorScheme {
     val context = LocalContext.current
     val palette = if (dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
         if (dark) darkColorScheme() else lightColorScheme()
     }
-    val background = colorResource(if (dark) R.color.dark_background else R.color.light_background)
+    val background = when {
+        !dark -> colorResource(R.color.light_background)
+        pureBlack -> Color(0xFF010101)
+        else -> colorResource(R.color.dark_background)
+    }
     val card = if (dark) Color(0xFF1C1C1E) else Color.White
     val scheme = palette.copy(
         background = background,
@@ -34,7 +43,7 @@ internal fun trafficColors(dark: Boolean, dynamic: Boolean, presetColor: Int? = 
         surfaceContainerLowest = background,
     )
     if (dynamic || presetColor == null) return scheme
-    return remember(dark, presetColor) {
+    return remember(dark, presetColor, background) {
         val seed = Color(presetColor).copy(alpha = 1f)
         val primary = readableAccent(seed, dark)
         val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(seed.toArgb(), it) }

@@ -14,6 +14,7 @@ data class AppSettings(
     val dynamicColor: Boolean = true,
     val presetColor: Int = DEFAULT_PRESET,
     val floatingNavigation: Boolean = false,
+    val pureBlack: Boolean = false,
 ) {
     companion object {
         val DEFAULT_PRESET = 0xFF1976D2.toInt()

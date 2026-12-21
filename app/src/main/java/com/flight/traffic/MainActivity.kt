@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
             }
             FLightTrafficTheme(
                 darkTheme = dark,
+                pureBlack = settings.values.pureBlack,
                 dynamicColor = settings.values.dynamicColor,
                 presetColor = settings.values.presetColor,
             ) {

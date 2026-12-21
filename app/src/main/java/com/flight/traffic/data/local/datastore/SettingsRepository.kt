@@ -17,6 +17,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     private val city = stringPreferencesKey("default_city")
     private val theme = stringPreferencesKey("theme_mode")
+    private val pureBlack = booleanPreferencesKey("pure_black")
     private val dynamicColor = booleanPreferencesKey("dynamic_color")
     private val presetColor = intPreferencesKey("preset_color_argb")
     private val floatingNavigation = booleanPreferencesKey("floating_navigation")
@@ -33,6 +34,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             city = City.entries.find { it.code == values[city] } ?: City.ZHUHAI,
             theme = ThemeMode.entries.find { it.name == values[theme] } ?: ThemeMode.SYSTEM,
             floatingNavigation = values[floatingNavigation] ?: false,
+            pureBlack = values[pureBlack] ?: false,
             showRecent = values[recent] ?: true,
             showMapStops = values[mapStops] ?: true,
             dynamicColor = values[dynamicColor] ?: true,
@@ -46,6 +48,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setTheme(mode: ThemeMode) {
         store.edit { it[theme] = mode.name }
+    }
+
+    suspend fun setPureBlack(enabled: Boolean) {
+        store.edit { it[pureBlack] = enabled }
     }
 
     suspend fun setThemeColor(argb: Int?) {

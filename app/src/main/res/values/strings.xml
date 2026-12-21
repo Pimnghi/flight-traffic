@@ -42,6 +42,8 @@
     <string name="city_only">当前仅支持珠海市</string>
     <string name="theme_mode">主题模式</string>
     <string name="theme_color">主题色</string>
+    <string name="pure_black">纯黑背景</string>
+    <string name="pure_black_help">在深色模式下使用纯黑背景，适用于 OLED 和 AMOLED 屏幕。</string>
     <string name="color_default">默认配色</string>
     <string name="theme_style">外观</string>
     <string name="floating_navigation">使用悬浮导航栏</string>

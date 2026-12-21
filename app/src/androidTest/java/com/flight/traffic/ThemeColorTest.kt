@@ -96,9 +96,15 @@ class ThemeColorTest {
         compose.setContent {
             val context = LocalContext.current
             for (dark in listOf(false, true)) {
-                val background = if (dark) Color(0xFF010101) else Color(0xFFF2F1F7)
+                val background = if (dark) Color(0xFF121212) else Color(0xFFF2F1F7)
                 val card = if (dark) Color(0xFF1C1C1E) else Color.White
                 for (dynamic in listOf(false, true)) {
+                    FLightTrafficTheme(dark, dynamic, AppSettings.DEFAULT_PRESET, pureBlack = true) {
+                        val colors = MaterialTheme.colorScheme
+                        assertEquals(if (dark) Color(0xFF010101) else background, colors.background)
+                        assertEquals(colors.background, colors.surfaceContainerLowest)
+                        assertEquals(card, colors.surface)
+                    }
                     val expected = if (dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
                     } else {
