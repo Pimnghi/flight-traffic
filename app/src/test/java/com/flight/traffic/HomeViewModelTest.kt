@@ -13,7 +13,7 @@ class HomeViewModelTest {
     private val model = HomeViewModel(DefaultCityRepository())
 
     @Test
-    fun restoresQueryAndClearsItOnModeChange() {
+    fun restoresQueryAfterModeChange() {
         val saved = SavedStateHandle()
         fun restored() = HomeViewModel(DefaultCityRepository(), saved)
         val first = restored()
@@ -21,7 +21,7 @@ class HomeViewModelTest {
         first.editQuery("示例广场")
         assertEquals(first.uiState.value, restored().uiState.value)
         restored().selectMode(SearchMode.ROUTE)
-        assertEquals("", restored().uiState.value.query)
+        assertEquals("示例广场", restored().uiState.value.query)
     }
 
     @Test
@@ -40,12 +40,12 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun onlyChangingModeClearsInput() {
+    fun changingModePreservesInput() {
         model.editQuery("123")
         model.selectMode(SearchMode.ROUTE)
         assertEquals("123", model.uiState.value.query)
         model.selectMode(SearchMode.STOP)
         assertEquals(SearchMode.STOP, model.uiState.value.mode)
-        assertEquals("", model.uiState.value.query)
+        assertEquals("123", model.uiState.value.query)
     }
 }

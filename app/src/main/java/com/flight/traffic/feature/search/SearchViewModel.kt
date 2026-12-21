@@ -19,13 +19,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal const val RECENT_COUNT = 5
+internal const val RECENT_COUNT = 10
 private const val HISTORY_BATCH = 50
 
 internal interface SearchActions {
     val stationAddress: (suspend (GeoPoint) -> String?)?
     @androidx.compose.runtime.Composable
-    fun ResultsPage(kind: SearchKind, keyword: String, onBack: () -> Unit)
+    fun InlineResults(kind: SearchKind, keyword: String, request: Int)
     @androidx.compose.runtime.Composable
     fun SavedPage(key: TransitKey, onBack: () -> Unit)
 }

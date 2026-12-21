@@ -23,6 +23,9 @@ import com.flight.traffic.feature.settings.SettingsTextInset
 internal fun BottomSearchField(
     query: String,
     label: String,
+    modifier: Modifier = Modifier.padding(horizontal = 4.dp),
+    onSearch: () -> Unit = {},
+    trailing: (@Composable () -> Unit)? = null,
     onChange: (String) -> Unit,
 ) {
     val focus = LocalFocusManager.current
@@ -30,13 +33,16 @@ internal fun BottomSearchField(
     BasicTextField(
         value = query,
         onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(40.dp)
+        modifier = modifier.fillMaxWidth().height(40.dp)
             .background(colors.surface, CircleShape).semantics { contentDescription = label },
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.primary),
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        keyboardActions = KeyboardActions(onSearch = {
+            focus.clearFocus()
+            onSearch()
+        }),
         decorationBox = { input ->
             Row(
                 Modifier.fillMaxSize().padding(horizontal = SettingsTextInset),
@@ -48,6 +54,7 @@ internal fun BottomSearchField(
                     if (query.isEmpty()) Text(label, color = colors.onSurfaceVariant, maxLines = 1)
                     input()
                 }
+                trailing?.invoke()
             }
         },
     )

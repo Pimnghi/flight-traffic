@@ -7,8 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -23,12 +21,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.BuildConfig
 import com.flight.traffic.R
@@ -111,46 +107,29 @@ internal fun QueryField(
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
 ) {
-    val focus = LocalFocusManager.current
     val fieldFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val submit = {
-        if (state.canSearch) {
-            focus.clearFocus()
-            onSearch()
-        }
-    }
     val hint = if (state.mode == SearchMode.ROUTE) R.string.route_hint else R.string.stop_hint
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextField(
-            value = state.query,
-            onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus),
-            placeholder = { Text(stringResource(hint)) },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp)) },
-            singleLine = true,
-            shape = androidx.compose.foundation.shape.CircleShape,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
-            trailingIcon = if (state.query.isEmpty()) null else {
-                {
-                        val label = stringResource(R.string.clear_query)
-                        IconButton(
-                            onClick = {
-                                onQueryChange("")
-                                fieldFocus.requestFocus()
-                                keyboard?.show()
-                            },
-                            modifier = Modifier.semantics { contentDescription = label },
-                        ) { Text("×", style = MaterialTheme.typography.titleLarge) }
+        com.flight.traffic.ui.BottomSearchField(
+            query = state.query,
+            label = stringResource(hint),
+            modifier = Modifier.focusRequester(fieldFocus),
+            onSearch = { if (state.canSearch) onSearch() },
+            trailing = {
+                if (state.query.isNotEmpty()) {
+                    val label = stringResource(R.string.clear_query)
+                    IconButton(
+                        onClick = {
+                            onQueryChange("")
+                            fieldFocus.requestFocus()
+                            keyboard?.show()
+                        },
+                        modifier = Modifier.size(32.dp).semantics { contentDescription = label },
+                    ) { Text("×", style = MaterialTheme.typography.titleLarge) }
                 }
             },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { submit() }),
+            onChange = onQueryChange,
         )
         if (demo || !BuildConfig.WITH_AMAP) {
             Text(

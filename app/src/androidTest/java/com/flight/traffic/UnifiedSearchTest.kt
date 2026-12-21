@@ -139,7 +139,7 @@ class UnifiedSearchTest {
         waitNode(hasContentDescription("收藏")).performClick()
         waitNode(hasContentDescription("取消收藏"))
         waitNode(hasContentDescription("返回线路") and hasClickAction()).performClick()
-        compose.onNodeWithContentDescription("返回搜索页").performClick()
+        compose.onNodeWithContentDescription("返回搜索页").assertDoesNotExist()
         compose.onNodeWithContentDescription("返回首页").performClick()
         click("收藏")
         val route = runBlocking { repo.favoriteRoutes(network).single() }
@@ -158,7 +158,7 @@ class UnifiedSearchTest {
         waitNode(hasContentDescription("收藏")).performClick()
         waitNode(hasContentDescription("取消收藏"))
         waitNode(hasContentDescription("返回") and hasClickAction()).performClick()
-        compose.onNodeWithContentDescription("返回搜索页").performClick()
+        compose.onNodeWithContentDescription("返回搜索页").assertDoesNotExist()
         compose.onNodeWithContentDescription("返回首页").performClick()
         val stop = runBlocking { repo.favoriteStops(network).single() }
         click("收藏")

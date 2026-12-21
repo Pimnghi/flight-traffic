@@ -58,11 +58,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.flight.traffic.FLightTrafficApplication
 import com.flight.traffic.data.repository.SearchCatalog
 import com.flight.traffic.feature.search.SearchScreen
-import com.flight.traffic.feature.search.SearchResultsPage
+import com.flight.traffic.feature.search.SearchResults
 import com.flight.traffic.feature.search.HistoryScreen
 import com.flight.traffic.feature.search.SearchViewModel
 import androidx.navigation.compose.rememberNavController
@@ -199,10 +201,22 @@ private fun TrafficContent(
         }
     }
 
+    val submitted = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    fun resetSearch() {
+        submitted.value = 0
+        search.reset()
+    }
+
+    fun runSearch() {
+        val current = home.uiState.value
+        if (!current.canSearch) return
+        submitted.value++
+        if (online == null) search.submit(current.mode, current.query)
+    }
+
     fun submit() {
         focus.clearFocus()
-        search.reset()
-        nav.navigate("search/results") { launchSingleTop = true }
+        runSearch()
     }
 
     fun repeatSearch(item: HistoryEntry) {
@@ -336,7 +350,7 @@ private fun TrafficContent(
                         nav.navigate("nearby") { launchSingleTop = true }
                     },
                     onSearch = {
-                        search.reset()
+                        resetSearch()
                         nav.navigate("search") { launchSingleTop = true }
                     },
                 )
@@ -357,23 +371,37 @@ private fun TrafficContent(
             }
             composable("search") { page ->
                 val scope = rememberCoroutineScope()
+                val pending = remember { mutableStateOf<Job?>(null) }
                 SearchScreen(
                     showRecent = preferences.values.showRecent,
                     input = input,
                     state = state,
                     onBack = { nav.popBackStack() },
                     onMode = {
-                        if (it != input.mode) {
-                            search.reset()
+                        if (it != home.uiState.value.mode) {
+                            pending.value?.cancel()
+                            resetSearch()
+                            home.selectMode(it)
+                            runSearch()
                         }
-                        home.selectMode(it)
                     },
-                    onEdit = {
-                        search.reset()
-                        home.editQuery(it)
+                    onEdit = { text ->
+                        pending.value?.cancel()
+                        resetSearch()
+                        home.editQuery(text)
+                        if (text.isNotBlank()) {
+                            pending.value = scope.launch {
+                                delay(if (online == null) 180L else 300L)
+                                if (nav.currentBackStackEntry == page) runSearch()
+                            }
+                        }
                     },
-                    onSubmit = ::submit,
+                    onSubmit = {
+                        pending.value?.cancel()
+                        if (submitted.value == 0) submit() else focus.clearFocus()
+                    },
                     onRepeat = { item ->
+                        pending.value?.cancel()
                         scope.launch {
                             val target = search.catalog.recentTarget(item)
                             if (nav.currentBackStackEntry == page) {
@@ -386,27 +414,23 @@ private fun TrafficContent(
                         nav.navigate("search/history") { launchSingleTop = true }
                     },
                     onReload = search::refresh,
+                    results = if (submitted.value == 0) null else {
+                        {
+                            if (online != null) {
+                                online.InlineResults(input.mode, input.query, submitted.value)
+                            } else {
+                                LaunchedEffect(page) {
+                                    if (search.state.value.results == Results.Idle) search.submit(input.mode, input.query)
+                                }
+                                SearchResults(state, ::submit) { result ->
+                                    val kind = if (result.key is RouteKey) SearchKind.ROUTE else SearchKind.STOP
+                                    search.recordViewed(kind, result.title, result.key)
+                                    openDetail(result.key)
+                                }
+                            }
+                        }
+                    },
                 )
-            }
-            composable("search/results") { page ->
-                val back: () -> Unit = { nav.popBackStack() }
-                if (online != null) {
-                    online.ResultsPage(input.mode, input.query, back)
-                } else {
-                    LaunchedEffect(page) {
-                        if (search.state.value.results == Results.Idle) search.submit(input.mode, input.query)
-                    }
-                    SearchResultsPage(
-                        state = state,
-                        onBack = back,
-                        onSubmit = { search.submit(input.mode, input.query) },
-                        onDetail = { result ->
-                            val kind = if (result.key is RouteKey) SearchKind.ROUTE else SearchKind.STOP
-                            search.recordViewed(kind, result.title, result.key)
-                            openDetail(result.key)
-                        },
-                    )
-                }
             }
             composable("search/history") {
                 HistoryScreen(

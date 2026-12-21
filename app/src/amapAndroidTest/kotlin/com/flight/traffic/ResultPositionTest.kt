@@ -277,7 +277,7 @@ class ResultPositionTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         DatabaseHelper(context, null).use { db ->
             val model = LineViewModel(source, SQLiteTransitRepository(db), SearchKind.ROUTE)
-            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE, model::close) } }
+            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.ROUTE, inlineResults = true) } }
             compose.runOnIdle { model.open("测试") }
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("测试线路1-20"))
             compose.onNodeWithText("测试线路1-20").performClick()
@@ -285,7 +285,7 @@ class ResultPositionTest {
             compose.onNodeWithText("测试线路1-20").assertIsDisplayed()
             compose.onNodeWithText("下一页").performClick()
             compose.onNodeWithText("测试线路2-1").assertIsDisplayed()
-            compose.onNodeWithContentDescription("返回搜索页").performClick()
+            compose.onNodeWithContentDescription("返回搜索页").assertDoesNotExist()
         }
     }
 }

@@ -68,16 +68,15 @@ internal fun onlineSearch(repository: TransitRepository, history: SearchViewMode
                 if (BuildConfig.HAS_MAP_KEY) StationAddresses(app)::lookup else null
 
             @Composable
-            override fun ResultsPage(kind: SearchMode, keyword: String, onBack: () -> Unit) {
-                val model = viewModel {
+            override fun InlineResults(kind: SearchMode, keyword: String, request: Int) {
+                val model = viewModel(key = "inline-$kind") {
                     LineViewModel(AmapLineSearch(app), repository, kind, history::recordViewed)
                 }
-                LaunchedEffect(model) {
-                    if (model.state.value == LineState.Closed) {
-                        model.open(keyword, localOnly = !BuildConfig.HAS_MAP_KEY)
-                    }
+                DisposableEffect(model, keyword, request) {
+                    model.open(keyword, localOnly = !BuildConfig.HAS_MAP_KEY)
+                    onDispose { model.close() }
                 }
-                OnlineDialogs(model, kind, onBack, stationAddress)
+                OnlineDialogs(model, kind, stationAddress = stationAddress, inlineResults = true)
             }
 
             @Composable
@@ -112,6 +111,7 @@ internal fun OnlineDialogs(
     mode: SearchMode,
     onBack: (() -> Unit)? = null,
     stationAddress: (suspend (GeoPoint) -> String?)? = null,
+    inlineResults: Boolean = false,
 ) {
     val station by model.station.collectAsStateWithLifecycle()
     val selected by model.detail.collectAsStateWithLifecycle()
@@ -140,32 +140,38 @@ internal fun OnlineDialogs(
                 }
             }
             // A saved detail is the root page, including while its cache is loading.
-            val rootDepth = if (current.direct) 1 else 0
-            val nestedBack = if (page.depth > rootDepth) page.back(model, model::close) else null
-            val pages: @Composable (() -> Unit) -> Unit = { exit ->
-                AnimatedContent(
-                    targetState = page,
-                    modifier = Modifier.fillMaxSize(),
-                    contentKey = { it.depth.coerceAtLeast(rootDepth) },
-                    transitionSpec = {
-                        val direction = if (targetState.depth > initialState.depth) 1 else -1
-                        slideInHorizontally(tween(PAGE_SLIDE_MS)) { it * direction } togetherWith
-                            slideOutHorizontally(tween(PAGE_SLIDE_MS)) { -it * direction }
-                    },
-                    label = "SearchDetails",
-                ) { screen ->
-                    render(screen, if (screen.depth > rootDepth) screen.back(model, exit) else exit)
-                }
+            if (inlineResults) {
+                LineResults(current, model, scroll, model::close, addresses, center, embedded = true)
             }
-            if (onBack == null) {
-                SlidingPageDialog(model::close, onNestedBack = nestedBack) { close ->
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        Box(Modifier.safeDrawingPadding()) { pages(close) }
+            if (!inlineResults || page.depth > 0) {
+                val rootDepth = if (current.direct || inlineResults) 1 else 0
+                val nestedBack = if (page.depth > rootDepth) page.back(model, model::close) else null
+                val pages: @Composable (() -> Unit) -> Unit = { exit ->
+                    AnimatedContent(
+                        targetState = page,
+                        modifier = Modifier.fillMaxSize(),
+                        contentKey = { it.depth.coerceAtLeast(rootDepth) },
+                        transitionSpec = {
+                            val direction = if (targetState.depth > initialState.depth) 1 else -1
+                            slideInHorizontally(tween(PAGE_SLIDE_MS)) { it * direction } togetherWith
+                                slideOutHorizontally(tween(PAGE_SLIDE_MS)) { -it * direction }
+                        },
+                        label = "SearchDetails",
+                    ) { screen ->
+                        render(screen, if (screen.depth > rootDepth) screen.back(model, exit) else exit)
                     }
                 }
-            } else {
-                BackHandler(enabled = nestedBack != null, onBack = nestedBack ?: onBack)
-                pages(onBack)
+                if (onBack == null) {
+                    val dismiss = if (inlineResults) page.back(model, model::close) else model::close
+                    SlidingPageDialog(dismiss, onNestedBack = nestedBack) { close ->
+                        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                            Box(Modifier.safeDrawingPadding()) { pages(close) }
+                        }
+                    }
+                } else {
+                    BackHandler(enabled = nestedBack != null, onBack = nestedBack ?: onBack)
+                    pages(onBack)
+                }
             }
         }
     }
@@ -202,6 +208,7 @@ private fun LineResults(
     onBack: () -> Unit,
     addresses: StationAddressState?,
     center: GeoPoint?,
+    embedded: Boolean = false,
 ) {
     val failure = query.failure
     val result = query.result
@@ -213,7 +220,7 @@ private fun LineResults(
     }
     val loading = result == null && failure == null && !query.cacheFailed
     LoadingPage(loading, header = {
-        when (query.savedKey) {
+        if (!embedded) when (query.savedKey) {
             is RouteKey -> TrafficHeader(stringResource(R.string.line_detail), onBack)
             is StopKey -> TrafficHeader(stringResource(R.string.station_detail), onBack)
             null -> TrafficHeader(stringResource(R.string.search_results), onBack, "返回搜索页")
@@ -222,6 +229,7 @@ private fun LineResults(
         SecondaryLazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxWidth().weight(1f),
             state = scroll,
+            underHeader = !embedded,
             contentPadding = SecondaryContentPadding,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

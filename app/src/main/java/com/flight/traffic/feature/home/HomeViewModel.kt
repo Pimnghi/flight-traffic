@@ -33,8 +33,7 @@ class HomeViewModel(
     fun selectMode(mode: SearchMode) {
         if (mutableState.value.mode == mode) return
         saved["mode"] = mode.name
-        saved["query"] = ""
-        mutableState.update { it.copy(mode = mode, query = "") }
+        mutableState.update { it.copy(mode = mode) }
     }
 
     fun editQuery(query: String) {

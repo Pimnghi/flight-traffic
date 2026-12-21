@@ -46,6 +46,7 @@ internal fun SearchScreen(
     onRepeat: (HistoryEntry) -> Unit,
     onAllHistory: () -> Unit,
     onReload: () -> Unit,
+    results: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         TrafficHeader(stringResource(R.string.search_title), onBack, stringResource(R.string.back_home)) {
@@ -61,12 +62,20 @@ internal fun SearchScreen(
                 )
             }
         }
+        Box(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+            QueryField(input, state.demo, onEdit, onSubmit)
+        }
+        Spacer(Modifier.height(12.dp))
+        if (results != null) {
+            results()
+            return@Column
+        }
         SecondaryLazyColumn(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = SecondaryContentPadding,
+            underHeader = false,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { QueryField(input, state.demo, onEdit, onSubmit) }
             if (state.demo) item { Text(stringResource(R.string.demo_help), style = MaterialTheme.typography.bodyMedium) }
             if (!showRecent) return@SecondaryLazyColumn
             if (state.historyFailed) {
@@ -93,18 +102,16 @@ internal fun SearchScreen(
 }
 
 @Composable
-internal fun SearchResultsPage(
+internal fun SearchResults(
     state: SearchState,
-    onBack: () -> Unit,
     onSubmit: () -> Unit,
     onDetail: (SearchResult) -> Unit,
 ) {
-    LoadingPage(state.results == Results.Loading, header = {
-        TrafficHeader(stringResource(R.string.search_results), onBack, "返回搜索页")
-    }) {
+    LoadingPage(state.results == Results.Loading, header = {}) {
         SecondaryLazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize(),
             contentPadding = SecondaryContentPadding,
+            underHeader = false,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (state.demo) item { Text(stringResource(R.string.demo_notice), color = MaterialTheme.colorScheme.primary) }
