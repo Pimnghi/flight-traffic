@@ -1,30 +1,33 @@
 package com.flight.traffic.feature.transfer
 
-import androidx.compose.foundation.clickable
-import com.flight.traffic.ui.secondaryScroll
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import com.flight.traffic.ui.*
+import com.flight.traffic.feature.detail.DetailPage
+import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
+import com.flight.traffic.feature.nearby.NearbyMessage
+import com.flight.traffic.feature.nearby.NearbyRow
+import com.flight.traffic.domain.repository.NearbyStatus
 import com.flight.traffic.feature.settings.SettingsGroup
 import com.flight.traffic.feature.settings.CardNote
 import com.flight.traffic.feature.settings.SettingsGroupGap
 import com.flight.traffic.feature.settings.SettingsTextInset
-import com.flight.traffic.ui.HeaderIconButton
-import com.flight.traffic.ui.SecondaryContentPadding
-import com.flight.traffic.ui.TrafficHeader
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.flight.traffic.domain.model.duplicateNames
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.flight.traffic.ui.MenuChevron
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,9 +38,30 @@ internal fun TransferScreen(
     model: TransferViewModel,
     demo: Boolean,
     onBack: () -> Unit,
-    position: @Composable () -> Unit = {},
+    nearby: (@Composable (content: @Composable (NearbyStatus, () -> Unit) -> Unit) -> Unit)? = null,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    BackHandler(enabled = state.picking != null) { model.choose(null) }
+    AnimatedContent(
+        targetState = state,
+        contentKey = { it.picking },
+        transitionSpec = {
+            val direction = if (targetState.picking == null) -1 else 1
+            slideInHorizontally(tween(PAGE_SLIDE_MS)) { it * direction } togetherWith
+                slideOutHorizontally(tween(PAGE_SLIDE_MS)) { -it * direction }
+        },
+        label = "TransferPicker",
+    ) { page ->
+        when {
+            page.picking == null -> TransferForm(model, page, demo, onBack)
+            nearby == null -> StationPicker(model, page, demo)
+            else -> nearby { status, locate -> StationPicker(model, page, demo, status, locate) }
+        }
+    }
+}
+
+@Composable
+private fun TransferForm(model: TransferViewModel, state: TransferState, demo: Boolean, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TrafficHeader(stringResource(R.string.transfer_title), onBack) {
             Box(Modifier.padding(end = 4.dp)) {
@@ -79,59 +103,98 @@ internal fun TransferScreen(
             }
         }
     }
-    val picking = state.picking ?: return
+}
+
+@Composable
+private fun StationPicker(
+    model: TransferViewModel,
+    state: TransferState,
+    demo: Boolean,
+    nearby: NearbyStatus? = null,
+    locate: () -> Unit = {},
+) {
+    val title = if (state.picking == Endpoint.START) R.string.select_start else R.string.select_end
+    val showNearby = nearby != null && state.query.isBlank()
     val duplicates = remember(state.matches) { state.matches.duplicateNames() }
-    AlertDialog(
-        onDismissRequest = { model.choose(null) },
-        title = { Text(stringResource(if (picking == Endpoint.START) R.string.select_start else R.string.select_end)) },
-        text = {
-            val focus = LocalFocusManager.current
-            Column {
-                position()
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item {
-                        OutlinedTextField(
-                            value = state.query,
-                            onValueChange = model::filter,
-                            label = { Text(stringResource(R.string.stop_hint)) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = {
-                                focus.clearFocus()
-                                if (model.available && state.query.isNotBlank() && !state.loading) model.search()
-                            }),
-                        )
-                        if (model.available) {
-                            TextButton(onClick = { focus.clearFocus(); model.search() },
-                                enabled = state.query.isNotBlank() && !state.loading) { Text("搜索珠海站点") }
-                        } else Text(stringResource(if (demo) R.string.demo_notice else R.string.pick_hint))
-                    }
-                    items(state.matches) { stop ->
-                        Column(Modifier.fillMaxWidth().testTag("transferChoice").clickable { model.choose(stop) }.padding(vertical = 10.dp)) {
-                            Text(stop.name, style = MaterialTheme.typography.titleMedium)
-                            if (model.available && stop.name in duplicates) Text(stringResource(R.string.duplicate_station, stop.key.id))
-                            if (model.available) Text(stringResource(R.string.coordinates, stop.latitude!!, stop.longitude!!))
-                            else if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
+    val list = rememberLazyListState()
+    Box(Modifier.fillMaxSize().imePadding()) {
+        DetailPage(
+            header = { TrafficHeader(stringResource(title), { model.choose(null) }) },
+            mapLabel = "",
+            loading = (showNearby && nearby == NearbyStatus.Loading) || (state.loading && state.matches.isEmpty()),
+            startAction = {
+                BottomSearchField(
+                    query = state.query,
+                    label = stringResource(R.string.stop_hint),
+                ) {
+                    model.filter(it)
+                    list.requestScrollToItem(0)
+                }
+            },
+        ) { padding ->
+            SecondaryLazyColumn(
+                modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
+                state = list,
+                contentPadding = padding,
+                verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
+            ) {
+                if (showNearby && nearby != null) {
+                    if (nearby is NearbyStatus.Ready && nearby.stops.isNotEmpty()) {
+                        items(nearby.stops) { row -> NearbyRow(row) { model.choose(row.stop) } }
+                    } else {
+                        item {
+                            Column(Modifier.padding(horizontal = SettingsTextInset)) {
+                                NearbyMessage(nearby)
+                                if (nearby != NearbyStatus.Unavailable) {
+                                    TextButton(onClick = locate) { Text(stringResource(R.string.reload)) }
+                                }
+                            }
                         }
                     }
-                    when {
-                        state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                        state.failed -> item {
-                            Text(stringResource(R.string.search_failed) + state.errorCode.suffix(), color = MaterialTheme.colorScheme.error)
+                    return@SecondaryLazyColumn
+                }
+                if (!model.available) item {
+                    CardNote(stringResource(if (demo) R.string.demo_notice else R.string.pick_hint))
+                }
+                items(state.matches) { stop ->
+                    Surface(
+                        onClick = { model.choose(stop) },
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth().testTag("transferChoice"),
+                    ) {
+                        Column(Modifier.padding(SettingsTextInset)) {
+                            Text(stop.name, style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary)
+                            if (model.available && stop.name in duplicates) {
+                                Text(stringResource(R.string.duplicate_station, stop.key.id))
+                            }
+                            if (model.available) {
+                                Text(stringResource(R.string.coordinates, stop.latitude!!, stop.longitude!!),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
+                        }
+                    }
+                }
+                when {
+                    state.loading -> item { Box(Modifier.fillMaxWidth(), Alignment.Center) { CircularProgressIndicator() } }
+                    state.failed -> item {
+                        Column {
+                            CardNote(stringResource(R.string.search_failed) + state.errorCode.suffix(), MaterialTheme.colorScheme.error)
                             TextButton(onClick = if (state.hasMore) model::loadMore else model::search) {
                                 Text(stringResource(R.string.reload))
                             }
                         }
-                        state.hasMore -> item {
-                            TextButton(onClick = model::loadMore) { Text(stringResource(R.string.more_stations)) }
-                        }
-                        state.searched && state.matches.isEmpty() -> item { Text(stringResource(R.string.no_results)) }
                     }
+                    state.hasMore -> item(key = "nextPage") {
+                        Spacer(Modifier.height(1.dp))
+                        LaunchedEffect(state.query, state.loadedPage) { model.loadMore() }
+                    }
+                    state.searched && state.matches.isEmpty() -> item { CardNote(stringResource(R.string.no_results)) }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = { model.choose(null) }) { Text(stringResource(R.string.cancel)) } },
-    )
+        }
+    }
 }
 
 private fun Int?.suffix() = this?.let { "（高德错误码 $it）" }.orEmpty()

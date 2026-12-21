@@ -94,13 +94,14 @@ class RecoveryTest {
         )
         val first = station("a", 22.2)
         val second = station("b", 22.3)
+        val firstPage = List(20) { station("platform-$it", 22.2 + it * 0.001) } + first
         val pages = mutableListOf<Int>()
         val source = object : LineSearch {
             override suspend fun search(city: City, keyword: String, page: Int) = error("不应查询线路")
             override suspend fun detail(route: BusRoute) = error("不应查询详情")
             override suspend fun stations(city: City, keyword: String, page: Int): StationPage {
                 pages += page
-                if (page == 1) return StationPage(listOf(first), true)
+                if (page == 1) return StationPage(firstPage, true)
                 if (pages.size == 2) throw LineFailure(LineIssue.NETWORK)
                 return StationPage(listOf(first, second), false)
             }
@@ -109,16 +110,36 @@ class RecoveryTest {
             val catalog = SearchCatalog(SQLiteTransitRepository(db), network, false)
             val model = TransferViewModel(catalog, TransitPlanner { _, _ -> emptyList() }, online = source)
             compose.runOnUiThread {
-                compose.activity.setContent { FLightTrafficTheme { TransferScreen(model, demo = false, onBack = {}) } }
+                compose.activity.setContent {
+                    FLightTrafficTheme {
+                        TransferScreen(model, demo = false, onBack = {}) { content ->
+                            content(NearbyStatus.Ready(listOf(NearbyStop(first.stop, 120, emptyList())))) {}
+                        }
+                    }
+                }
             }
             compose.onNodeWithText("选择起点站").performClick()
+            compose.onNodeWithText("使用当前位置").assertDoesNotExist()
+            compose.onNodeWithText("约 120 米").performClick()
+            compose.onNodeWithText("选择终点站").performClick()
+            compose.onNodeWithContentDescription("返回").performClick()
+            compose.onNodeWithText("测试广场").performClick()
             compose.onNode(hasSetTextAction()).performTextInput("测试")
-            compose.onNodeWithText("搜索珠海站点").performClick()
-            compose.onNodeWithText("加载更多站点").performScrollTo().performClick()
-            compose.onAllNodesWithTag("transferChoice").assertCountEquals(1)
+            compose.onNodeWithText("约 120 米").assertDoesNotExist()
+            compose.onNode(hasSetTextAction()).performTextClearance()
+            compose.onNodeWithText("约 120 米").assertIsDisplayed()
+            compose.onNode(hasSetTextAction()).performTextInput("测")
+            compose.waitUntil(5_000) { model.state.value.matches.size == firstPage.size }
+            compose.runOnIdle { assertEquals(listOf(1), pages) }
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(firstPage.lastIndex)
+            compose.waitUntil(5_000) { model.state.value.failed }
+            assertEquals(firstPage.size, model.state.value.matches.size)
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(firstPage.size)
             compose.onNodeWithText("重新加载").performScrollTo().performClick()
             compose.onNodeWithText("加载更多站点").assertDoesNotExist()
-            compose.onAllNodesWithTag("transferChoice").assertCountEquals(2)[1].performClick()
+            compose.waitUntil(5_000) { model.state.value.matches.size == firstPage.size + 1 }
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(firstPage.size)
+            compose.onAllNodesWithTag("transferChoice").onLast().performClick()
             compose.runOnIdle {
                 assertEquals(listOf(1, 2, 2), pages)
                 assertEquals(second.stop, model.state.value.start)

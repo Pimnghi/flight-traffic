@@ -324,10 +324,8 @@ class HomeScreenTest {
         }
         compose.onNodeWithText("示例公园").performClick()
         compose.onNodeWithText("选择终点站").performClick()
-        compose.waitUntil(5_000) {
-            compose.onAllNodesWithText("示例公园").fetchSemanticsNodes().size == 2
-        }
-        compose.onAllNodesWithText("示例公园")[1].performClick()
+        awaitText("示例公园")
+        compose.onNodeWithText("示例公园").performClick()
         awaitText("起点和终点不能是同一站")
         compose.onAllNodesWithText("示例公园")[1].performClick()
         awaitText("测试站")

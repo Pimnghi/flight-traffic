@@ -1,6 +1,7 @@
 package com.flight.traffic
 
 import com.flight.traffic.data.remote.amap.distanceMeters
+import com.flight.traffic.data.remote.amap.isTransitEndpoint
 import com.flight.traffic.data.remote.amap.isZhuhaiDistrict
 import com.flight.traffic.data.remote.amap.nearbyRows
 import com.flight.traffic.domain.model.BusStop
@@ -22,6 +23,18 @@ class NearbyDistanceTest {
     }
 
     private val center = GeoPoint(22.25, 113.5)
+
+    @Test
+    fun acceptsNearbyAndSearchedStationsForZhuhaiTransit() {
+        fun stop(source: String, city: String = "440400") =
+            BusStop(StopKey(Network(city, source), "a"), "测试站", 1, 22.25, 113.5)
+
+        assertEquals(true, stop("amap-poi").isTransitEndpoint())
+        assertEquals(true, stop("amap").isTransitEndpoint())
+        assertEquals(false, stop("amap-poi", "442000").isTransitEndpoint())
+        assertEquals(false, stop("device").isTransitEndpoint())
+        assertEquals(false, stop("amap").copy(latitude = null, longitude = null).isTransitEndpoint())
+    }
 
     @Test
     fun straightLineDistanceInMeters() {

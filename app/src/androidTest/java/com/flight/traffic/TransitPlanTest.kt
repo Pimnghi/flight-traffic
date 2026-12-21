@@ -31,7 +31,7 @@ class TransitPlanTest {
     private fun pick(label: String, keyword: String) {
         click(label)
         compose.onNode(hasSetTextAction()).performTextReplacement(keyword)
-        click("搜索珠海站点")
+        compose.onNode(hasSetTextAction()).performImeAction()
         compose.onNodeWithText("同意并查询").assertDoesNotExist()
         waitFor(hasTestTag("transferChoice"))
         compose.onAllNodesWithTag("transferChoice")[0].performClick()
@@ -43,20 +43,6 @@ class TransitPlanTest {
             .joinToString(" ") { it.text }
         InstrumentationRegistry.getInstrumentation().sendStatus(2, android.os.Bundle().apply { putString(tag, value) })
         return value
-    }
-
-    @Test
-    fun positionIsAvailableInBothPickers() {
-        assumeTrue(BuildConfig.HAS_MAP_KEY)
-        waitFor(hasText("换乘"))
-        click("换乘")
-        compose.onNodeWithText("使用当前位置").assertDoesNotExist()
-        compose.onNodeWithText("选择终点站").performClick()
-        compose.onNodeWithText("使用当前位置").assertIsDisplayed()
-        compose.onNodeWithText("取消").performClick()
-        compose.onNodeWithText("选择起点站").assertIsDisplayed().performClick()
-        compose.onNodeWithText("使用当前位置").assertIsDisplayed()
-        compose.onNodeWithText("搜索珠海站点").assertIsNotEnabled()
     }
 
     @Test
@@ -92,9 +78,8 @@ class TransitPlanTest {
         compose.onNodeWithContentDescription("返回方案").performClick()
         compose.onNodeWithContentDescription("返回换乘").performClick()
         compose.onAllNodesWithText("香洲", substring = true)[0].performClick()
-        compose.onNodeWithText("使用当前位置").performScrollTo().performClick()
-        compose.onNodeWithText("同意并定位").assertDoesNotExist()
-        waitFor(hasText("当前位置（模拟位置）"))
+        waitFor(hasTestTag("nearbyName"))
+        compose.onAllNodesWithTag("nearbyName")[0].performClick()
         click("查询换乘方案")
         report("planMetrics")
         compose.onNodeWithText("时间为行程估算", substring = true).assertDoesNotExist()

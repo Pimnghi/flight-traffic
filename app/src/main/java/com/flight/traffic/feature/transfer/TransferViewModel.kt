@@ -87,7 +87,7 @@ class TransferViewModel(
             it.copy(query = query, loading = false, failed = false, matches = emptyList(),
                 searched = false, loadedPage = 0, hasMore = false, errorCode = null)
         }
-        if (online == null) search()
+        loadPage(1, debounce = query.isNotBlank())
     }
 
     fun search() = loadPage(1)
@@ -97,7 +97,7 @@ class TransferViewModel(
         if (state.hasMore && !state.loading) loadPage(state.loadedPage + 1)
     }
 
-    private fun loadPage(page: Int) {
+    private fun loadPage(page: Int, debounce: Boolean = false) {
         val current = mutable.value
         if (current.picking == null) return
         val query = current.query.trim()
@@ -107,7 +107,7 @@ class TransferViewModel(
         mutable.value = base.copy(loading = true, failed = false, errorCode = null, searched = true)
         job = viewModelScope.launch {
             try {
-                if (online == null && query.isNotBlank()) delay(180)
+                if (debounce) delay(if (online == null) 180L else 300L)
                 val response = online?.stations(City.ZHUHAI, query, page)
                 val matches = response?.stations?.map { it.stop }?.filter { it.latitude != null }
                     ?: catalog.stops(query)

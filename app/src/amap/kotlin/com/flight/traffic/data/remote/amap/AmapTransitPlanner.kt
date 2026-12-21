@@ -13,13 +13,19 @@ import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+// Both station search and nearby POIs provide GCJ-02 coordinates, with distinct ID namespaces.
+internal fun BusStop.isTransitEndpoint(): Boolean =
+    key.network.city == City.ZHUHAI.code &&
+        (key.network.source == "amap" || key.network.source == "amap-poi") &&
+        latitude != null && longitude != null
+
 internal class AmapTransitPlanner(private val app: Context) : TransitPlanner {
     override suspend fun plan(start: BusStop, end: BusStop) = withContext(Dispatchers.IO) {
         try {
             prepareSearch(app)
             val city = City.ZHUHAI.code
             fun BusStop.coordinate(): LatLonPoint {
-                require(key.network.city == city && key.network.source in setOf("amap", "device"))
+                require(isTransitEndpoint())
                 return LatLonPoint(requireNotNull(latitude), requireNotNull(longitude))
             }
             val endpoints = RouteSearchV2.FromAndTo(start.coordinate(), end.coordinate())

@@ -62,8 +62,32 @@ internal fun openLocationSettings(context: Context, permission: Boolean): Boolea
 
 @Composable
 internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
+    DeviceLocation(model) { state, requesting, locate ->
+        if (state == NearbyStatus.Unavailable) {
+            Column(Modifier.fillMaxSize()) {
+                TrafficHeader(stringResource(R.string.nearby), onBack)
+                Text(
+                    if (BuildConfig.HAS_MAP_KEY) "设备不支持定位，可返回首页按站名查询。" else "未配置高德 Android Key",
+                    Modifier.padding(SecondaryContentPadding),
+                )
+            }
+        } else {
+            NearbyContent(state, onBack, requesting, locate)
+        }
+    }
+}
+
+@Composable
+internal fun DeviceLocation(
+    model: NearbyViewModel,
+    content: @Composable (NearbyStatus, Boolean, () -> Unit) -> Unit,
+) {
     val context = LocalContext.current
     val supported = remember(context) { context.supportsLocation() }
+    if (!supported || !BuildConfig.HAS_MAP_KEY) {
+        content(NearbyStatus.Unavailable, false) {}
+        return
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state by model.state.collectAsStateWithLifecycle()
     var requesting by remember { mutableStateOf(false) }
@@ -79,7 +103,7 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
         }
     }
     LaunchedEffect(lifecycle) {
-        if (supported && BuildConfig.HAS_MAP_KEY) lifecycle.withResumed { locate() }
+        lifecycle.withResumed { locate() }
     }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
@@ -93,17 +117,7 @@ internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
             model.stop()
         }
     }
-    if (supported && BuildConfig.HAS_MAP_KEY) {
-        NearbyContent(state, onBack, requesting, ::locate)
-    } else {
-        Column(Modifier.fillMaxSize()) {
-            TrafficHeader(stringResource(R.string.nearby), onBack)
-            Text(
-                if (!supported) "设备不支持定位，可返回首页按站名查询。" else "未配置高德 Android Key",
-                Modifier.padding(SecondaryContentPadding),
-            )
-        }
-    }
+    content(state, requesting, ::locate)
 }
 
 @Composable
