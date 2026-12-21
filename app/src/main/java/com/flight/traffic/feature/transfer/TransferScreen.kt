@@ -10,6 +10,7 @@ import com.flight.traffic.ui.*
 import com.flight.traffic.feature.detail.DetailPage
 import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import com.flight.traffic.feature.nearby.NearbyMessage
+import com.flight.traffic.feature.nearby.LocationPrompt
 import androidx.compose.foundation.clickable
 import com.flight.traffic.ui.StationText
 import com.flight.traffic.ui.StationAddressState
@@ -141,6 +142,10 @@ private fun StationPicker(
                 }
             },
         ) { padding ->
+            if (showNearby && (nearby == NearbyStatus.LocationDisabled || nearby == NearbyStatus.PermissionRequired)) {
+                LocationPrompt(checkNotNull(nearby))
+                return@DetailPage
+            }
             SecondaryLazyColumn(
                 modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
                 state = list,

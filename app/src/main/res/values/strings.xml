@@ -133,4 +133,7 @@
     <string name="region_warning">名称含周边地区地名，请核对运营区域和票价币种。</string>
     <string name="duplicate_station">同名站点 · 编号 %1$s</string>
     <string name="more_history">加载更多搜索记录</string>
+    <string name="open_location_settings">打开系统设置</string>
+    <string name="permission_settings_help">无法打开设置，请在系统设置的应用管理中检查本应用的位置权限。</string>
+    <string name="location_settings_help">无法打开设置，请在系统设置中手动开启定位服务。</string>
 </resources>

@@ -87,6 +87,32 @@ class RecoveryTest {
     }
 
     @Test
+    fun disabledLocationKeepsBothStationSearchFieldsUsable() {
+        DatabaseHelper(compose.activity, null).use { db ->
+            val catalog = SearchCatalog(SQLiteTransitRepository(db), Network("440400", "fixture"), false)
+            val model = TransferViewModel(catalog)
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    FLightTrafficTheme {
+                        TransferScreen(model, demo = false, onBack = {}) { content ->
+                            content(NearbyStatus.LocationDisabled) {}
+                        }
+                    }
+                }
+            }
+            for (title in listOf("选择起点站", "选择终点站")) {
+                compose.onNodeWithText(title).performClick()
+                compose.onNodeWithText("打开系统设置").assertDoesNotExist()
+                compose.onNodeWithContentDescription("打开系统设置").assertHasClickAction()
+                compose.onNodeWithText("系统定位已关闭，请开启后重试").assertIsDisplayed()
+                compose.onNode(hasSetTextAction()).performTextInput("香")
+                compose.onNodeWithText("系统定位已关闭，请开启后重试").assertDoesNotExist()
+                compose.onNodeWithContentDescription("返回").performClick()
+            }
+        }
+    }
+
+    @Test
     fun transferRetriesOnlyFailedPageAndKeepsDistinctPlatforms() {
         val network = Network("440400", "fixture")
         fun station(id: String, lat: Double) = StationInfo(

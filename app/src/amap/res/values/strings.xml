@@ -4,7 +4,4 @@
     <string name="station_save_failed">站点缓存写入失败，暂时无法收藏</string>
     <string name="route_stop_count">沿途 %1$d 站</string>
     <string name="station_details">站点详情</string>
-    <string name="open_location_settings">打开系统设置</string>
-    <string name="permission_settings_help">无法打开设置，请在系统设置的应用管理中检查本应用的位置权限。</string>
-    <string name="location_settings_help">无法打开设置，请在系统设置中手动开启定位服务。</string>
 </resources>

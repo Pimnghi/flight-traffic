@@ -2,11 +2,7 @@ package com.flight.traffic.feature.nearby
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import androidx.core.net.toUri
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.flight.traffic.feature.settings.SettingsGroupGap
@@ -46,20 +42,6 @@ import com.flight.traffic.ui.HeaderIconButton
 import kotlinx.coroutines.launch
 
 internal fun nearbySource(context: Context): NearbySource = AmapNearby(context.applicationContext)
-
-internal fun openLocationSettings(context: Context, permission: Boolean): Boolean {
-    val intent = if (permission) {
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
-    } else Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-    return try {
-        context.startActivity(intent)
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    } catch (_: SecurityException) {
-        false
-    }
-}
 
 @Composable
 internal fun DeviceNearby(model: NearbyViewModel, onBack: () -> Unit) {
@@ -109,6 +91,13 @@ internal fun DeviceLocation(
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) model.stop()
+            if (event == Lifecycle.Event.ON_RESUME && context.canLocate()) {
+                val current = model.state.value
+                if (current == NearbyStatus.PermissionRequired ||
+                    (current == NearbyStatus.LocationDisabled &&
+                        com.flight.traffic.core.location.ForegroundLocation(context).enabled())
+                ) model.refresh()
+            }
             if (event == Lifecycle.Event.ON_RESUME && model.state.value is NearbyStatus.Ready &&
                 !context.canLocate()) model.denied()
         }
@@ -128,28 +117,17 @@ internal fun NearbyContent(
     requesting: Boolean = false,
     locate: () -> Unit,
 ) {
-    val context = LocalContext.current
     var map by remember(state) { mutableStateOf(false) }
     val loading = requesting || state == NearbyStatus.Loading
     NearbyPage(loading, state is NearbyStatus.Ready, map, locate, { map = !map }, onBack) { listPadding ->
         when (val status = state) {
+            NearbyStatus.LocationDisabled, NearbyStatus.PermissionRequired -> LocationPrompt(status)
             is NearbyStatus.Ready -> key(status) { NearbyResults(status, map, listPadding) { map = true } }
             else -> Column(Modifier.secondaryScroll().padding(listPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (status) {
                     is NearbyStatus.SearchError -> Text(status.failure.description())
                     else -> NearbyMessage(status)
-                }
-                if (status == NearbyStatus.PermissionRequired || status == NearbyStatus.LocationDisabled) {
-                    val permission = status == NearbyStatus.PermissionRequired
-                    var failed by remember(status) { mutableStateOf(false) }
-                    OutlinedButton(onClick = {
-                        failed = !openLocationSettings(context, permission)
-                    }) { Text(stringResource(R.string.open_location_settings)) }
-                    if (failed) {
-                        val hint = if (permission) R.string.permission_settings_help else R.string.location_settings_help
-                        Text(stringResource(hint), color = MaterialTheme.colorScheme.error)
-                    }
                 }
             }
         }

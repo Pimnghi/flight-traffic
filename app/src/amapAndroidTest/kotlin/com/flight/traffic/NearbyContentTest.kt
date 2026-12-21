@@ -30,6 +30,20 @@ import com.flight.traffic.ui.StationAddressState
 
 class NearbyContentTest {
     @Test
+    fun disabledLocationUsesCenteredActionIcon() {
+        compose.setContent { NearbyContent(NearbyStatus.LocationDisabled, onBack = {}) {} }
+        compose.onNodeWithText("打开系统设置").assertDoesNotExist()
+        val icon = compose.onNodeWithContentDescription("打开系统设置")
+            .assertHasClickAction().fetchSemanticsNode().boundsInRoot
+        val text = compose.onNodeWithText("系统定位已关闭，请开启后重试")
+            .fetchSemanticsNode().boundsInRoot
+        val center = compose.onRoot().fetchSemanticsNode().boundsInRoot.center
+        assertEquals(center.x, icon.center.x, 1f)
+        assertEquals(center.x, text.center.x, 1f)
+        assertEquals(center.y, (icon.top + text.bottom) / 2, 1f)
+    }
+
+    @Test
     fun scrollingBackKeepsAddressAndDoesNotRepeatEmptyLookups() {
         val calls = mutableListOf<Double>()
         val addresses = StationAddressState {

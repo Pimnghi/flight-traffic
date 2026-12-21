@@ -11,7 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
@@ -19,9 +18,7 @@ import com.flight.traffic.domain.repository.TransitPlan
 import com.flight.traffic.ui.DirectionText
 import com.flight.traffic.ui.TransitCard
 import com.flight.traffic.ui.PageTitle
-import com.flight.traffic.ui.theme.sectionTitle
 import com.flight.traffic.ui.TrafficStatus
-import androidx.compose.ui.semantics.semantics
 import com.flight.traffic.domain.model.TransitKey
 import com.flight.traffic.domain.model.directionLabel
 
@@ -107,18 +104,7 @@ internal fun FavoriteScreen(
             }
         }
         if (emptyLabel != null && !state.busy && !state.failed) {
-            Column(
-                Modifier.align(Alignment.Center).semantics(mergeDescendants = true) {},
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_favorite), null, Modifier.size(40.dp), MaterialTheme.colorScheme.primary)
-                Text(
-                    stringResource(emptyLabel),
-                    style = MaterialTheme.typography.sectionTitle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            com.flight.traffic.ui.CenteredHint(R.drawable.ic_favorite, emptyLabel, Modifier.fillMaxSize())
         }
     }
 }
