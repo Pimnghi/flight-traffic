@@ -108,28 +108,47 @@ class RecoveryTest {
         }
         DatabaseHelper(compose.activity, null).use { db ->
             val catalog = SearchCatalog(SQLiteTransitRepository(db), network, false)
-            val model = TransferViewModel(catalog, TransitPlanner { _, _ -> emptyList() }, online = source)
+            val model = TransferViewModel(catalog, TransitPlanner { _, _ -> emptyList() }, online = source,
+                stationAddress = { "金湾区 三灶镇 安基东路" })
             compose.runOnUiThread {
                 compose.activity.setContent {
                     FLightTrafficTheme {
                         TransferScreen(model, demo = false, onBack = {}) { content ->
-                            content(NearbyStatus.Ready(listOf(NearbyStop(first.stop, 120, emptyList())))) {}
+                            content(NearbyStatus.Ready(listOf(NearbyStop(first.stop, 120, emptyList()),
+                                NearbyStop(second.stop, 240, emptyList())), GeoPoint(22.2, 113.5))) {}
                         }
                     }
                 }
             }
             compose.onNodeWithText("选择起点站").performClick()
             compose.onNodeWithText("使用当前位置").assertDoesNotExist()
-            compose.onNodeWithText("约 120 米").performClick()
+            compose.onNodeWithText("附近站点").assertIsDisplayed()
+            compose.onNodeWithText("240m").assertIsDisplayed()
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithText("金湾区 三灶镇 安基东路").fetchSemanticsNodes().size == 2
+            }
+            val row = compose.onAllNodesWithTag("nearbyName")[0].fetchSemanticsNode().boundsInRoot
+            val distance = compose.onNodeWithText("120m", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertEquals(row.center.y, distance.center.y, 1f)
+            compose.onNodeWithText("120m").performClick()
             compose.onNodeWithText("选择终点站").performClick()
             compose.onNodeWithContentDescription("返回").performClick()
             compose.onNodeWithText("测试广场").performClick()
             compose.onNode(hasSetTextAction()).performTextInput("测试")
-            compose.onNodeWithText("约 120 米").assertDoesNotExist()
+            compose.waitUntil(5_000) { model.state.value.matches.size == firstPage.size }
+            compose.onNodeWithText("120m").assertDoesNotExist()
             compose.onNode(hasSetTextAction()).performTextClearance()
-            compose.onNodeWithText("约 120 米").assertIsDisplayed()
+            compose.onNodeWithText("120m").assertIsDisplayed()
+            compose.runOnIdle {
+                assertEquals(listOf(1), pages)
+                pages.clear()
+            }
             compose.onNode(hasSetTextAction()).performTextInput("测")
             compose.waitUntil(5_000) { model.state.value.matches.size == firstPage.size }
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithText("金湾区 三灶镇 安基东路").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("0m").assertIsDisplayed()
             compose.runOnIdle { assertEquals(listOf(1), pages) }
             compose.onNode(hasScrollToIndexAction()).performScrollToIndex(firstPage.lastIndex)
             compose.waitUntil(5_000) { model.state.value.failed }

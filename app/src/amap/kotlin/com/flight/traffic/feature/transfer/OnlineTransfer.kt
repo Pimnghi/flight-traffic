@@ -36,7 +36,10 @@ internal fun OnlineTransfer(catalog: SearchCatalog, onBack: () -> Unit) {
         return
     }
     val model = viewModel {
-        TransferViewModel(catalog, planner = AmapTransitPlanner(app), online = AmapLineSearch(app))
+        TransferViewModel(
+            catalog, planner = AmapTransitPlanner(app), online = AmapLineSearch(app, forTransfer = true),
+            stationAddress = StationAddresses(app)::lookup,
+        )
     }
     val state by model.state.collectAsStateWithLifecycle()
     // Share the activity's system bars and the insets already applied by the navigation host.

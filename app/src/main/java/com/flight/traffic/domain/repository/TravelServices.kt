@@ -2,6 +2,15 @@ package com.flight.traffic.domain.repository
 
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.model.Network
+import kotlin.math.*
+
+internal fun distanceMeters(a: GeoPoint, b: GeoPoint): Double {
+    val lat = Math.toRadians(b.latitude - a.latitude)
+    val lon = Math.toRadians(b.longitude - a.longitude)
+    val h = sin(lat / 2).pow(2) + cos(Math.toRadians(a.latitude)) *
+        cos(Math.toRadians(b.latitude)) * sin(lon / 2).pow(2)
+    return 12742000 * asin(sqrt(h.coerceIn(0.0, 1.0)))
+}
 
 data class NearbyStop(val stop: BusStop, val meters: Int, val lines: List<String>)
 

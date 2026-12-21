@@ -10,7 +10,14 @@ import com.flight.traffic.ui.*
 import com.flight.traffic.feature.detail.DetailPage
 import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import com.flight.traffic.feature.nearby.NearbyMessage
-import com.flight.traffic.feature.nearby.NearbyRow
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onVisibilityChanged
+import com.flight.traffic.domain.model.BusStop
+import com.flight.traffic.domain.repository.GeoPoint
+import com.flight.traffic.domain.repository.distanceMeters
+import kotlin.math.roundToInt
 import com.flight.traffic.domain.repository.NearbyStatus
 import com.flight.traffic.feature.settings.SettingsGroup
 import com.flight.traffic.feature.settings.CardNote
@@ -23,7 +30,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import com.flight.traffic.domain.model.duplicateNames
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -115,7 +121,7 @@ private fun StationPicker(
 ) {
     val title = if (state.picking == Endpoint.START) R.string.select_start else R.string.select_end
     val showNearby = nearby != null && state.query.isBlank()
-    val duplicates = remember(state.matches) { state.matches.duplicateNames() }
+    val center = (nearby as? NearbyStatus.Ready)?.center
     val list = rememberLazyListState()
     Box(Modifier.fillMaxSize().imePadding()) {
         DetailPage(
@@ -140,7 +146,18 @@ private fun StationPicker(
             ) {
                 if (showNearby && nearby != null) {
                     if (nearby is NearbyStatus.Ready && nearby.stops.isNotEmpty()) {
-                        items(nearby.stops) { row -> NearbyRow(row) { model.choose(row.stop) } }
+                        item {
+                            SettingsGroup(R.string.nearby) {
+                                Surface(shape = MaterialTheme.shapes.large) {
+                                    Column {
+                                        nearby.stops.forEachIndexed { index, row ->
+                                            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                                            StationRow(model, row.stop, meters = row.meters)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     } else {
                         item {
                             Column(Modifier.padding(horizontal = SettingsTextInset)) {
@@ -157,23 +174,8 @@ private fun StationPicker(
                     CardNote(stringResource(if (demo) R.string.demo_notice else R.string.pick_hint))
                 }
                 items(state.matches) { stop ->
-                    Surface(
-                        onClick = { model.choose(stop) },
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.fillMaxWidth().testTag("transferChoice"),
-                    ) {
-                        Column(Modifier.padding(SettingsTextInset)) {
-                            Text(stop.name, style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary)
-                            if (model.available && stop.name in duplicates) {
-                                Text(stringResource(R.string.duplicate_station, stop.key.id))
-                            }
-                            if (model.available) {
-                                Text(stringResource(R.string.coordinates, stop.latitude!!, stop.longitude!!),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            } else if (!demo) Text(stringResource(R.string.stop_id, stop.key.id))
-                        }
+                    Surface(shape = MaterialTheme.shapes.large) {
+                        StationRow(model, stop, center = center)
                     }
                 }
                 when {
@@ -195,6 +197,56 @@ private fun StationPicker(
             }
         }
     }
+}
+
+@Composable
+private fun StationRow(
+    model: TransferViewModel,
+    stop: BusStop,
+    meters: Int? = null,
+    center: GeoPoint? = null,
+) {
+    val point = if (stop.latitude != null && stop.longitude != null) GeoPoint(stop.latitude, stop.longitude) else null
+    val distance = meters ?: if (center != null && point != null) distanceMeters(center, point).roundToInt() else null
+    var visible by remember { mutableStateOf(false) }
+    var address by remember(point) { mutableStateOf<String?>(null) }
+    LaunchedEffect(visible, point) {
+        if (visible && point != null && model.available && address == null) address = model.stationAddress(point)
+    }
+    Row(
+        Modifier.fillMaxWidth().testTag(if (meters == null) "transferChoice" else "nearbyName")
+            .onVisibilityChanged(minDurationMs = 200) { visible = it }
+            .clickable { model.choose(stop) }.padding(SettingsTextInset),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stop.name, style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary)
+            if (model.available && point != null) {
+                Text(
+                    address.orEmpty(), Modifier.testTag("stationAddress"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (distance != null) {
+            Text(
+                stationDistance(distance),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+internal fun stationDistance(meters: Int): String {
+    if (meters < 1000) return "${meters}m"
+    val tenths = (meters / 100.0).roundToInt()
+    val fraction = tenths % 10
+    return if (fraction == 0) "${tenths / 10}km" else "${tenths / 10}.${fraction}km"
 }
 
 private fun Int?.suffix() = this?.let { "（高德错误码 $it）" }.orEmpty()

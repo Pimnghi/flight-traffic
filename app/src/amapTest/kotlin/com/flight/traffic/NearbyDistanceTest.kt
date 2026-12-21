@@ -1,6 +1,6 @@
 package com.flight.traffic
 
-import com.flight.traffic.data.remote.amap.distanceMeters
+import com.flight.traffic.domain.repository.distanceMeters
 import com.flight.traffic.data.remote.amap.isTransitEndpoint
 import com.flight.traffic.data.remote.amap.isZhuhaiDistrict
 import com.flight.traffic.data.remote.amap.nearbyRows

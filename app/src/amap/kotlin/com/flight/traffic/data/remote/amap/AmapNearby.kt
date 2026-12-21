@@ -8,6 +8,7 @@ import com.amap.api.maps.MapsInitializer
 import com.amap.api.maps.model.LatLng
 import com.amap.api.services.core.AMapException
 import com.amap.api.services.core.LatLonPoint
+import com.amap.api.services.core.PoiItemV2
 import com.amap.api.services.geocoder.GeocodeSearch
 import com.amap.api.services.geocoder.RegeocodeQuery
 import com.amap.api.services.poisearch.PoiSearchV2
@@ -21,12 +22,12 @@ import kotlin.math.*
 
 internal const val RADIUS = 1000
 
-internal fun distanceMeters(a: GeoPoint, b: GeoPoint): Double {
-    val lat = Math.toRadians(b.latitude - a.latitude)
-    val lon = Math.toRadians(b.longitude - a.longitude)
-    val h = sin(lat / 2).pow(2) + cos(Math.toRadians(a.latitude)) *
-        cos(Math.toRadians(b.latitude)) * sin(lon / 2).pow(2)
-    return 12742000 * asin(sqrt(h.coerceIn(0.0, 1.0)))
+internal fun PoiItemV2.busStop(network: Network, now: Long): BusStop? {
+    if (adCode?.startsWith(network.city.take(4)) != true || typeCode?.startsWith("1507") != true) return null
+    val id = poiId?.takeIf { it.isNotBlank() } ?: return null
+    val name = title?.takeIf { it.isNotBlank() } ?: return null
+    val point = latLonPoint?.point() ?: return null
+    return BusStop(StopKey(network.copy(source = "amap-poi"), id), name, now, point.latitude, point.longitude)
 }
 
 internal fun nearbyRows(center: GeoPoint, stops: List<BusStop>): List<NearbyStop> =
@@ -101,14 +102,7 @@ internal class AmapNearby(private val app: Context) : NearbySource {
             if (!authorized()) return@withContext NearbyStatus.PermissionRequired
             val pois = search.searchPOI()?.pois ?: invalidLine()
             val now = System.currentTimeMillis()
-            val stops = pois.mapNotNull { poi ->
-                if (poi.adCode?.startsWith(network.city.take(4)) != true ||
-                    poi.typeCode?.startsWith("1507") != true) return@mapNotNull null
-                val id = poi.poiId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val title = poi.title?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val point = poi.latLonPoint?.point() ?: return@mapNotNull null
-                BusStop(StopKey(network.copy(source = "amap-poi"), id), title, now, point.latitude, point.longitude)
-            }
+            val stops = pois.mapNotNull { it.busStop(network, now) }
             located.copy(stops = nearbyRows(center, stops))
         } catch (e: AMapException) {
             throw LineFailure(lineIssue(e.errorCode), e.errorCode)

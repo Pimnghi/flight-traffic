@@ -8,12 +8,13 @@ import com.amap.api.services.busline.BusStationSearch
 import com.amap.api.services.core.AMapException
 import com.amap.api.services.core.AMapException.*
 import com.amap.api.services.core.ServiceSettings
+import com.amap.api.services.poisearch.PoiSearchV2
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal class AmapLineSearch(private val app: Context) : LineSearch {
+internal class AmapLineSearch(private val app: Context, private val forTransfer: Boolean = false) : LineSearch {
     // Called only after the user accepts the search disclosure.
     override suspend fun search(city: City, keyword: String, page: Int) = request {
         val query = BusLineQuery(keyword, BusLineQuery.SearchType.BY_LINE_NAME, city.label)
@@ -29,6 +30,20 @@ internal class AmapLineSearch(private val app: Context) : LineSearch {
     }
 
     override suspend fun stations(city: City, keyword: String, page: Int) = request {
+        // BusStationSearch can return no results for one character. POI IDs are only for trip endpoints.
+        if (forTransfer && keyword.length == 1) {
+            val query = PoiSearchV2.Query(keyword, "150700", city.code).apply {
+                setCityLimit(true)
+                pageNum = page
+                pageSize = 20
+            }
+            val result = PoiSearchV2(app, query).searchPOI() ?: invalidLine()
+            val network = Network(city.code, "amap-poi")
+            val now = System.currentTimeMillis()
+            val rows = result.pois.orEmpty().mapNotNull { it.busStop(network, now) }
+                .distinctBy { it.key }.map { StationInfo(it, emptyList()) }
+            return@request StationPage(rows, rows.isNotEmpty() && page * query.pageSize < result.count)
+        }
         val query = BusStationQuery(keyword, city.label)
         query.pageNumber = page
         val result = BusStationSearch(app, query).searchBusStation() ?: invalidLine()

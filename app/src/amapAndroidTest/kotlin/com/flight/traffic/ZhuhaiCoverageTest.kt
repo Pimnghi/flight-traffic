@@ -33,6 +33,23 @@ class ZhuhaiCoverageTest {
     }
 
     @Test
+    fun stationAddresses() = runBlocking {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("addressProbe") == "yes")
+        check(BuildConfig.HAS_MAP_KEY)
+        val source = StationAddresses(app)
+        val match = AmapLineSearch(app, forTransfer = true).stations(city, "香", 1)
+            .stations.first { it.stop.latitude != null && "香" in it.stop.name }.stop
+        val point = GeoPoint(checkNotNull(match.latitude), checkNotNull(match.longitude))
+        val nearby = AmapNearby(app).searchAround(match.key.network, NearbyStatus.Ready(emptyList(), point)) { true }
+            as NearbyStatus.Ready
+        for (stop in listOf(match, nearby.stops.last().stop)) {
+            val address = source.lookup(GeoPoint(checkNotNull(stop.latitude), checkNotNull(stop.longitude)))
+            check(!address.isNullOrBlank())
+            report("${stop.name} $address")
+        }
+    }
+
+    @Test
     fun sample() = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("zhuhaiProbe") == "yes")
         check(BuildConfig.HAS_MAP_KEY)

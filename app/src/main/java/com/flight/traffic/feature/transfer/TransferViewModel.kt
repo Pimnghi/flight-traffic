@@ -7,6 +7,7 @@ import com.flight.traffic.data.repository.SearchCatalog
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.model.City
 import com.flight.traffic.domain.repository.LineSearch
+import com.flight.traffic.domain.repository.GeoPoint
 import com.flight.traffic.domain.repository.LineFailure
 import com.flight.traffic.domain.repository.TransitPlan
 import com.flight.traffic.domain.repository.TransitPlanner
@@ -45,6 +46,7 @@ class TransferViewModel(
     private val planner: TransitPlanner? = null,
     private val saved: SavedStateHandle = SavedStateHandle(),
     private val online: LineSearch? = null,
+    val stationAddress: suspend (GeoPoint) -> String? = { null },
 ) : ViewModel() {
     val available = planner != null && (online != null || !catalog.demo)
     private val mutable = MutableStateFlow(TransferState())
