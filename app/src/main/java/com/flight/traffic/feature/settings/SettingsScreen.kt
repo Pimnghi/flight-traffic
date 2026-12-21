@@ -43,7 +43,7 @@ internal fun settingsViewModel(): SettingsViewModel {
 }
 
 internal enum class SettingsSection(val route: String, val title: Int, val icon: Int) {
-    CITY("settings/city", R.string.settings_city, R.drawable.ic_pin),
+    CITY("settings/city", R.string.settings_city, R.drawable.ic_city),
     THEME("theme", R.string.theme_style, R.drawable.ic_palette),
     SEARCH("settings/travel", R.string.search_title, R.drawable.ic_search),
     MAP("settings/map", R.string.settings_map, R.drawable.ic_map),
@@ -98,15 +98,14 @@ internal fun SettingsDetail(
 ) {
     val values = state.values
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        TrafficHeader(stringResource(section.title), back)
         if (section == SettingsSection.CITY) {
-            if (state.failed) SettingsError(model::reload)
-            CityPicker(values.city) { city ->
+            CityPicker(values.city, back, error = { if (state.failed) SettingsError(model::reload) }) { city ->
                 model.city(city)
                 back()
             }
             return@Column
         }
+        TrafficHeader(stringResource(section.title), back)
         SettingsColumn(spacing = SettingsGroupGap) {
             if (state.failed) SettingsError(model::reload)
             when (section) {

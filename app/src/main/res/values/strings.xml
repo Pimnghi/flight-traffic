@@ -38,6 +38,8 @@
     <string name="saved_stops">站点（%1$d）</string>
     <string name="settings_city">默认城市</string>
     <string name="settings_current_city">当前城市</string>
+    <string name="city_search">搜索城市</string>
+    <string name="city_no_results">未找到匹配的城市</string>
     <string name="city_only">当前仅支持珠海市</string>
     <string name="theme_mode">主题模式</string>
     <string name="theme_color">主题色</string>
