@@ -26,9 +26,13 @@ class StatusScreenTest {
 
     @Test
     fun narrowDarkStationCardOnlyOpensDetails() {
-        val stop = BusStop(StopKey(Network("test", "fixture"), "01"), "测试滨海公园东站", 1)
+        val stop = BusStop(StopKey(Network("test", "fixture"), "01"), "测试滨海公园东站", 1, 22.2, 113.5)
         val actions = mutableListOf<String>()
+        var requests = 0
+        val addresses = com.flight.traffic.ui.StationAddressState { requests++; "金湾区 三灶镇 安基东路" }
+        val shown = mutableStateOf(true)
         compose.setContent {
+            if (!shown.value) return@setContent
             val density = Density(LocalDensity.current.density, 1.5f)
             CompositionLocalProvider(LocalDensity provides density) {
                 FLightTrafficTheme(darkTheme = true) {
@@ -37,12 +41,26 @@ class StatusScreenTest {
                             FavoriteState(stops = listOf(stop)), false,
                             onOpen = { actions += "open" },
                             onReload = {},
+                            addresses = addresses,
                         )
                     }
                 }
             }
         }
         compose.onNodeWithContentDescription("站点（1）").performClick()
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithText("金湾区 三灶镇 安基东路").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("stationDistance", useUnmergedTree = true).assertDoesNotExist()
+        compose.runOnIdle { shown.value = false }
+        compose.onNodeWithText(stop.name).assertDoesNotExist()
+        compose.runOnIdle {
+            addresses.retain(listOf(stop))
+            shown.value = true
+        }
+        compose.onNodeWithContentDescription("站点（1）").performClick()
+        compose.onNodeWithText("金湾区 三灶镇 安基东路").assertIsDisplayed()
+        compose.runOnIdle { org.junit.Assert.assertEquals(1, requests) }
         compose.onNodeWithText(stop.name).performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("取消收藏").assertDoesNotExist()
         compose.runOnIdle { org.junit.Assert.assertEquals(listOf("open"), actions) }

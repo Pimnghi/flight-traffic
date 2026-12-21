@@ -27,6 +27,8 @@ import com.flight.traffic.R
 import androidx.compose.ui.res.stringResource
 import com.flight.traffic.ui.DirectionText
 import com.flight.traffic.ui.TransitCard
+import com.flight.traffic.ui.StationAddressState
+import com.flight.traffic.domain.repository.GeoPoint
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -41,10 +43,15 @@ import com.flight.traffic.feature.navigation.LocalOnlineFavorites
 import java.util.Locale
 
 @Composable
-internal fun StationRow(info: StationInfo, duplicate: Boolean, open: () -> Unit) {
+internal fun StationRow(
+    info: StationInfo, duplicate: Boolean, addresses: StationAddressState?, center: GeoPoint?, open: () -> Unit,
+) {
     TransitCard(
         name = info.stop.name,
         route = false,
+        station = info.stop,
+        addresses = addresses,
+        center = center,
         note = if (duplicate) stringResource(R.string.duplicate_station, info.stop.key.id) else null,
         onClick = open,
     )

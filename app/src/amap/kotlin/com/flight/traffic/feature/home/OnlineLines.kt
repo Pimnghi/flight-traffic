@@ -24,6 +24,17 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.res.stringResource
 import com.flight.traffic.R
 import com.flight.traffic.ui.TransitCard
+import com.flight.traffic.ui.StationAddressState
+import com.flight.traffic.core.location.canLocate
+import com.flight.traffic.core.location.supportsLocation
+import com.flight.traffic.data.remote.amap.AmapNearby
+import com.flight.traffic.data.remote.amap.StationAddresses
+import com.flight.traffic.domain.repository.GeoPoint
+import com.flight.traffic.domain.repository.NearbyStatus
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.ui.LoadingPage
 import com.flight.traffic.ui.SecondaryContentPadding
@@ -53,6 +64,9 @@ internal fun onlineSearch(repository: TransitRepository, history: SearchViewMode
     val app = LocalContext.current.applicationContext
     return remember(app, repository, history) {
         object : SearchActions {
+            override val stationAddress: (suspend (GeoPoint) -> String?)? =
+                if (BuildConfig.HAS_MAP_KEY) StationAddresses(app)::lookup else null
+
             @Composable
             override fun ResultsPage(kind: SearchMode, keyword: String, onBack: () -> Unit) {
                 val model = viewModel {
@@ -63,7 +77,7 @@ internal fun onlineSearch(repository: TransitRepository, history: SearchViewMode
                         model.open(keyword, localOnly = !BuildConfig.HAS_MAP_KEY)
                     }
                 }
-                OnlineDialogs(model, kind, onBack)
+                OnlineDialogs(model, kind, onBack, stationAddress)
             }
 
             @Composable
@@ -93,10 +107,22 @@ private data class SearchPage(
 }
 
 @Composable
-internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode, onBack: (() -> Unit)? = null) {
+internal fun OnlineDialogs(
+    model: LineViewModel,
+    mode: SearchMode,
+    onBack: (() -> Unit)? = null,
+    stationAddress: (suspend (GeoPoint) -> String?)? = null,
+) {
     val station by model.station.collectAsStateWithLifecycle()
     val selected by model.detail.collectAsStateWithLifecycle()
     val state by model.state.collectAsStateWithLifecycle()
+    val results = (state as? LineState.Query)?.result as? StationPage
+    val addresses = remember(stationAddress, results) { stationAddress?.let { StationAddressState(it) } }
+    var needsDistance by remember(model) { mutableStateOf(false) }
+    LaunchedEffect(results) {
+        if (results?.stations?.any { it.stop.latitude != null } == true) needsDistance = true
+    }
+    val center = if (addresses != null && needsDistance) searchLocation() else null
     when (val current = state) {
         LineState.Closed -> Unit
         is LineState.Query -> key(current.keyword, current.page) {
@@ -110,7 +136,7 @@ internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode, onBack: (() -
                         val id = screen.depth to screen.station.info.stop.key
                         OnlineStation(screen.station, model, stationLists.getOrPut(id) { LazyListState() }, back)
                     }
-                    else -> LineResults(current, model, scroll, back)
+                    else -> LineResults(current, model, scroll, back, addresses, center)
                 }
             }
             // A saved detail is the root page, including while its cache is loading.
@@ -146,7 +172,37 @@ internal fun OnlineDialogs(model: LineViewModel, mode: SearchMode, onBack: (() -
 }
 
 @Composable
-private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: LazyListState, onBack: () -> Unit) {
+private fun searchLocation(): GeoPoint? {
+    val app = LocalContext.current.applicationContext
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var center by remember { mutableStateOf<GeoPoint?>(null) }
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            center = null
+            if (app.canLocate() && app.supportsLocation()) {
+                try {
+                    val fix = AmapNearby(app).locate() as? NearbyStatus.Ready
+                    if (app.canLocate()) center = fix?.center
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Distance is optional. Keep the station list usable without a fix.
+                }
+            }
+        }
+    }
+    return center
+}
+
+@Composable
+private fun LineResults(
+    query: LineState.Query,
+    model: LineViewModel,
+    scroll: LazyListState,
+    onBack: () -> Unit,
+    addresses: StationAddressState?,
+    center: GeoPoint?,
+) {
     val failure = query.failure
     val result = query.result
     val duplicates = remember(result) {
@@ -179,7 +235,7 @@ private fun LineResults(query: LineState.Query, model: LineViewModel, scroll: La
                 result is StationPage -> {
                     if (result.stations.isEmpty()) item { TrafficStatus("未找到匹配站点，请尝试其他站名") }
                     items(result.stations) { info ->
-                        StationRow(info, info.stop.name in duplicates) { model.viewResult(info) }
+                        StationRow(info, info.stop.name in duplicates, addresses, center) { model.viewResult(info) }
                     }
                 }
                 result is LinePage && result.routes.isEmpty() -> item {

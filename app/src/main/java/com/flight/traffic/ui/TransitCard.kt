@@ -11,14 +11,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.feature.settings.SettingsTextInset
+import com.flight.traffic.domain.model.BusStop
+import com.flight.traffic.domain.repository.GeoPoint
+import com.flight.traffic.domain.repository.distanceMeters
+import kotlin.math.roundToInt
 
 @Composable
 internal fun TransitCard(
     name: String,
     route: Boolean,
     direction: String? = null,
-    note: String? = null,
     enabled: Boolean = true,
+    station: BusStop? = null,
+    addresses: StationAddressState? = null,
+    center: GeoPoint? = null,
+    note: String? = null,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -38,13 +45,20 @@ internal fun TransitCard(
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.primary,
             )
-            Column(Modifier.weight(0.35f)) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
-                if (note != null) Text(
-                    note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (station != null) {
+                StationText(station, Modifier.weight(1f), addresses, supportingText = note)
+                if (center != null && station.latitude != null && station.longitude != null) {
+                    val point = GeoPoint(station.latitude, station.longitude)
+                    Text(
+                        stationDistance(distanceMeters(center, point).roundToInt()),
+                        Modifier.testTag("stationDistance"),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            } else {
+                Text(name, Modifier.weight(0.35f), style = MaterialTheme.typography.titleMedium)
             }
             if (!direction.isNullOrBlank()) {
                 DirectionText(

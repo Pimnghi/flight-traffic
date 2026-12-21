@@ -146,6 +146,10 @@ private fun TrafficContent(
     val saved by favorites.state.collectAsStateWithLifecycle()
     val selectedPlan = remember(favorites) { mutableStateOf<TransitPlan?>(null) }
     val online = if (search.catalog.demo) null else onlineSearch(repository, search)
+    val favoriteAddresses = remember(online, favorites) {
+        online?.stationAddress?.let { com.flight.traffic.ui.StationAddressState(it) }
+    }
+    LaunchedEffect(favoriteAddresses, saved.stops) { favoriteAddresses?.retain(saved.stops) }
     val nearby = viewModel(key = "nearby:$network:${device != null}") {
         NearbyViewModel(search.catalog, repository, device)
     }
@@ -289,6 +293,7 @@ private fun TrafficContent(
             composable(Tab.SAVED.route) {
                 FavoriteScreen(
                     state = saved,
+                    addresses = favoriteAddresses,
                     demo = state.demo,
                     onOpen = { openDetail(it) },
                     onReload = favorites::reload,

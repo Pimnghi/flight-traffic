@@ -8,6 +8,7 @@ import com.flight.traffic.domain.model.HistoryEntry
 import com.flight.traffic.domain.model.SearchKind
 import com.flight.traffic.domain.model.TransitKey
 import com.flight.traffic.domain.repository.TransitRepository
+import com.flight.traffic.domain.repository.GeoPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -22,6 +23,7 @@ internal const val RECENT_COUNT = 5
 private const val HISTORY_BATCH = 50
 
 internal interface SearchActions {
+    val stationAddress: (suspend (GeoPoint) -> String?)?
     @androidx.compose.runtime.Composable
     fun ResultsPage(kind: SearchKind, keyword: String, onBack: () -> Unit)
     @androidx.compose.runtime.Composable

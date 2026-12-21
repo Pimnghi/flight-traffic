@@ -24,6 +24,27 @@ import org.junit.Rule
 import org.junit.Test
 
 class ResultPositionTest {
+    @Test
+    fun stationResultShowsAddressAndOptionalDistance() {
+        val stop = BusStop(StopKey(Network("440400", "fixture"), "1"), "测试站", 1, 22.21, 113.5)
+        val addresses = com.flight.traffic.ui.StationAddressState { "金湾区 三灶镇 安基东路" }
+        val center = androidx.compose.runtime.mutableStateOf<GeoPoint?>(null)
+        compose.setContent {
+            FLightTrafficTheme {
+                com.flight.traffic.feature.home.StationRow(
+                    StationInfo(stop, emptyList()), false, addresses, center.value,
+                ) {}
+            }
+        }
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithText("金湾区 三灶镇 安基东路").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("stationDistance", useUnmergedTree = true).assertDoesNotExist()
+        compose.runOnIdle { center.value = GeoPoint(22.2, 113.5) }
+        compose.onNodeWithText("1.1km").assertIsDisplayed()
+        compose.onNodeWithText("金湾区 三灶镇 安基东路").assertIsDisplayed()
+    }
+
     @get:Rule
     val compose = createComposeRule()
 

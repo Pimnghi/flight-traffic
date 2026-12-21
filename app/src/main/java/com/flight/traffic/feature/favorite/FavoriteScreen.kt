@@ -17,6 +17,7 @@ import com.flight.traffic.R
 import com.flight.traffic.domain.repository.TransitPlan
 import com.flight.traffic.ui.DirectionText
 import com.flight.traffic.ui.TransitCard
+import com.flight.traffic.ui.StationAddressState
 import com.flight.traffic.ui.PageTitle
 import com.flight.traffic.ui.TrafficStatus
 import com.flight.traffic.domain.model.TransitKey
@@ -29,6 +30,7 @@ internal fun FavoriteScreen(
     onOpen: (TransitKey) -> Unit,
     onReload: () -> Unit,
     onPlan: (TransitPlan) -> Unit = {},
+    addresses: StationAddressState? = null,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val emptyLabel = when (tab) {
@@ -86,7 +88,8 @@ internal fun FavoriteScreen(
                     }
                 } else if (showStops) {
                     items(state.stops) { stop ->
-                        TransitCard(stop.name, route = false, enabled = !state.busy) { onOpen(stop.key) }
+                        TransitCard(stop.name, route = false, enabled = !state.busy,
+                            station = stop, addresses = addresses) { onOpen(stop.key) }
                     }
                 } else {
                     items(state.routes) { route ->

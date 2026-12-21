@@ -6,22 +6,43 @@ import com.amap.api.services.geocoder.GeocodeSearch
 import com.amap.api.services.geocoder.RegeocodeQuery
 import com.flight.traffic.domain.repository.GeoPoint
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+// Share only concurrent requests. Completed responses never remain in the coordinator.
+internal class AddressRequests {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val active = mutableMapOf<GeoPoint, Deferred<String?>>()
+    private val gate = Mutex()
+
+    suspend fun run(point: GeoPoint, fetch: suspend () -> String?): String? {
+        val task = synchronized(active) {
+            active[point] ?: scope.async(start = CoroutineStart.LAZY) {
+                gate.withLock { fetch() }
+            }.also { job ->
+                active[point] = job
+                job.invokeOnCompletion { synchronized(active) { active.remove(point) } }
+            }
+        }
+        return task.await()
+    }
+}
+
+private val requests = AddressRequests()
+
 internal class StationAddresses(private val app: Context) {
-    private val cache = android.util.LruCache<GeoPoint, String>(128)
-    private val requests = Mutex()
 
     suspend fun lookup(point: GeoPoint): String? {
-        cache.get(point)?.let { return it }
-        return requests.withLock {
-            cache.get(point)?.let { return it }
-            // Serialize SDK requests and let off-screen rows cancel before contacting the service.
-            delay(200)
+        delay(200)
+        return requests.run(point) {
             try {
                 withContext(Dispatchers.IO) {
                     prepareSearch(app)
@@ -35,7 +56,7 @@ internal class StationAddresses(private val app: Context) {
                             .minByOrNull { it.distance }?.name
                     listOfNotNull(address.district, address.township, street)
                         .map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-                        .joinToString(" ").ifBlank { null }?.also { cache.put(point, it) }
+                        .joinToString(" ").ifBlank { null }
                 }
             } catch (e: CancellationException) {
                 throw e

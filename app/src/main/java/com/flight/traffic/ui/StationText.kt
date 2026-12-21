@@ -22,6 +22,13 @@ internal class StationAddressState(private val lookup: suspend (GeoPoint) -> Str
 
     operator fun get(point: GeoPoint): String? = results[point]
 
+    fun retain(stops: List<BusStop>) {
+        val points = stops.mapNotNullTo(mutableSetOf()) { stop ->
+            if (stop.latitude == null || stop.longitude == null) null else GeoPoint(stop.latitude, stop.longitude)
+        }
+        results.keys.retainAll(points)
+    }
+
     suspend fun load(point: GeoPoint) {
         if (point in results) return
         requests.withLock {

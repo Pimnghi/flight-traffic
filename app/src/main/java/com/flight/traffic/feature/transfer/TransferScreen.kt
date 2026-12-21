@@ -127,6 +127,10 @@ private fun StationPicker(
     val addresses = remember(model) {
         if (model.available) StationAddressState(model.stationAddress) else null
     }
+    LaunchedEffect(addresses, nearby, state.matches) {
+        val nearbyStops = (nearby as? NearbyStatus.Ready)?.stops.orEmpty().map { it.stop }
+        addresses?.retain(nearbyStops + state.matches)
+    }
     Box(Modifier.fillMaxSize().imePadding()) {
         DetailPage(
             header = { TrafficHeader(stringResource(title), { model.choose(null) }) },
