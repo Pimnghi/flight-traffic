@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.flight.traffic.feature.settings.SettingsGroupGap
 import androidx.compose.foundation.layout.*
 import com.flight.traffic.ui.SecondaryLazyColumn
+import com.flight.traffic.ui.StationAddressState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.flight.traffic.ui.secondaryScroll
@@ -189,7 +190,7 @@ internal fun RelocateButton(locating: Boolean, locate: () -> Unit) {
 @Composable
 private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, listPadding: PaddingValues, showMap: () -> Unit) {
     val app = LocalContext.current.applicationContext as FLightTrafficApplication
-    val addresses = remember(app) { StationAddresses(app) }
+    val addresses = remember(app) { StationAddressState(StationAddresses(app)::lookup) }
     val search = viewModel(key = "nearbyStation") { LineViewModel(AmapLineSearch(app), app.transitRepository, SearchMode.STOP) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -212,7 +213,7 @@ private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, listPadding: P
             NearbyRow(
                 row = row,
                 selected = selected == index,
-                lookup = addresses::lookup,
+                addresses = addresses,
                 onVerify = {
                     val name = row.stop.name.removeSuffix("(公交站)").removeSuffix("（公交站）").trim()
                     if (name.isNotEmpty()) search.load(name, page = 1)

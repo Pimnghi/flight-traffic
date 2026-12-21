@@ -108,8 +108,12 @@ class RecoveryTest {
         }
         DatabaseHelper(compose.activity, null).use { db ->
             val catalog = SearchCatalog(SQLiteTransitRepository(db), network, false)
+            var firstAddressCalls = 0
             val model = TransferViewModel(catalog, TransitPlanner { _, _ -> emptyList() }, online = source,
-                stationAddress = { "金湾区 三灶镇 安基东路" })
+                stationAddress = {
+                    if (it.latitude == 22.2) firstAddressCalls++
+                    "金湾区 三灶镇 安基东路"
+                })
             compose.runOnUiThread {
                 compose.activity.setContent {
                     FLightTrafficTheme {
@@ -149,9 +153,13 @@ class RecoveryTest {
                 compose.onAllNodesWithText("金湾区 三灶镇 安基东路").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("0m").assertIsDisplayed()
+            val callsBeforeScroll = compose.runOnIdle { firstAddressCalls }
             compose.runOnIdle { assertEquals(listOf(1), pages) }
             compose.onNode(hasScrollToIndexAction()).performScrollToIndex(firstPage.lastIndex)
             compose.waitUntil(5_000) { model.state.value.failed }
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+            compose.onNode(hasText("0m") and hasText("金湾区 三灶镇 安基东路")).assertIsDisplayed()
+            compose.runOnIdle { assertEquals(callsBeforeScroll, firstAddressCalls) }
             assertEquals(firstPage.size, model.state.value.matches.size)
             compose.onNode(hasScrollToIndexAction()).performScrollToIndex(firstPage.size)
             compose.onNodeWithText("重新加载").performScrollTo().performClick()

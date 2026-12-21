@@ -12,6 +12,8 @@ import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import com.flight.traffic.feature.nearby.NearbyMessage
 import androidx.compose.foundation.clickable
 import com.flight.traffic.ui.StationText
+import com.flight.traffic.ui.StationAddressState
+import androidx.compose.runtime.remember
 import com.flight.traffic.ui.stationDistance
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.repository.GeoPoint
@@ -121,6 +123,9 @@ private fun StationPicker(
     val showNearby = nearby != null && state.query.isBlank()
     val center = (nearby as? NearbyStatus.Ready)?.center
     val list = rememberLazyListState()
+    val addresses = remember(model) {
+        if (model.available) StationAddressState(model.stationAddress) else null
+    }
     Box(Modifier.fillMaxSize().imePadding()) {
         DetailPage(
             header = { TrafficHeader(stringResource(title), { model.choose(null) }) },
@@ -150,7 +155,7 @@ private fun StationPicker(
                                     Column {
                                         nearby.stops.forEachIndexed { index, row ->
                                             if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
-                                            StationRow(model, row.stop, meters = row.meters)
+                                            StationRow(model, row.stop, addresses, meters = row.meters)
                                         }
                                     }
                                 }
@@ -173,7 +178,7 @@ private fun StationPicker(
                 }
                 items(state.matches) { stop ->
                     Surface(shape = MaterialTheme.shapes.large) {
-                        StationRow(model, stop, center = center)
+                        StationRow(model, stop, addresses, center = center)
                     }
                 }
                 when {
@@ -201,6 +206,7 @@ private fun StationPicker(
 private fun StationRow(
     model: TransferViewModel,
     stop: BusStop,
+    addresses: StationAddressState?,
     meters: Int? = null,
     center: GeoPoint? = null,
 ) {
@@ -215,7 +221,7 @@ private fun StationRow(
         StationText(
             stop = stop,
             modifier = Modifier.weight(1f),
-            lookup = model.stationAddress.takeIf { model.available },
+            addresses = addresses,
         )
         if (distance != null) {
             Text(

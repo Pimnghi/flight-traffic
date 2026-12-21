@@ -26,15 +26,48 @@ import com.flight.traffic.feature.nearby.NearbyContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import com.flight.traffic.ui.StationAddressState
 
 class NearbyContentTest {
+    @Test
+    fun scrollingBackKeepsAddressAndDoesNotRepeatEmptyLookups() {
+        val calls = mutableListOf<Double>()
+        val addresses = StationAddressState {
+            calls += it.latitude
+            if (it.latitude == 22.0) "测试路" else null
+        }
+        compose.setContent {
+            androidx.compose.foundation.lazy.LazyColumn {
+                items(40) { index ->
+                    val key = StopKey(Network("440400", "fixture"), index.toString())
+                    val stop = BusStop(key, "站点$index", 1L, if (index == 0) 22.0 else 22.1, 113.5)
+                    com.flight.traffic.feature.nearby.NearbyRow(
+                        NearbyStop(stop, 100, emptyList()), addresses = addresses,
+                    ) {}
+                }
+            }
+        }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("测试路").fetchSemanticsNodes().isNotEmpty() }
+        val list = compose.onNode(hasScrollToIndexAction())
+        repeat(2) {
+            list.performScrollToIndex(39)
+            compose.onNodeWithText("测试路").assertDoesNotExist()
+            list.performScrollToIndex(0)
+            compose.onNodeWithText("测试路").assertIsDisplayed()
+        }
+        compose.runOnIdle {
+            assertEquals(1, calls.count { it == 22.0 })
+            assertEquals(1, calls.count { it == 22.1 })
+        }
+    }
+
     @Test
     fun distanceIsCenteredBesideNameAndAddress() {
         val stop = BusStop(StopKey(Network("440400", "fixture"), "1"), "测试站", 1L, 22.2, 113.5)
         compose.setContent {
             com.flight.traffic.feature.nearby.NearbyRow(
                 row = NearbyStop(stop, 1000, emptyList()),
-                lookup = { "金湾区 三灶镇 安基东路" },
+                addresses = androidx.compose.runtime.remember { StationAddressState { "金湾区 三灶镇 安基东路" } },
             ) {}
         }
         compose.waitUntil(5000) {

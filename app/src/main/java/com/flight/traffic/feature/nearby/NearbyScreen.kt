@@ -1,7 +1,7 @@
 package com.flight.traffic.feature.nearby
 
 import com.flight.traffic.domain.model.routeDisplayName
-import com.flight.traffic.domain.repository.GeoPoint
+import com.flight.traffic.ui.StationAddressState
 import com.flight.traffic.ui.StationText
 import com.flight.traffic.ui.stationDistance
 import androidx.compose.foundation.BorderStroke
@@ -80,7 +80,7 @@ internal fun NearbyMessage(state: NearbyStatus) {
 internal fun NearbyRow(
     row: NearbyStop,
     selected: Boolean = false,
-    lookup: (suspend (GeoPoint) -> String?)? = null,
+    addresses: StationAddressState? = null,
     onVerify: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -98,7 +98,7 @@ internal fun NearbyRow(
             StationText(
                 stop = row.stop,
                 modifier = Modifier.weight(1f).padding(vertical = 16.dp),
-                lookup = lookup,
+                addresses = addresses,
                 nameModifier = Modifier.testTag("nearbyName"),
                 supportingText = row.lines.takeIf { it.isNotEmpty() }
                     ?.map { it.routeDisplayName() }?.distinct()?.joinToString("、"),

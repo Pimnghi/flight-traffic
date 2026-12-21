@@ -12,22 +12,39 @@ import androidx.compose.ui.unit.dp
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.repository.GeoPoint
 import kotlin.math.roundToInt
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+// Keep completed lookups (including empty results) for the lifetime of the list, not its rows.
+internal class StationAddressState(private val lookup: suspend (GeoPoint) -> String?) {
+    private val results = mutableStateMapOf<GeoPoint, String?>()
+    private val requests = Mutex()
+
+    operator fun get(point: GeoPoint): String? = results[point]
+
+    suspend fun load(point: GeoPoint) {
+        if (point in results) return
+        requests.withLock {
+            if (point !in results) results[point] = lookup(point)
+        }
+    }
+}
 
 @Composable
 internal fun StationText(
     stop: BusStop,
     modifier: Modifier = Modifier,
-    lookup: (suspend (GeoPoint) -> String?)? = null,
+    addresses: StationAddressState? = null,
     supportingText: String? = null,
     nameModifier: Modifier = Modifier,
 ) {
-    val point = if (lookup != null && stop.latitude != null && stop.longitude != null) {
+    val point = if (addresses != null && stop.latitude != null && stop.longitude != null) {
         GeoPoint(stop.latitude, stop.longitude)
     } else null
     var visible by remember { mutableStateOf(false) }
-    var address by remember(point) { mutableStateOf<String?>(null) }
-    LaunchedEffect(visible, point) {
-        if (visible && point != null && address == null) address = lookup?.invoke(point)
+    val address = point?.let { addresses?.get(it) }
+    LaunchedEffect(visible, point, addresses) {
+        if (visible && point != null) addresses?.load(point)
     }
     Column(
         modifier.onVisibilityChanged(minDurationMs = 200) { visible = it },
