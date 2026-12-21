@@ -1,6 +1,6 @@
 package com.flight.traffic
 
-import com.flight.traffic.feature.transfer.stationDistance
+import com.flight.traffic.ui.stationDistance
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

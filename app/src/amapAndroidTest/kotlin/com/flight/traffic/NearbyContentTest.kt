@@ -29,6 +29,23 @@ import org.junit.Test
 
 class NearbyContentTest {
     @Test
+    fun distanceIsCenteredBesideNameAndAddress() {
+        val stop = BusStop(StopKey(Network("440400", "fixture"), "1"), "测试站", 1L, 22.2, 113.5)
+        compose.setContent {
+            com.flight.traffic.feature.nearby.NearbyRow(
+                row = NearbyStop(stop, 1000, emptyList()),
+                lookup = { "金湾区 三灶镇 安基东路" },
+            ) {}
+        }
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithText("金湾区 三灶镇 安基东路").fetchSemanticsNodes().isNotEmpty()
+        }
+        val row = compose.onNodeWithText("测试站").fetchSemanticsNode().boundsInRoot
+        val distance = compose.onNodeWithText("1km", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(row.center.y, distance.center.y, 1f)
+    }
+
+    @Test
     fun loadingIndicatorIsCenteredAcrossWholePage() {
         compose.setContent { NearbyContent(NearbyStatus.Loading, onBack = {}) {} }
         val page = compose.onRoot().fetchSemanticsNode().boundsInRoot
@@ -90,7 +107,7 @@ class NearbyContentTest {
                 viewModel(key = "nearbyStation") { model }
                 NearbyContent(ready, onBack = {}) {}
             }
-            compose.onNodeWithText("约 120 米").performTouchInput { click() }
+            compose.onNodeWithText("120m").performTouchInput { click() }
             compose.onNodeWithText("同意并查询").assertDoesNotExist()
             compose.waitUntil(5000) { compose.onAllNodesWithTag("stationRow").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("stationRow").assertIsDisplayed()
@@ -157,7 +174,7 @@ class NearbyContentTest {
         compose.setContent { NearbyContent(ready, onBack = {}) { requests++ } }
 
         compose.onNodeWithText("测试站").assertIsDisplayed()
-        compose.onNodeWithText("约 120 米").assertIsDisplayed()
+        compose.onNodeWithText("120m").assertIsDisplayed()
         compose.onNodeWithText("核对站台").assertDoesNotExist()
         val name = compose.onNodeWithTag("nearbyName", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val distance = compose.onNodeWithTag("nearbyMeters", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

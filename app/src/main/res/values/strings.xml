@@ -15,7 +15,6 @@
     <string name="nearby_disabled">系统定位已关闭，请开启后重试</string>
     <string name="nearby_none">附近没有找到公交站点</string>
     <string name="nearby_failure">附近站点加载失败</string>
-    <string name="nearby_estimate">约 %1$d 米</string>
     <string name="nearby_verify">查看站台详情</string>
     <string name="transfer_title">换乘</string>
     <string name="select_start">选择起点站</string>
@@ -73,7 +72,7 @@
     <string name="amap_policy">高德地图开放平台隐私权政策</string>
     <string name="amap_policy_url" translatable="false">https://lbs.amap.com/pages/privacy/</string>
     <string name="privacy_location">定位与第三方服务</string>
-    <string name="nearby_privacy_text">允许系统定位后，每次进入附近站点或点击「重新定位」仅获取一次前台位置。高德地图和搜索 SDK 会转换坐标、查询周边站点，可能收集位置、设备和网络信息。打开附近地图会联网加载底图。应用不保存定位历史，不在后台持续定位。可在系统设置中撤销定位权限。</string>
+    <string name="nearby_privacy_text">允许系统定位后，每次进入附近站点或点击「重新定位」仅获取一次前台位置。高德地图和搜索 SDK 会转换坐标、查询周边站点，并根据可见站点的坐标查询街道地址，可能收集位置、设备和网络信息。打开附近地图会联网加载底图。应用不保存定位历史，不在后台持续定位。可在系统设置中撤销定位权限。</string>
     <string name="privacy_location_text">高德版本仅在你进入附近站点、点击「重新定位」或进入换乘选站页或重试附近站点查询时申请前台定位权限。可授权大致位置或精确位置。可在系统设置中撤销权限。\n\n在首页、线路详情或站点详情中打开地图时，高德地图 SDK 会联网加载底图，可能获取设备信息、IP 地址、网络状态及地图浏览区域。未授权定位也可查看地图。已授予定位权限时，打开首页地图会获取一次前台位置。点击「重新定位」也会获取一次位置。为判断位置是否在珠海市内，应用会将初步筛选后的坐标发送至高德进行行政区查询。应用不保存定位历史。\n\n搜索线路或站点时，高德搜索 SDK 会接收城市和关键词，查看详情时还会接收线路 ID 或站名。搜索无需定位。附近站台核对不写入历史。线路详情、站序和站点坐标缓存在本机。应用不会上传本地历史和收藏。仅独立演示版使用标注的测试数据。</string>
     <string name="privacy_manage">管理数据</string>
     <string name="privacy_manage_text">在首页打开「搜索」，进入「全部记录」后可长按删除单条记录或清空历史。在「收藏」中可取消收藏。隐藏最近搜索后仍会保存记录，重新开启后可管理。在应用设置中清理公交缓存会保留收藏及搜索历史。在系统设置中清除应用存储会移除本机应用数据和偏好。</string>

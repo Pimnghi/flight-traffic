@@ -1,6 +1,9 @@
 package com.flight.traffic.feature.nearby
 
 import com.flight.traffic.domain.model.routeDisplayName
+import com.flight.traffic.domain.repository.GeoPoint
+import com.flight.traffic.ui.StationText
+import com.flight.traffic.ui.stationDistance
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -77,6 +80,7 @@ internal fun NearbyMessage(state: NearbyStatus) {
 internal fun NearbyRow(
     row: NearbyStop,
     selected: Boolean = false,
+    lookup: (suspend (GeoPoint) -> String?)? = null,
     onVerify: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -91,26 +95,20 @@ internal fun NearbyRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f).padding(vertical = 16.dp)) {
-                Text(
-                    row.stop.name, Modifier.testTag("nearbyName"),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                if (row.lines.isNotEmpty()) {
-                    Text(
-                        row.lines.map { it.routeDisplayName() }.distinct().joinToString("、"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            StationText(
+                stop = row.stop,
+                modifier = Modifier.weight(1f).padding(vertical = 16.dp),
+                lookup = lookup,
+                nameModifier = Modifier.testTag("nearbyName"),
+                supportingText = row.lines.takeIf { it.isNotEmpty() }
+                    ?.map { it.routeDisplayName() }?.distinct()?.joinToString("、"),
+            )
             val action = if (onVerify == null) Modifier else Modifier.clickable(
                 onClickLabel = stringResource(R.string.nearby_verify), onClick = onVerify,
             )
             Box(action.padding(end = SettingsTextInset, top = 16.dp, bottom = 16.dp)) {
                 Text(
-                    stringResource(R.string.nearby_estimate, row.meters),
+                    stationDistance(row.meters),
                     Modifier.testTag("nearbyMeters"),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

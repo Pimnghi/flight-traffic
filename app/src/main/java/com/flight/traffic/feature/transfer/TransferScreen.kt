@@ -11,9 +11,8 @@ import com.flight.traffic.feature.detail.DetailPage
 import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import com.flight.traffic.feature.nearby.NearbyMessage
 import androidx.compose.foundation.clickable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.layout.onVisibilityChanged
+import com.flight.traffic.ui.StationText
+import com.flight.traffic.ui.stationDistance
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.repository.GeoPoint
 import com.flight.traffic.domain.repository.distanceMeters
@@ -29,7 +28,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -208,29 +206,17 @@ private fun StationRow(
 ) {
     val point = if (stop.latitude != null && stop.longitude != null) GeoPoint(stop.latitude, stop.longitude) else null
     val distance = meters ?: if (center != null && point != null) distanceMeters(center, point).roundToInt() else null
-    var visible by remember { mutableStateOf(false) }
-    var address by remember(point) { mutableStateOf<String?>(null) }
-    LaunchedEffect(visible, point) {
-        if (visible && point != null && model.available && address == null) address = model.stationAddress(point)
-    }
     Row(
         Modifier.fillMaxWidth().testTag(if (meters == null) "transferChoice" else "nearbyName")
-            .onVisibilityChanged(minDurationMs = 200) { visible = it }
             .clickable { model.choose(stop) }.padding(SettingsTextInset),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stop.name, style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary)
-            if (model.available && point != null) {
-                Text(
-                    address.orEmpty(), Modifier.testTag("stationAddress"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        StationText(
+            stop = stop,
+            modifier = Modifier.weight(1f),
+            lookup = model.stationAddress.takeIf { model.available },
+        )
         if (distance != null) {
             Text(
                 stationDistance(distance),
@@ -240,13 +226,6 @@ private fun StationRow(
             )
         }
     }
-}
-
-internal fun stationDistance(meters: Int): String {
-    if (meters < 1000) return "${meters}m"
-    val tenths = (meters / 100.0).roundToInt()
-    val fraction = tenths % 10
-    return if (fraction == 0) "${tenths / 10}km" else "${tenths / 10}.${fraction}km"
 }
 
 private fun Int?.suffix() = this?.let { "（高德错误码 $it）" }.orEmpty()
