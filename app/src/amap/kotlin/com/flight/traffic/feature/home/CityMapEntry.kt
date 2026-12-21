@@ -80,9 +80,7 @@ internal fun CityMapEntry(close: () -> Unit) {
         }
         target.animateCamera(CameraUpdateFactory.newCameraPosition(position))
     }
-    var entered by remember(lifecycle) { mutableStateOf(false) }
-    // Navigation resumes the destination once the slide transition has finished.
-    LaunchedEffect(lifecycle) { lifecycle.withResumed { entered = true } }
+    val entered = mapPageEntered()
     DetailPage(
         header = { TrafficHeader("地图", close) },
         mapLabel = "",
@@ -129,7 +127,16 @@ internal fun CityMapEntry(close: () -> Unit) {
 }
 
 @Composable
-private fun MapLoading() {
+internal fun mapPageEntered(): Boolean {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var entered by remember(lifecycle) { mutableStateOf(false) }
+    // Wait for navigation to finish sliding in before attaching the native map.
+    LaunchedEffect(lifecycle) { lifecycle.withResumed { entered = true } }
+    return entered
+}
+
+@Composable
+internal fun MapLoading() {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
     }

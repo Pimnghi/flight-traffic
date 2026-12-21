@@ -157,6 +157,11 @@ private fun TrafficContent(
     }
     val nearbyState by nearby.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
+    val mapPlan = remember { mutableStateOf<TransitPlan?>(null) }
+    fun openPlanMap(plan: TransitPlan) {
+        mapPlan.value = plan
+        nav.navigate("plan-map") { launchSingleTop = true }
+    }
     val entry by nav.currentBackStackEntryAsState()
     val focus = LocalFocusManager.current
     val currentTab = Tab.entries.find { it.route == entry?.destination?.route }
@@ -297,10 +302,16 @@ private fun TrafficContent(
             composable("savedPlan") { page ->
                 val plan = selectedPlan.value ?: saved.plans.find { it.itinerary == page.savedStateHandle.get<String>("plan") }
                 if (plan != null) {
-                    val map = remember { mutableStateOf(false) }
-                    TransferPlansScreen(listOf(plan), { nav.popBackStack() }) { map.value = true }
-                    if (map.value) TransferMap(plan) { map.value = false }
+                    TransferPlansScreen(listOf(plan), { nav.popBackStack() }, ::openPlanMap)
                 } else if (!saved.busy) {
+                    LaunchedEffect(page) { nav.popBackStack() }
+                }
+            }
+            composable("plan-map") { page ->
+                val plan = mapPlan.value
+                if (plan != null) {
+                    TransferMap(plan) { nav.popBackStack() }
+                } else {
                     LaunchedEffect(page) { nav.popBackStack() }
                 }
             }
@@ -362,7 +373,7 @@ private fun TrafficContent(
                 val homeEntry = remember(page) { nav.getBackStackEntry(Tab.HOME.route) }
                 val back: () -> Unit = { nav.popBackStack() }
                 CompositionLocalProvider(LocalViewModelStoreOwner provides homeEntry) {
-                    if (device != null) OnlineTransfer(search.catalog, back)
+                    if (device != null) OnlineTransfer(search.catalog, back, ::openPlanMap)
                     else {
                         val transfer = viewModel { TransferViewModel(search.catalog, saved = createSavedStateHandle()) }
                         TransferScreen(transfer, state.demo, back)

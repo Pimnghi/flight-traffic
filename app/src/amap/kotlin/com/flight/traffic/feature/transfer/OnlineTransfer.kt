@@ -26,7 +26,7 @@ import androidx.compose.animation.togetherWith
 import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 
 @Composable
-internal fun OnlineTransfer(catalog: SearchCatalog, onBack: () -> Unit) {
+internal fun OnlineTransfer(catalog: SearchCatalog, onBack: () -> Unit, onMap: (TransitPlan) -> Unit) {
     val app = LocalContext.current.applicationContext as FLightTrafficApplication
     if (!BuildConfig.HAS_MAP_KEY) {
         Column {
@@ -64,9 +64,7 @@ internal fun OnlineTransfer(catalog: SearchCatalog, onBack: () -> Unit) {
                 }
             }
         } else {
-            var visible by remember { mutableStateOf<TransitPlan?>(null) }
-            TransferPlansScreen(plans, model::dismissPlans) { visible = it }
-            visible?.let { plan -> TransferMap(plan) { visible = null } }
+            TransferPlansScreen(plans, model::dismissPlans, onMap)
         }
     }
 }
