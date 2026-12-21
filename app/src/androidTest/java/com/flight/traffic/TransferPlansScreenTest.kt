@@ -68,7 +68,7 @@ class TransferPlansScreenTest {
                 }
             }
         }
-        compose.onNodeWithText("换乘方案").assertIsDisplayed()
+        compose.onNodeWithText("出行方案").assertIsDisplayed()
         compose.onNodeWithTag("planMetrics").assertTextEquals("预计时间", "30 分钟", "换乘次数", "1 次", "步行距离", "300 米")
         compose.onAllNodesWithText("步行").assertCountEquals(3)
         compose.onNodeWithText("测试甲线").assertExists()
@@ -87,14 +87,14 @@ class TransferPlansScreenTest {
         compose.onNodeWithText("下车 · 终点").assertExists()
         compose.onNodeWithTag("planMetrics").assertTextEquals("预计时间", "20 分钟", "换乘次数", "0 次", "步行距离", "100 米")
         compose.onNodeWithText("测试乙线").assertDoesNotExist()
-        val map = compose.onNodeWithContentDescription("查看换乘地图")
+        val map = compose.onNodeWithContentDescription("查看出行方案地图")
         if (BuildConfig.HAS_MAP_KEY) {
             map.performClick()
             compose.runOnIdle { assertSame(second, opened) }
         }
         compose.onNodeWithText("方案 3").performClick()
         map.assertIsNotEnabled()
-        compose.onNodeWithContentDescription("返回换乘").performClick()
+        compose.onNodeWithContentDescription("返回出行规划").performClick()
         compose.runOnIdle { assertTrue(returned) }
     }
 }

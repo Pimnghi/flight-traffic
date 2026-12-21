@@ -71,7 +71,7 @@ class StatusScreenTest {
         val routes = compose.onNodeWithContentDescription("线路（0）")
         val stops = compose.onNodeWithContentDescription("站点（0）")
         compose.onNodeWithTag("favoriteIndicator", useUnmergedTree = true).assertHeightIsEqualTo(35.dp)
-        listOf("线路", "站点", "换乘").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        listOf("线路", "站点", "方案").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
         routes.performTouchInput {
             down(center)
             moveBy(androidx.compose.ui.geometry.Offset(width * 1.12f, 0f))
@@ -99,8 +99,8 @@ class StatusScreenTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithContentDescription("站点（0）").assertIsSelected()
         assertCentered("暂无收藏站点")
-        compose.onNodeWithContentDescription("换乘（0）").performClick().assertIsSelected()
-        assertCentered("暂无收藏换乘")
+        compose.onNodeWithContentDescription("方案（0）").performClick().assertIsSelected()
+        assertCentered("暂无收藏方案")
         compose.onNodeWithContentDescription("线路（0）").performClick().assertIsSelected()
         assertCentered("暂无收藏线路")
     }

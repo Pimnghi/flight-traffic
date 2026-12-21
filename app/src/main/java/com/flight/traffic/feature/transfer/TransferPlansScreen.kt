@@ -41,11 +41,11 @@ internal fun TransferPlansScreen(
     val state = favorites?.state?.collectAsStateWithLifecycle()?.value
     val saved = state?.plans?.any { it.itinerary == plan.itinerary } == true
     DetailPage(
-        mapLabel = "查看换乘地图",
+        mapLabel = stringResource(R.string.view_plan_map),
         mapEnabled = hasMap,
         onMap = { onMap(plan) },
         header = {
-            TrafficHeader("换乘方案", onBack, "返回换乘") {
+            TrafficHeader(stringResource(R.string.plans_title), onBack, stringResource(R.string.back_to_planning)) {
                 DetailFavorite(
                     saved = saved,
                     favoriteEnabled = state?.busy == false,

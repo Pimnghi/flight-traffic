@@ -66,7 +66,7 @@ internal fun HomeScreen(
             )
         }
         Surface(modifier = section, shape = MaterialTheme.shapes.large) {
-            LinkRow(R.string.transfer_title, R.drawable.ic_transfer, onOpen = onTransfer)
+            LinkRow(R.string.transfer_title, R.drawable.ic_trip_plan, onOpen = onTransfer)
         }
     }
 }

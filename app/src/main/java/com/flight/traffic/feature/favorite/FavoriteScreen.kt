@@ -54,8 +54,8 @@ internal fun FavoriteScreen(
                             description = stringResource(R.string.saved_stops, state.stops.size),
                         ),
                         SlidingTab(
-                            label = R.string.transfer_title,
-                            description = "换乘（${state.plans.size}）",
+                            label = R.string.plan_type,
+                            description = stringResource(R.string.saved_plans, state.plans.size),
                         ),
                     ),
                     selected = tab,

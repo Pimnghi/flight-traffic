@@ -63,7 +63,7 @@ class HomeScreenTest {
         compose.onNodeWithText("出行").assertDoesNotExist()
         compose.onNodeWithText("搜索").assertExists()
         compose.onNodeWithText("附近站点").assertExists()
-        compose.onNodeWithText("换乘").assertExists()
+        compose.onNodeWithText("出行规划").assertExists()
         compose.onNodeWithText("珠海市").performClick()
         awaitText("当前仅支持珠海市")
         compose.onNodeWithContentDescription("返回").performClick()
@@ -197,7 +197,7 @@ class HomeScreenTest {
         compose.onNodeWithText("设置").performClick()
         compose.onNodeWithText("隐私政策").performScrollTo().performClick()
         compose.onNodeWithText("本地存储").assertIsDisplayed()
-        compose.onNodeWithText("公交换乘与高德服务").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("出行规划与高德服务").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("高德地图开放平台隐私权政策").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNodeWithText("关于").performScrollTo().performClick()
@@ -233,7 +233,7 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription("查站点").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("测试站")
         compose.onNodeWithContentDescription("返回首页").performClick()
-        compose.onNodeWithText("换乘").assertIsDisplayed()
+        compose.onNodeWithText("出行规划").assertIsDisplayed()
         compose.onNodeWithText("同意并选择站点").assertDoesNotExist()
         compose.onNodeWithText("珠海市 · 高德公交规划").assertDoesNotExist()
         compose.onNodeWithText("收藏").performClick()
@@ -315,7 +315,7 @@ class HomeScreenTest {
     @Test
     fun transferFiltersValidatesSwapsAndRestoresEndpoints() {
         useTestDatabase()
-        compose.onNodeWithText("换乘").performClick()
+        compose.onNodeWithText("出行规划").performClick()
         compose.onNodeWithText("选择起点站").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("公园")
         compose.waitUntil(5_000) {
@@ -335,9 +335,9 @@ class HomeScreenTest {
             compose.onNodeWithText("测试站").fetchSemanticsNode().boundsInRoot.top <
                 compose.onNodeWithText("示例公园").fetchSemanticsNode().boundsInRoot.top,
         )
-        compose.onNodeWithText("查询换乘方案").assertIsNotEnabled()
+        compose.onNodeWithText("查询出行方案").assertIsNotEnabled()
         compose.onNodeWithContentDescription("返回").performClick()
-        compose.onNodeWithText("换乘").performClick()
+        compose.onNodeWithText("出行规划").performClick()
         compose.onNodeWithText("示例公园").assertIsDisplayed()
     }
 
