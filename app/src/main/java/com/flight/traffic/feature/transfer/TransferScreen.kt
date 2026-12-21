@@ -104,7 +104,6 @@ private fun TransferForm(model: TransferViewModel, state: TransferState, demo: B
                 Text(stringResource(R.string.plan_hint), style = MaterialTheme.typography.bodyMedium)
             }
             if (state.picking == null) {
-                if (state.loading) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 if (state.failed) { Text(stringResource(R.string.plan_failed) + state.errorCode.suffix()) }
                 if (state.plans?.isEmpty() == true) { Text(stringResource(R.string.plan_none)) }
             }
