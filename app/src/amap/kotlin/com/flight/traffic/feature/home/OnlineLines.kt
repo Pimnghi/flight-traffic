@@ -117,7 +117,9 @@ internal fun OnlineDialogs(
     val selected by model.detail.collectAsStateWithLifecycle()
     val state by model.state.collectAsStateWithLifecycle()
     val results = (state as? LineState.Query)?.result as? StationPage
-    val addresses = remember(stationAddress, results) { stationAddress?.let { StationAddressState(it) } }
+    val addresses = remember(stationAddress, (state as? LineState.Query)?.keyword) {
+        stationAddress?.let { StationAddressState(it) }
+    }
     var needsDistance by remember(model) { mutableStateOf(false) }
     LaunchedEffect(results) {
         if (results?.stations?.any { it.stop.latitude != null } == true) needsDistance = true
@@ -125,7 +127,7 @@ internal fun OnlineDialogs(
     val center = if (addresses != null && needsDistance) searchLocation() else null
     when (val current = state) {
         LineState.Closed -> Unit
-        is LineState.Query -> key(current.keyword, current.page) {
+        is LineState.Query -> key(current.keyword) {
             val scroll = rememberLazyListState()
             val page = SearchPage(selected, station, model.parentDepth)
             val stationLists = remember { mutableMapOf<Pair<Int, StopKey>, LazyListState>() }
@@ -260,11 +262,18 @@ private fun LineResults(
                     )
                 }
             }
-        }
-        FlowRow(Modifier.padding(horizontal = 16.dp)) {
-            if (query.page > 1) TextButton(onClick = { model.load(query.keyword, query.page - 1) }) {
-                Text("上一页")
+            if (result?.hasNext == true) item {
+                if (query.appendFailure != null) {
+                    TrafficStatus(query.appendFailure.description(), error = true, onRetry = model::loadMore)
+                } else {
+                    LaunchedEffect(query.page) { model.loadMore() }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
             }
+        }
+        if (query.cacheFailed || failure != null) FlowRow(Modifier.padding(horizontal = 16.dp)) {
             if (query.cacheFailed && failure == null) {
                 TextButton(onClick = {
                     query.savedKey?.let(model::openSaved)
@@ -275,9 +284,6 @@ private fun LineResults(
             }
             if (failure != null) TextButton(onClick = { model.load(query.keyword, query.page) }) {
                 Text("重试")
-            }
-            if (result?.hasNext == true) TextButton(onClick = { model.load(query.keyword, query.page + 1) }) {
-                Text("下一页")
             }
         }
     }

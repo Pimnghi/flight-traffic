@@ -10,6 +10,7 @@ import com.flight.traffic.feature.search.SearchViewModel
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.LineViewModel
+import com.flight.traffic.feature.home.LineState
 import com.flight.traffic.feature.home.OnlineDialogs
 import com.flight.traffic.ui.theme.FLightTrafficTheme
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -261,7 +262,39 @@ class ResultPositionTest {
     }
 
     @Test
-    fun returningFromDetailKeepsPositionAndNextPageStartsAtTop() {
+    fun stationAppendRetainsRowsOnFailureAndDeduplicatesOnRetry() {
+        val calls = mutableListOf<Int>()
+        val source = object : LineSearch {
+            override suspend fun search(city: City, keyword: String, page: Int) = error("未使用")
+            override suspend fun detail(route: BusRoute) = error("未使用")
+            override suspend fun stations(city: City, keyword: String, page: Int): StationPage {
+                calls += page
+                if (calls.size == 2) throw LineFailure(LineIssue.NETWORK)
+                val rows = (1..page).map {
+                    val stop = BusStop(StopKey(Network(city.code, "fixture"), "$it"), "站$it", 1)
+                    StationInfo(stop, emptyList())
+                }
+                return StationPage(rows, page == 1)
+            }
+        }
+        DatabaseHelper(InstrumentationRegistry.getInstrumentation().targetContext, null).use { db ->
+            val model = LineViewModel(source, SQLiteTransitRepository(db), SearchKind.STOP)
+            fun query() = model.state.value as LineState.Query
+            compose.runOnIdle { model.open("站") }
+            compose.waitUntil(5000) { query().result != null }
+            compose.runOnIdle { model.loadMore() }
+            compose.waitUntil(5000) { query().appendFailure != null }
+            check((query().result as StationPage).stations.size == 1)
+            compose.runOnIdle { model.loadMore() }
+            compose.waitUntil(5000) { query().page == 2 }
+            compose.runOnIdle { model.loadMore() }
+            check(calls == listOf(1, 2, 2))
+            check((query().result as StationPage).stations.map { it.stop.name } == listOf("站1", "站2"))
+        }
+    }
+
+    @Test
+    fun returningFromDetailKeepsPositionAndScrollingAppendsResults() {
         val source = object : LineSearch {
             override suspend fun search(city: City, keyword: String, page: Int) = LinePage(
                 (1..30).map {
@@ -283,8 +316,12 @@ class ResultPositionTest {
             compose.onNodeWithText("测试线路1-20").performClick()
             compose.onNodeWithContentDescription("返回线路").performClick()
             compose.onNodeWithText("测试线路1-20").assertIsDisplayed()
-            compose.onNodeWithText("下一页").performClick()
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("测试线路1-30"))
+            compose.onNodeWithText("下一页").assertDoesNotExist()
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("测试线路2-1"))
             compose.onNodeWithText("测试线路2-1").assertIsDisplayed()
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+            compose.onNodeWithText("测试线路1-1").assertIsDisplayed()
             compose.onNodeWithContentDescription("返回搜索页").assertDoesNotExist()
         }
     }

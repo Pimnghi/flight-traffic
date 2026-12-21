@@ -31,6 +31,7 @@ internal sealed interface LineState {
         val local: Boolean = false,
         val savedKey: TransitKey? = null,
         val cacheFailed: Boolean = false,
+        val appendFailure: LineFailure? = null,
     ) : LineState {
         val direct get() = savedKey != null
     }
@@ -232,6 +233,8 @@ internal class LineViewModel(
     private val mutable = MutableStateFlow<LineState>(LineState.Closed)
     val state = mutable.asStateFlow()
     private var job: Job? = null
+    // Opening a detail cancels its own request, but must not interrupt pagination.
+    private var appendJob: Job? = null
 
     fun open(keyword: String, localOnly: Boolean = false) {
         if (keyword.isBlank()) return
@@ -277,6 +280,7 @@ internal class LineViewModel(
     }
 
     fun close() {
+        appendJob?.cancel()
         cancelRequest()
         parents.clear()
         currentStation.value = null
@@ -294,7 +298,34 @@ internal class LineViewModel(
         openStation(info)
     }
 
+    fun loadMore() {
+        val current = mutable.value as? LineState.Query ?: return
+        val first = current.result ?: return
+        if (!first.hasNext || appendJob?.isActive == true) return
+        val pending = if (current.appendFailure == null) current else current.copy(appendFailure = null)
+        mutable.value = pending
+        appendJob = viewModelScope.launch {
+            val page = pending.page + 1
+            val data = search.load(mode, pending.keyword, page, localOnly = false)
+            if (mutable.value !== pending) return@launch
+            val next = data.result
+            val combined = when {
+                first is LinePage && next is LinePage ->
+                    LinePage((first.routes + next.routes).distinctBy { it.key }, next.hasNext)
+                first is StationPage && next is StationPage ->
+                    StationPage((first.stations + next.stations).distinctBy { it.stop.key }, next.hasNext)
+                else -> null
+            }
+            mutable.value = if (combined == null) {
+                pending.copy(appendFailure = data.failure ?: LineFailure(LineIssue.INVALID_DATA))
+            } else {
+                pending.copy(page = page, result = combined)
+            }
+        }
+    }
+
     fun load(keyword: String, page: Int, localOnly: Boolean = false) {
+        appendJob?.cancel()
         job?.cancel()
         val pending = LineState.Query(keyword, page, local = localOnly)
         mutable.value = pending
