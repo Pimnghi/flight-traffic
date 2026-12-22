@@ -22,6 +22,8 @@ import com.flight.traffic.domain.repository.distanceMeters
 import kotlin.math.roundToInt
 import com.flight.traffic.domain.repository.NearbyStatus
 import com.flight.traffic.feature.settings.SettingsGroup
+import com.flight.traffic.feature.settings.SettingValueRow
+import com.flight.traffic.feature.settings.SettingsChevron
 import com.flight.traffic.feature.settings.CardNote
 import com.flight.traffic.feature.settings.SettingsGroupGap
 import com.flight.traffic.feature.settings.SettingsTextInset
@@ -83,12 +85,17 @@ private fun TransferForm(model: TransferViewModel, state: TransferState, demo: B
                 .padding(SecondaryContentPadding),
             verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
         ) {
-            EndpointRow(R.string.origin, state.start?.name, R.string.select_start) {
-                model.pick(Endpoint.START)
-            }
             Column {
-                EndpointRow(R.string.destination, state.end?.name, R.string.select_end) {
-                    model.pick(Endpoint.END)
+                Surface(shape = MaterialTheme.shapes.large) {
+                    Column {
+                        EndpointRow(R.string.origin, state.start?.name, R.string.select_start) {
+                            model.pick(Endpoint.START)
+                        }
+                        HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                        EndpointRow(R.string.destination, state.end?.name, R.string.select_end) {
+                            model.pick(Endpoint.END)
+                        }
+                    }
                 }
                 if (state.sameStop) CardNote(stringResource(R.string.same_stop), MaterialTheme.colorScheme.error)
             }
@@ -246,16 +253,9 @@ private fun Int?.suffix() = this?.let { "（高德错误码 $it）" }.orEmpty()
 
 @Composable
 private fun EndpointRow(label: Int, name: String?, hint: Int, onClick: () -> Unit) {
-    SettingsGroup(label) {
-        Surface(onClick = onClick, shape = MaterialTheme.shapes.large) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = SettingsTextInset, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(name ?: stringResource(hint), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                MenuChevron(Modifier.size(16.dp), MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+    Box(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        SettingValueRow(stringResource(label), name ?: stringResource(hint)) {
+            SettingsChevron()
         }
     }
 }
