@@ -5,6 +5,8 @@ import com.flight.traffic.feature.navigation.SlidingTab
 import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import androidx.compose.animation.core.tween
 import com.flight.traffic.ui.HeaderTabs
+import com.flight.traffic.feature.settings.SettingsChevron
+import com.flight.traffic.feature.settings.SettingsTextInset
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -111,9 +113,16 @@ internal fun FavoriteScreen(
                         if (page == 2) {
                             items(state.plans, key = { it.itinerary }) { plan ->
                                 Surface(onClick = { onPlan(plan) }, shape = MaterialTheme.shapes.large) {
-                                    Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                                        DirectionText("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
-                                        DirectionText(plan.legs.joinToString(" → ") { it.line.routeDisplayName() }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(SettingsTextInset),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            DirectionText("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
+                                            DirectionText(plan.legs.joinToString(" → ") { it.line.routeDisplayName() }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        SettingsChevron()
                                     }
                                 }
                             }

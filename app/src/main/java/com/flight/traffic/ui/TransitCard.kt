@@ -11,6 +11,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.feature.settings.SettingsTextInset
+import com.flight.traffic.feature.settings.SettingsChevron
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.repository.GeoPoint
 import com.flight.traffic.domain.repository.distanceMeters
@@ -69,6 +70,7 @@ internal fun TransitCard(
                     textAlign = TextAlign.End,
                 )
             }
+            SettingsChevron()
         }
     }
 }

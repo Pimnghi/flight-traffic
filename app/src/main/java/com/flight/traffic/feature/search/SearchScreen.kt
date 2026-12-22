@@ -31,7 +31,7 @@ import com.flight.traffic.feature.navigation.SlidingTab
 import com.flight.traffic.ui.HeaderTabs
 import com.flight.traffic.feature.settings.SettingsGroup
 import com.flight.traffic.feature.settings.SettingsTextInset
-import com.flight.traffic.ui.MenuChevron
+import com.flight.traffic.feature.settings.SettingsChevron
 import androidx.compose.foundation.clickable
 
 @Composable
@@ -147,7 +147,7 @@ private fun HistoryLinkRow(onOpen: () -> Unit) {
     ) {
         Icon(painterResource(R.drawable.ic_history), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
         Text(stringResource(R.string.all_history), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        MenuChevron(Modifier.size(16.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+        SettingsChevron()
     }
 }
 
@@ -267,5 +267,6 @@ private fun HistoryRow(entry: HistoryEntry, repeat: (HistoryEntry) -> Unit, onLo
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        SettingsChevron()
     }
 }
