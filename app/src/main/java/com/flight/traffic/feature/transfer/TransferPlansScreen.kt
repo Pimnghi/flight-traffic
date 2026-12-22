@@ -2,12 +2,17 @@ package com.flight.traffic.feature.transfer
 
 import com.flight.traffic.domain.model.routeDisplayName
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import com.flight.traffic.ui.secondaryScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import com.flight.traffic.feature.detail.TimelineRow
 import com.flight.traffic.feature.detail.DetailFavorite
@@ -34,9 +39,11 @@ internal fun TransferPlansScreen(
     onBack: () -> Unit,
     onMap: (TransitPlan) -> Unit,
 ) {
-    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val pager = rememberPagerState { plans.size }
+    val scope = rememberCoroutineScope()
+    val selected = pager.currentPage
     val plan = plans.getOrNull(selected) ?: plans.first()
-    val hasMap = BuildConfig.HAS_MAP_KEY && plan.segments.firstOrNull()?.points?.isNotEmpty() == true
+    val hasMap = plan.hasMap()
     val favorites = LocalOnlineFavorites.current
     val state = favorites?.state?.collectAsStateWithLifecycle()?.value
     val saved = state?.plans?.any { it.itinerary == plan.itinerary } == true
@@ -62,17 +69,27 @@ internal fun TransferPlansScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     plans.indices.forEach { index ->
+                        val requester = remember { BringIntoViewRequester() }
+                        if (index == selected) LaunchedEffect(requester) { requester.bringIntoView() }
                         FilterChip(
+                            modifier = Modifier.bringIntoViewRequester(requester),
                             selected = index == selected,
-                            onClick = { selected = index },
+                            onClick = { scope.launch { pager.animateScrollToPage(index) } },
                             label = { Text(stringResource(R.string.plan_number, index + 1)) },
                         )
                     }
                 }
             }
-            key(selected) {
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxSize().testTag("planPager"),
+                pageSpacing = 16.dp,
+                verticalAlignment = Alignment.Top,
+                userScrollEnabled = plans.size > 1,
+            ) { page ->
+                val plan = plans[page]
                 val bottom = listPadding.calculateBottomPadding()
-                Column(Modifier.secondaryScroll(underHeader = plans.size == 1).padding(bottom = bottom)) {
+                Column(Modifier.testTag("planPage$page").secondaryScroll(underHeader = plans.size == 1).padding(bottom = bottom)) {
                     Surface(shape = MaterialTheme.shapes.large) {
                         Column(Modifier.testTag("planMetrics").semantics(mergeDescendants = true) {}) {
                             SettingValueRow("预计时间", "${plan.minutes} 分钟")
@@ -107,7 +124,7 @@ internal fun TransferPlansScreen(
                             if (!atAlight) StationNode(plan.destination, "终点", last = true, walkBefore = plan.walkAfter)
                         }
                     }
-                    if (!hasMap) CardNote(if (BuildConfig.HAS_MAP_KEY) "高德未返回可用轨迹" else "当前版本不支持地图")
+                    if (!plan.hasMap()) CardNote(if (BuildConfig.HAS_MAP_KEY) "高德未返回可用轨迹" else "当前版本不支持地图")
                     if (state?.failed == true) CardNote("收藏操作失败，请重试", MaterialTheme.colorScheme.error)
                 }
             }
@@ -153,3 +170,5 @@ private fun StationNode(
         )
     }
 }
+
+private fun TransitPlan.hasMap() = BuildConfig.HAS_MAP_KEY && segments.firstOrNull()?.points?.isNotEmpty() == true

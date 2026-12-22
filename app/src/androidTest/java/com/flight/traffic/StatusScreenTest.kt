@@ -84,12 +84,32 @@ class StatusScreenTest {
     }
 
     @Test
+    fun directFavoriteSwitchSkipsStopsInBothDirections() {
+        compose.setContent { FLightTrafficTheme { FavoriteScreen(FavoriteState(), false, {}, {}) } }
+        fun switchTo(label: String) {
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.onNodeWithContentDescription("$label（0）").performClick()
+                compose.mainClock.advanceTimeBy(160)
+                compose.onNodeWithText("暂无收藏站点").assertDoesNotExist()
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            compose.onNodeWithText("暂无收藏$label").assertIsDisplayed()
+        }
+        switchTo("方案")
+        switchTo("线路")
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.onNodeWithText("暂无收藏站点").assertIsDisplayed()
+    }
+
+    @Test
     fun favoriteSliderPreviewsThenSnapsWithoutChangingPageDuringDrag() {
         compose.setContent { FLightTrafficTheme { FavoriteScreen(FavoriteState(), false, {}, {}) } }
         val routes = compose.onNodeWithContentDescription("线路（0）")
         val stops = compose.onNodeWithContentDescription("站点（0）")
         compose.onNodeWithTag("favoriteIndicator", useUnmergedTree = true).assertHeightIsEqualTo(35.dp)
-        listOf("线路", "站点", "方案").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        listOf("线路", "站点", "方案").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         routes.performTouchInput {
             down(center)
             moveBy(androidx.compose.ui.geometry.Offset(width * 1.12f, 0f))

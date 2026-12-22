@@ -81,11 +81,13 @@ class TransferPlansScreenTest {
             compose.onNodeWithText(it).getUnclippedBoundsInRoot().top
         }
         assertTrue(heights.zipWithNext().all { (a, b) -> a < b })
-        compose.onNodeWithText("方案 2").performClick()
+        compose.onNodeWithTag("planPager").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("方案 2").assertIsSelected()
         compose.onNodeWithText("步行").assertDoesNotExist()
-        compose.onNodeWithText("起点 · 上车").assertExists()
-        compose.onNodeWithText("下车 · 终点").assertExists()
-        compose.onNodeWithTag("planMetrics").assertTextEquals("预计时间", "20 分钟", "换乘次数", "0 次", "步行距离", "100 米")
+        val secondPage = hasAnyAncestor(hasTestTag("planPage1"))
+        compose.onNode(secondPage and hasText("起点 · 上车")).assertExists()
+        compose.onNode(secondPage and hasText("下车 · 终点")).assertExists()
+        compose.onNode(secondPage and hasTestTag("planMetrics")).assertTextEquals("预计时间", "20 分钟", "换乘次数", "0 次", "步行距离", "100 米")
         compose.onNodeWithText("测试乙线").assertDoesNotExist()
         val map = compose.onNodeWithContentDescription("查看出行方案地图")
         if (BuildConfig.HAS_MAP_KEY) {
@@ -94,6 +96,8 @@ class TransferPlansScreenTest {
         }
         compose.onNodeWithText("方案 3").performClick()
         map.assertIsNotEnabled()
+        compose.onNodeWithTag("planPager").performTouchInput { swipeRight() }
+        compose.onNodeWithText("方案 2").assertIsSelected()
         compose.onNodeWithContentDescription("返回出行规划").performClick()
         compose.runOnIdle { assertTrue(returned) }
     }

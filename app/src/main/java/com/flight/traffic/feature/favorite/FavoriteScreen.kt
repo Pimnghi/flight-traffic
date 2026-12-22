@@ -2,13 +2,17 @@ package com.flight.traffic.feature.favorite
 
 import com.flight.traffic.domain.model.routeDisplayName
 import com.flight.traffic.feature.navigation.SlidingTab
+import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
+import androidx.compose.animation.core.tween
 import com.flight.traffic.ui.HeaderTabs
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,7 +36,10 @@ internal fun FavoriteScreen(
     onPlan: (TransitPlan) -> Unit = {},
     addresses: StationAddressState? = null,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val pager = rememberPagerState { 3 }
+    val scope = rememberCoroutineScope()
+    var directTarget by remember { mutableStateOf<Int?>(null) }
+    val tab = directTarget ?: pager.currentPage
     val emptyLabel = when (tab) {
         0 -> R.string.favorites_empty.takeIf { state.routes.isEmpty() }
         1 -> R.string.saved_stops_empty.takeIf { state.stops.isEmpty() }
@@ -62,46 +69,70 @@ internal fun FavoriteScreen(
                     ),
                     selected = tab,
                     indicatorTag = "favoriteIndicator",
-                    onSelect = { tab = it },
-                )
-            }
-            LazyColumn(
-                Modifier.widthIn(max = 600.dp).fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(if (tab == 2) 12.dp else 16.dp),
-            ) {
-                if (demo) item { Text(stringResource(R.string.demo_notice), color = MaterialTheme.colorScheme.primary) }
-                if (state.failed) {
-                    item { FavoriteError(onReload) }
-                } else if (state.busy) {
-                    item { TrafficStatus(stringResource(R.string.loading_favorites), loading = true) }
-                }
-                val showStops = tab == 1
-                if (tab == 2) {
-                    items(state.plans, key = { it.itinerary }) { plan ->
-                        Surface(onClick = { onPlan(plan) }, shape = MaterialTheme.shapes.large) {
-                            Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                                DirectionText("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
-                                DirectionText(plan.legs.joinToString(" → ") { it.line.routeDisplayName() }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    onSelect = { index ->
+                        scope.launch {
+                            if (directTarget != null) return@launch
+                            if (kotlin.math.abs(index - pager.currentPage) == 2) {
+                                // Slide one viewport, then restore the normal swipe order without animating.
+                                directTarget = index
+                                try {
+                                    pager.animateScrollToPage(1, animationSpec = tween(PAGE_SLIDE_MS))
+                                    pager.scrollToPage(index)
+                                } finally {
+                                    directTarget = null
+                                }
+                            } else {
+                                pager.animateScrollToPage(index)
                             }
                         }
-                    }
-                } else if (showStops) {
-                    items(state.stops) { stop ->
-                        TransitCard(stop.name, route = false, enabled = !state.busy,
-                            station = stop, addresses = addresses) { onOpen(stop.key) }
-                    }
-                } else {
-                    items(state.routes) { route ->
-                        val direction = if (route.key in state.reverseKeys && route.origin != null && route.destination != null) {
-                            "${route.origin} ↔ ${route.destination}"
-                        } else route.directionLabel()
-                        TransitCard(
-                            name = route.name.routeDisplayName(),
-                            route = true,
-                            direction = direction,
-                            enabled = !state.busy,
-                        ) { onOpen(route.key) }
+                    },
+                )
+            }
+            HorizontalPager(
+                pager, Modifier.fillMaxSize(), pageSpacing = 16.dp,
+                userScrollEnabled = directTarget == null,
+            ) { position ->
+                val page = if (position == 1) directTarget ?: position else position
+                key(page) {
+                    LazyColumn(
+                        Modifier.widthIn(max = 600.dp).fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (page == 2) 12.dp else 16.dp),
+                    ) {
+                        if (demo) item { Text(stringResource(R.string.demo_notice), color = MaterialTheme.colorScheme.primary) }
+                        if (state.failed) {
+                            item { FavoriteError(onReload) }
+                        } else if (state.busy) {
+                            item { TrafficStatus(stringResource(R.string.loading_favorites), loading = true) }
+                        }
+                        val showStops = page == 1
+                        if (page == 2) {
+                            items(state.plans, key = { it.itinerary }) { plan ->
+                                Surface(onClick = { onPlan(plan) }, shape = MaterialTheme.shapes.large) {
+                                    Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                                        DirectionText("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
+                                        DirectionText(plan.legs.joinToString(" → ") { it.line.routeDisplayName() }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        } else if (showStops) {
+                            items(state.stops) { stop ->
+                                TransitCard(stop.name, route = false, enabled = !state.busy,
+                                    station = stop, addresses = addresses) { onOpen(stop.key) }
+                            }
+                        } else {
+                            items(state.routes) { route ->
+                                val direction = if (route.key in state.reverseKeys && route.origin != null && route.destination != null) {
+                                    "${route.origin} ↔ ${route.destination}"
+                                } else route.directionLabel()
+                                TransitCard(
+                                    name = route.name.routeDisplayName(),
+                                    route = true,
+                                    direction = direction,
+                                    enabled = !state.busy,
+                                ) { onOpen(route.key) }
+                            }
+                        }
                     }
                 }
             }

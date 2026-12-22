@@ -27,7 +27,7 @@ class NavigationMotionTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun swipesSelectAdjacentTabsOnlyOnTopLevelPages() {
+    fun swipesChangeFavoriteCategoriesButKeepTopLevelPage() {
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("设置").fetchSemanticsNodes().isNotEmpty()
         }
@@ -37,15 +37,23 @@ class NavigationMotionTest {
                 .assertIsSelected()
         }
         swipe(false, "首页")
+        swipe(true, "首页")
+        compose.onNodeWithText("收藏").performClick()
         swipe(true, "收藏")
-        swipe(true, "设置")
+        compose.onNode(hasContentDescription("站点（", substring = true)).assertIsSelected()
+        swipe(true, "收藏")
+        compose.onNode(hasContentDescription("方案（", substring = true)).assertIsSelected()
+        swipe(true, "收藏")
+        swipe(false, "收藏")
+        swipe(false, "收藏")
+        compose.onNode(hasContentDescription("线路（", substring = true)).assertIsSelected()
+        compose.onNodeWithText("设置").performClick()
         swipe(true, "设置")
         compose.onNodeWithText("外观").performClick()
         compose.onRoot().performTouchInput { swipeRight() }
         compose.onNodeWithText("主题模式").assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
-        swipe(false, "收藏")
-        swipe(false, "首页")
+        swipe(false, "设置")
     }
 
     private fun checkSlide(button: String, incoming: String, fromRight: Boolean) {
