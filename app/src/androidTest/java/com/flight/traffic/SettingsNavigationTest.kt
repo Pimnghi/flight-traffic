@@ -48,6 +48,26 @@ class SettingsNavigationTest {
         search.performImeAction()
         compose.onNodeWithText("珠海市").performScrollTo().assertIsSelected()
         compose.onNodeWithText("珠海市").assertIsSelected().performClick()
+        compose.onNodeWithText("当前城市").assertIsDisplayed()
+        compose.onNodeWithText("阿坝藏族羌族自治州").assertIsDisplayed()
+        search.assertIsNotFocused()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("珠海市") and hasClickAction())
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNode(hasText("珠海市") and hasClickAction())
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(96)
+            fun scrollPosition() = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value()
+            val during = scrollPosition()
+            compose.mainClock.advanceTimeBy(96)
+            val later = scrollPosition()
+            check(during > later) { "回顶位置 $during -> $later" }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.onNodeWithText("当前城市").assertIsDisplayed()
+        back()
         open("外观")
         val mode = compose.onNodeWithText("主题模式")
         org.junit.Assert.assertEquals(titleY, compose.onNodeWithText("外观").fetchSemanticsNode().boundsInRoot.center.y, 1f)

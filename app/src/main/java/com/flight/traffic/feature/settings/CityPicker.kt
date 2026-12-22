@@ -1,5 +1,8 @@
 package com.flight.traffic.feature.settings
 
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
@@ -8,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -22,7 +26,23 @@ import com.flight.traffic.ui.theme.sectionTitle
 @Composable
 internal fun CityPicker(current: City, back: () -> Unit, error: @Composable () -> Unit, onSelect: (City) -> Unit) {
     val state = rememberLazyListState()
+    val focus = LocalFocusManager.current
     var query by rememberSaveable { mutableStateOf("") }
+    var returnToTop by remember { mutableStateOf(false) }
+    if (returnToTop) {
+        LaunchedEffect(Unit) {
+            try {
+                // Limit long returns to one viewport, even from the Z group.
+                val height = state.layoutInfo.viewportSize.height
+                if (state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > height) {
+                    state.scrollToItem(0, height)
+                }
+                state.animateScrollBy(-height.toFloat(), tween(280, easing = LinearOutSlowInEasing))
+            } finally {
+                returnToTop = false
+            }
+        }
+    }
     val keyword = query.trim()
     val groups = remember(keyword) {
         if (keyword.isEmpty()) cityDirectory else cityDirectory.mapValues { (letter, names) ->
@@ -74,7 +94,12 @@ internal fun CityPicker(current: City, back: () -> Unit, error: @Composable () -
                                                 Modifier.padding(horizontal = SettingsTextInset),
                                             )
                                         }
-                                        CityRow(name, current, onSelect)
+                                        CityRow(name, current) { city ->
+                                            onSelect(city)
+                                            focus.clearFocus()
+                                            query = ""
+                                            returnToTop = true
+                                        }
                                     }
                                 }
                             }

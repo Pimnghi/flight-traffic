@@ -102,10 +102,7 @@ internal fun SettingsDetail(
     val values = state.values
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (section == SettingsSection.CITY) {
-            CityPicker(values.city, back, error = { if (state.failed) SettingsError(model::reload) }) { city ->
-                model.city(city)
-                back()
-            }
+            CityPicker(values.city, back, error = { if (state.failed) SettingsError(model::reload) }, onSelect = model::city)
             return@Column
         }
         TrafficHeader(stringResource(section.title), back)
