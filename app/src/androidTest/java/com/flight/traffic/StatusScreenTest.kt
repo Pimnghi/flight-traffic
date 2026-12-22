@@ -51,6 +51,10 @@ class StatusScreenTest {
         compose.waitUntil(5000) {
             compose.onAllNodesWithText("金湾区 三灶镇 安基东路").fetchSemanticsNodes().isNotEmpty()
         }
+        val tabs = compose.onNodeWithTag("favoriteTabs").getUnclippedBoundsInRoot()
+        val card = compose.onNodeWithTag("stationRow").getUnclippedBoundsInRoot()
+        check(tabs.left == card.left && tabs.right == card.right)
+        check(tabs.bottom < card.top && tabs.top > compose.onNodeWithText("收藏").getUnclippedBoundsInRoot().bottom)
         compose.onNodeWithTag("stationDistance", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { shown.value = false }
         compose.onNodeWithText(stop.name).assertDoesNotExist()

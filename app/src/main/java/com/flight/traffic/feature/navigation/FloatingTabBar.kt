@@ -90,6 +90,7 @@ internal fun SlidingTabBar(
     onClick: (Int) -> Unit,
     onCross: () -> Unit,
     onSnap: (Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scale = height / 64.dp
     val colors = MaterialTheme.colorScheme
@@ -97,7 +98,7 @@ internal fun SlidingTabBar(
     val border = if (dark) Color(0x08FFFFFF) else Color(0x08000000)
     val indicator = colors.primary.copy(alpha = if (dark) 0x15 / 255f else 0x10 / 255f)
     Surface(
-        modifier = Modifier.width(86.dp * scale * items.size).height(height),
+        modifier = modifier.width(86.dp * scale * items.size).height(height),
         shape = CircleShape,
         color = colors.surfaceContainer,
         border = BorderStroke(1.dp * scale, border),

@@ -15,6 +15,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
@@ -47,12 +48,13 @@ internal fun FavoriteScreen(
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(
+            Column(
                 Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                PageTitle(R.string.saved, Modifier.weight(1f))
+                PageTitle(R.string.saved)
                 HeaderTabs(
+                    modifier = Modifier.fillMaxWidth().testTag("favoriteTabs"),
                     items = listOf(
                         SlidingTab(
                             label = R.string.route_type,
