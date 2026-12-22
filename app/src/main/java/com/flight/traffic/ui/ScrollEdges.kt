@@ -18,6 +18,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
@@ -90,7 +99,9 @@ internal fun Modifier.actionBarBackdrop(height: Dp): Modifier =
 @Composable
 private fun Modifier.progressiveEdge(height: Dp, bottom: Boolean, enabled: () -> Boolean): Modifier {
     val background = MaterialTheme.colorScheme.background
-    return drawWithCache {
+    val controls = LocalGlassBounds.current
+    val origin = remember { mutableStateOf(Offset.Zero) }
+    return onGloballyPositioned { origin.value = it.positionInRoot() }.drawWithCache {
         val extent = height.roundToPx()
         val band = if (bottom) extent / 2 else extent
         if (!enabled() || band == 0 || size.width < 1f || size.height <= extent) {
@@ -100,6 +111,17 @@ private fun Modifier.progressiveEdge(height: Dp, bottom: Boolean, enabled: () ->
         val end = start + band
         val blur = Build.VERSION.SDK_INT >= 31
         val source = if (blur) obtainGraphicsLayer() else null
+        val mask = if (blur && controls != null) glassMask(
+            controls.values,
+            Rect(origin.value + Offset(0f, start), size.copy(height = extent.toFloat())),
+        ) else null
+        val glassRadius = 24.dp.toPx()
+        // Pad the kernel on both sides of the strip. Clamping a passing glyph at
+        // the strip edge otherwise spreads a single dark row across the button.
+        val padding = kotlin.math.ceil(glassRadius * 3).toInt()
+        val glass = mask?.let {
+            obtainGraphicsLayer().apply { renderEffect = BlurEffect(glassRadius, glassRadius, TileMode.Clamp) }
+        }
         val layers = if (Build.VERSION.SDK_INT >= 31) {
             val radii = listOf(1.5.dp, 3.5.dp, 6.dp)
             val step = band.toFloat() / radii.size
@@ -134,6 +156,18 @@ private fun Modifier.progressiveEdge(height: Dp, bottom: Boolean, enabled: () ->
             }
             // Below the button centres the background is solid, just like above the title.
             clipRect(top = start, bottom = if (bottom) size.height else end) { drawRect(tint) }
+            if (source != null && glass != null && mask != null) {
+                // Read the original layer, never the composited edge blur.
+                glass.record(size = IntSize(strip.width, extent + 2 * padding)) {
+                    drawRect(background)
+                    translate(top = padding - start) { drawLayer(source) }
+                }
+                translate(top = start) {
+                    clipPath(mask) {
+                        translate(top = -padding.toFloat()) { drawLayer(glass) }
+                    }
+                }
+            }
         }
     }
 }

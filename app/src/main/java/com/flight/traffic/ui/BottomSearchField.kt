@@ -1,8 +1,6 @@
 package com.flight.traffic.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,7 +32,7 @@ internal fun BottomSearchField(
         value = query,
         onValueChange = onChange,
         modifier = modifier.fillMaxWidth().height(40.dp)
-            .background(colors.surface, CircleShape).semantics { contentDescription = label },
+            .glassSurface().semantics { contentDescription = label },
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.primary),
         singleLine = true,

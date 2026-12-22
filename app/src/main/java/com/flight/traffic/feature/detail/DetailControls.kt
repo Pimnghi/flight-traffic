@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
 import com.flight.traffic.ui.HeaderIconButton
 import com.flight.traffic.ui.MapListGap
+import com.flight.traffic.ui.glassSurface
 import com.flight.traffic.ui.actionBarBackdrop
 import com.flight.traffic.ui.primaryTitleHeightPx
 
@@ -100,7 +101,11 @@ internal fun DetailFavorite(
     reload: Boolean = false,
     label: String = stringResource(if (saved) R.string.remove_item else R.string.save_item),
 ) {
-    Surface(Modifier.padding(end = 8.dp).size(ActionSize), shape = CircleShape) {
+    Surface(
+        Modifier.padding(end = 8.dp).size(ActionSize).glassSurface(),
+        shape = CircleShape,
+        color = androidx.compose.ui.graphics.Color.Transparent,
+    ) {
         IconToggleButton(saved, { onFavorite() }, Modifier.fillMaxSize(), enabled = favoriteEnabled) {
             Icon(
                 painterResource(if (saved) R.drawable.ic_favorite_selected else R.drawable.ic_favorite),

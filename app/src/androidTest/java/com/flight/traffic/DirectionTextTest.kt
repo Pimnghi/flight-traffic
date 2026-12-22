@@ -31,10 +31,10 @@ class DirectionTextTest {
             }
         }
         compose.onNodeWithTag("onlineDirection", useUnmergedTree = true)
-            .assertTextEquals("香洲 ↔ 青茂口岸总站")
+            .assertTextEquals("香洲 -- 青茂口岸总站")
             .assertContentDescriptionEquals("香洲 双向往返 青茂口岸总站")
             .assertHeightIsAtLeast(40.dp)
-        compose.onNodeWithText("香洲 ↔ 青茂口岸总站").performClick()
+        compose.onNodeWithText("香洲 -- 青茂口岸总站").performClick()
         compose.runOnIdle { check(opened) }
     }
 
@@ -49,8 +49,8 @@ class DirectionTextTest {
                 }
             }
         }
-        compose.onNodeWithText("甲 → 乙").assertContentDescriptionEquals("甲 到 乙")
-        compose.onNodeWithText("1路 → 2路 → 3路").assertContentDescriptionEquals("1路 到 2路 到 3路")
+        compose.onNodeWithText("甲 - 乙").assertContentDescriptionEquals("甲 到 乙")
+        compose.onNodeWithText("1路 - 2路 - 3路").assertContentDescriptionEquals("1路 到 2路 到 3路")
         compose.onNodeWithText("香洲").assertIsDisplayed()
     }
 }

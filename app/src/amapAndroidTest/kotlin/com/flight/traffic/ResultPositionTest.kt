@@ -204,7 +204,7 @@ class ResultPositionTest {
             }
             compose.runOnIdle { model.open("1") }
             compose.onAllNodesWithTag("onlineRow").assertCountEquals(1)
-            compose.onNodeWithText("甲 ↔ 乙").performClick()
+            compose.onNodeWithText("甲 -- 乙").performClick()
             compose.waitUntil(5000) { model.detail.value?.cached == true }
             compose.waitUntil(5000) { !favorites.state.value.busy }
             compose.onNodeWithContentDescription("收藏").performClick()

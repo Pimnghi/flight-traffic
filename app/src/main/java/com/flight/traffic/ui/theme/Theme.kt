@@ -25,6 +25,6 @@ fun FLightTrafficTheme(
         colorScheme = trafficColors(darkTheme, dynamicColor, presetColor, pureBlack),
         shapes = TrafficShapes,
         typography = Typography,
-        content = content,
+        content = { com.flight.traffic.ui.GlassHost(content) },
     )
 }

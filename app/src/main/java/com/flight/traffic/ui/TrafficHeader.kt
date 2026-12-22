@@ -53,12 +53,14 @@ internal fun HeaderIconButton(
         onClick = onClick,
         enabled = enabled,
         colors = IconButtonDefaults.iconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            disabledContainerColor = MaterialTheme.colorScheme.surface,
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
             contentColor = tint,
         ),
     ) {
-        Icon(painterResource(icon), contentDescription = label)
+        Box(Modifier.fillMaxSize().glassSurface(), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = label)
+        }
     }
 }
 
