@@ -54,8 +54,19 @@ class SettingsNavigationTest {
         org.junit.Assert.assertEquals(titleY, compose.onNodeWithContentDescription("返回").fetchSemanticsNode().boundsInRoot.center.y, 1f)
         org.junit.Assert.assertEquals(cardTop, mode.fetchSemanticsNode().boundsInRoot.top, 1f)
         mode.assertIsDisplayed().performClick()
-        compose.onNode(hasText("浅色") and hasAnyAncestor(isPopup())).assertIsDisplayed()
-        compose.onNode(hasText("深色") and hasAnyAncestor(isPopup())).performClick()
+        compose.onNodeWithText("主题样式").assertIsDisplayed()
+        compose.onNodeWithText("跟随系统").assertIsSelected()
+        compose.onNode(hasText("浅色") and hasClickAction()).assertIsDisplayed()
+        fun selectTheme(label: String) {
+            compose.onNode(hasText(label) and hasClickAction()).performClick()
+            compose.waitUntil(5_000) {
+                compose.onAllNodes(hasText(label) and isSelected()).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("主题样式").assertIsDisplayed()
+        }
+        selectTheme("浅色")
+        selectTheme("深色")
+        back()
         compose.waitUntil(5_000) {
             compose.onAllNodes(hasText("主题模式") and hasText("深色")).fetchSemanticsNodes().isNotEmpty()
         }
@@ -63,17 +74,20 @@ class SettingsNavigationTest {
         black.assertIsOff().performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("纯黑背景") and isOn()).fetchSemanticsNodes().isNotEmpty() }
         mode.performClick()
-        compose.onNode(hasText("浅色") and hasAnyAncestor(isPopup())).performClick()
+        selectTheme("浅色")
+        back()
         compose.waitUntil(5_000) {
             compose.onAllNodes(hasText("主题模式") and hasText("浅色")).fetchSemanticsNodes().isNotEmpty()
         }
         black.assertIsDisplayed().assertIsOn().assertIsEnabled()
         mode.performClick()
-        compose.onNode(hasText("深色") and hasAnyAncestor(isPopup())).performClick()
+        selectTheme("深色")
+        back()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("纯黑背景") and isOn()).fetchSemanticsNodes().isNotEmpty() }
         black.performClick()
         mode.performClick()
-        compose.onNode(hasText("跟随系统") and hasAnyAncestor(isPopup())).performClick()
+        selectTheme("跟随系统")
+        back()
         compose.onNodeWithText("主题色").assertIsDisplayed()
         val floating = compose.onNodeWithText("使用悬浮导航栏")
         floating.performScrollTo().assertIsOff().performClick()

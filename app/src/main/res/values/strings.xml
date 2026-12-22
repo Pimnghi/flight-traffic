@@ -46,6 +46,7 @@
     <string name="city_no_results">未找到匹配的城市</string>
     <string name="city_only">当前仅支持珠海市</string>
     <string name="theme_mode">主题模式</string>
+    <string name="theme_style_title">主题样式</string>
     <string name="theme_color">主题色</string>
     <string name="pure_black">纯黑背景</string>
     <string name="pure_black_help">在深色模式下使用纯黑背景，适用于 OLED 和 AMOLED 屏幕。</string>

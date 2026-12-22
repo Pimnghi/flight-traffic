@@ -320,8 +320,14 @@ private fun TrafficContent(
                     val cache = if (section == SettingsSection.DATA && !state.demo) {
                         viewModel { CacheViewModel(repository, network) }
                     } else null
-                    SettingsDetail(section, preferences, settings, cache) { nav.popBackStack() }
+                    SettingsDetail(
+                        section, preferences, settings, cache,
+                        onThemeStyle = { nav.navigate("theme/style") { launchSingleTop = true } },
+                    ) { nav.popBackStack() }
                 }
+            }
+            composable("theme/style") {
+                ThemeStyleScreen(preferences.values.theme, settings::theme) { nav.popBackStack() }
             }
             composable("privacy") { InfoScreen(privacy = true, demo = state.demo) { nav.popBackStack() } }
             composable("about") { InfoScreen(privacy = false, demo = state.demo) { nav.popBackStack() } }

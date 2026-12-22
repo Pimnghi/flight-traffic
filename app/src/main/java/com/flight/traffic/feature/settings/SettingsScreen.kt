@@ -8,6 +8,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import com.flight.traffic.ui.secondaryScroll
 import androidx.compose.foundation.verticalScroll
@@ -94,6 +96,7 @@ internal fun SettingsDetail(
     state: SettingsState,
     model: SettingsViewModel,
     cache: CacheViewModel?,
+    onThemeStyle: () -> Unit,
     back: () -> Unit,
 ) {
     val values = state.values
@@ -114,7 +117,12 @@ internal fun SettingsDetail(
                     Column {
                         Surface(shape = MaterialTheme.shapes.large) {
                             Column {
-                                ThemeModeSelector(values.theme, model::theme)
+                                Box(Modifier.clickable(onClick = onThemeStyle)) {
+                                    SettingValueRow(
+                                        stringResource(R.string.theme_mode),
+                                        stringResource(values.theme.label()),
+                                    ) { SettingsChevron() }
+                                }
                                 HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
                                 PreferenceRow(R.string.pure_black, values.pureBlack, model::pureBlack)
                             }
@@ -216,7 +224,6 @@ internal fun CardNote(text: String, color: Color = MaterialTheme.colorScheme.onS
 internal fun SettingValueRow(
     label: String,
     value: String,
-    showDropdown: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
@@ -235,13 +242,6 @@ internal fun SettingValueRow(
                 textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (showDropdown) {
-                Icon(
-                    painterResource(R.drawable.ic_chevrons_vertical),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             trailing()
         }
     }
@@ -413,27 +413,24 @@ private fun ThemeMode.label() = when (this) {
 }
 
 @Composable
-private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        Box(Modifier.clickable { expanded = true }) {
-            SettingValueRow(stringResource(R.string.theme_mode), stringResource(selected.label()), showDropdown = true)
-        }
-        Box(Modifier.align(Alignment.BottomEnd)) {
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                shape = MaterialTheme.shapes.large,
-            ) {
-                ThemeMode.entries.forEach { mode ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(mode.label())) },
-                        trailingIcon = { RadioButton(selected = mode == selected, onClick = null) },
-                        onClick = {
-                            expanded = false
-                            if (mode != selected) onSelect(mode)
-                        },
-                    )
+internal fun ThemeStyleScreen(selected: ThemeMode, onSelect: (ThemeMode) -> Unit, back: () -> Unit) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        TrafficHeader(stringResource(R.string.theme_style_title), back)
+        SettingsColumn {
+            Surface(shape = MaterialTheme.shapes.large) {
+                Column(Modifier.selectableGroup()) {
+                    ThemeMode.entries.forEachIndexed { index, mode ->
+                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                        Row(
+                            Modifier.fillMaxWidth().selectable(mode == selected, role = Role.RadioButton) {
+                                if (mode != selected) onSelect(mode)
+                            }.padding(horizontal = SettingsTextInset, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(mode.label()), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            RadioButton(selected = mode == selected, onClick = null)
+                        }
+                    }
                 }
             }
         }
