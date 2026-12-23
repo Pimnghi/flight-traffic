@@ -79,7 +79,7 @@ class HomeScreenTest {
             check(title.top >= insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top)
             check(!androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars)
         }
-        check(kotlin.math.abs(art.bottom - page.center.y) <= 1f)
+        check(kotlin.math.abs(art.height - page.height * 2 / 3) <= 1f)
         repeat(2) {
             compose.onNodeWithContentDescription("查看珠海地图").performScrollTo().performClick()
             awaitText("地图")

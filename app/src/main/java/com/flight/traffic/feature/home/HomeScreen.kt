@@ -38,7 +38,8 @@ internal fun HomeScreen(
     onSearch: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
-        val bannerHeight = maxHeight / 2
+        val bannerHeight = maxHeight * 2 / 3
+        val background = MaterialTheme.colorScheme.background
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -49,6 +50,19 @@ internal fun HomeScreen(
                 ZhuhaiGrandTheatreIllustration(
                     modifier = Modifier.matchParentSize().clickable(role = Role.Button, onClick = onMap),
                     description = stringResource(R.string.city_map_action),
+                )
+                Spacer(
+                    Modifier.align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.36f)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to background.copy(alpha = 0f),
+                                0.25f to background.copy(alpha = 0.15f),
+                                0.75f to background.copy(alpha = 0.85f),
+                                1f to background,
+                            ),
+                        ),
                 )
                 Box(
                     Modifier.fillMaxWidth().background(
