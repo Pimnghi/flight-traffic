@@ -125,9 +125,16 @@ internal fun FavoriteScreen(
                                             modifier = Modifier.size(20.dp),
                                             tint = MaterialTheme.colorScheme.primary,
                                         )
-                                        Column(Modifier.weight(1f)) {
+                                        Column(
+                                            Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
                                             DirectionText("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
-                                            DirectionText(plan.legs.joinToString(" → ") { it.line.routeDisplayName() }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            DirectionText(
+                                                plan.legs.joinToString(" → ") { it.line.routeDisplayName() },
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
                                         }
                                         SettingsChevron()
                                     }
