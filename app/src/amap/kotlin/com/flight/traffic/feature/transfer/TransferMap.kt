@@ -1,5 +1,7 @@
 package com.flight.traffic.feature.transfer
 
+import androidx.compose.ui.platform.LocalContext
+import com.flight.traffic.feature.home.stopMarkerIcon
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -30,7 +32,9 @@ internal fun TransferMap(plan: TransitPlan, close: () -> Unit) {
                 val camera = remember { mutableStateOf(CameraPosition(start, 13f, 0f, 0f)) }
                 var ready by remember { mutableStateOf(false) }
                 Box(Modifier.fillMaxSize()) {
+                    val context = LocalContext.current
                     CityMap(camera, onReady = { map ->
+                        val stopIcon = stopMarkerIcon(context)
                         val bounds = LatLngBounds.builder()
                         plan.segments.forEach { segment ->
                             val points = segment.points.map { it.latLng() }
@@ -41,7 +45,7 @@ internal fun TransferMap(plan: TransitPlan, close: () -> Unit) {
                         fun pin(point: GeoPoint?, label: String) {
                             if (point == null) return
                             bounds.include(point.latLng())
-                            map.addMarker(MarkerOptions().position(point.latLng()).title(label))
+                            map.addMarker(MarkerOptions().icon(stopIcon).position(point.latLng()).title(label))
                         }
                         plan.legs.forEachIndexed { index, leg ->
                             pin(leg.from, "${index + 1} · ${leg.board} 上车")

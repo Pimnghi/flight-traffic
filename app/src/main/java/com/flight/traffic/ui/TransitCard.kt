@@ -41,7 +41,7 @@ internal fun TransitCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(
-                painterResource(if (route) R.drawable.ic_bus else R.drawable.ic_pin),
+                painterResource(if (route) R.drawable.ic_bus else R.drawable.ic_bus_stop),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.primary,

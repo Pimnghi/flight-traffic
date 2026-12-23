@@ -240,13 +240,14 @@ private fun RouteMap(data: LineGeometry, selected: Int, onSelect: (Int) -> Unit)
         val markers = remember { mutableMapOf<Int, Marker>() }
         val select by rememberUpdatedState(onSelect)
         CityMap(camera, onReady = { map ->
+            val stopIcon = stopMarkerIcon(context)
             if (path.size >= 2) {
                 map.addPolyline(PolylineOptions().addAll(path).width(12f).color(0xFF00796B.toInt()))
             }
             if (preferences.showMapStops) {
                 stops.forEachIndexed { index, point ->
                     if (point != null) {
-                        val marker = map.addMarker(MarkerOptions().position(point)
+                        val marker = map.addMarker(MarkerOptions().icon(stopIcon).position(point)
                             .title("${index + 1} · ${data.detail.stops[index].name}"))
                         marker.setObject(index)
                         markers[index] = marker
