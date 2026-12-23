@@ -35,6 +35,7 @@ import com.flight.traffic.domain.model.ThemeMode
 import com.flight.traffic.ui.PageTitle
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.ui.TrafficHeader
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.flight.traffic.ui.theme.sectionTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -376,7 +377,7 @@ private fun AppIntroduction() {
             horizontalAlignment = Alignment.Start,
         ) {
             // Draw the launcher layers directly so the device's icon mask cannot force a circle.
-            Box(Modifier.size(72.dp).clip(MaterialTheme.shapes.large)) {
+            Box(Modifier.size(72.dp).clip(RoundedCornerShape(12.dp))) {
                 Image(painterResource(R.drawable.ic_launcher_background), null, Modifier.fillMaxSize())
                 Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(108.dp))
             }
