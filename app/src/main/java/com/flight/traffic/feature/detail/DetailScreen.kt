@@ -121,16 +121,7 @@ private fun LazyListScope.lineContent(
     val route = state.detail.route
     val stops = state.detail.stops
     item {
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(route.name.routeDisplayName(), style = MaterialTheme.typography.headlineLarge)
-                route.number?.let { Text(stringResource(R.string.route_number, it)) }
-                DirectionText(route.directionLabel(), style = MaterialTheme.typography.titleMedium)
-                RouteNotes(state.detail)
-                HorizontalDivider()
-                RouteSchedule(route)
-            }
-        }
+        RouteSummaryCard(state.detail, route.reverseIn(state.directions))
     }
     item { MapPlaceholder() }
     item { Heading(stringResource(R.string.stops_count, stops.size)) }
@@ -157,36 +148,10 @@ internal fun RouteNotes(detail: RouteDetail) {
     if (detail.route.regionHint) Text(stringResource(R.string.region_warning))
 }
 
-@Composable
-internal fun RouteSchedule(route: BusRoute) {
-    Row(Modifier.fillMaxWidth()) {
-        ScheduleValue(R.string.first_bus, route.firstLabel)
-        ScheduleValue(R.string.last_bus, route.lastLabel)
-        ScheduleValue(R.string.fare, route.fareLabel)
-    }
-}
-
-@Composable
-private fun RowScope.ScheduleValue(label: Int, value: String?) {
-    Column(Modifier.weight(1f)) {
-        Text(stringResource(label), style = MaterialTheme.typography.bodySmall)
-        Text(value ?: stringResource(R.string.unknown_value), style = MaterialTheme.typography.titleMedium)
-    }
-}
-
 private fun LazyListScope.stationContent(state: DetailState.Station, onOpen: (TransitKey) -> Unit) {
     val stop = state.stop
     item {
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
-            Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                Text(stop.name, style = MaterialTheme.typography.headlineLarge)
-                Text(
-                    if (stop.latitude != null && stop.longitude != null) {
-                        stringResource(R.string.coordinates, stop.latitude, stop.longitude)
-                    } else stringResource(R.string.no_coordinates),
-                )
-            }
-        }
+        StationSummaryCard(stop)
     }
     if (stop.key.network.source == "amap") {
         item { Text("以下仅列出已缓存完整站序的线路") }

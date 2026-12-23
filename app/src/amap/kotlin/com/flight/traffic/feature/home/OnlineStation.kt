@@ -13,15 +13,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.sp
 import com.flight.traffic.feature.settings.CardNote
-import com.flight.traffic.feature.settings.SettingValueRow
 import com.flight.traffic.feature.settings.SettingsChevron
 import com.flight.traffic.feature.settings.SettingsGroupGap
 import com.flight.traffic.feature.settings.SettingsIconSize
-import com.flight.traffic.feature.settings.SettingsNoteGap
 import com.flight.traffic.feature.settings.SettingsTextInset
-import com.flight.traffic.ui.theme.sectionTitle
+import com.flight.traffic.feature.detail.StationSummaryCard
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,7 +39,6 @@ import com.amap.api.maps.model.MarkerOptions
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.repository.StationInfo
 import com.flight.traffic.feature.navigation.LocalOnlineFavorites
-import java.util.Locale
 
 @Composable
 internal fun StationRow(
@@ -64,6 +60,7 @@ internal fun OnlineStation(
     state: SelectedStation,
     model: LineViewModel,
     scroll: LazyListState,
+    addresses: StationAddressState?,
     dismiss: () -> Unit,
 ) {
     val stop = state.info.stop
@@ -107,20 +104,7 @@ internal fun OnlineStation(
             contentPadding = listPadding,
         ) {
             item {
-                Text(
-                    stop.name, Modifier.testTag("stationName").padding(horizontal = SettingsTextInset),
-                    style = MaterialTheme.typography.sectionTitle,
-                    fontSize = 24.sp, lineHeight = 32.sp, color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(SettingsNoteGap))
-                Surface(shape = MaterialTheme.shapes.large) {
-                    Column(Modifier.testTag("stationLocation").semantics(mergeDescendants = true) {}) {
-                        val unknown = stringResource(R.string.unknown_value)
-                        SettingValueRow("经度", stop.longitude?.let { String.format(Locale.ROOT, "%.5f", it) } ?: unknown)
-                        HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
-                        SettingValueRow("纬度", latitude?.let { String.format(Locale.ROOT, "%.5f", it) } ?: unknown)
-                    }
-                }
+                StationSummaryCard(stop, addresses)
                 if (!state.cached) {
                     CardNote(stringResource(
                         if (model.local && !state.refreshed) R.string.station_read_failed else R.string.station_save_failed,

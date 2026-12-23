@@ -85,7 +85,7 @@ internal fun onlineSearch(repository: TransitRepository, history: SearchViewMode
                 val model = viewModel {
                     LineViewModel(AmapLineSearch(app), repository, kind).apply { openSaved(key) }
                 }
-                OnlineDialogs(model, kind, onBack)
+                OnlineDialogs(model, kind, onBack, stationAddress)
             }
         }
     }
@@ -136,7 +136,7 @@ internal fun OnlineDialogs(
                     screen.line != null -> OnlineDetail(screen.line, model, screen.station != null, back)
                     screen.station != null -> {
                         val id = screen.depth to screen.station.info.stop.key
-                        OnlineStation(screen.station, model, stationLists.getOrPut(id) { LazyListState() }, back)
+                        OnlineStation(screen.station, model, stationLists.getOrPut(id) { LazyListState() }, addresses, back)
                     }
                     else -> LineResults(current, model, scroll, back, addresses, center)
                 }

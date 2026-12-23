@@ -109,11 +109,16 @@ class ResultPositionTest {
             val repo = SQLiteTransitRepository(db)
             runBlocking { repo.saveStop(stop) }
             val model = LineViewModel(source, repo, SearchKind.STOP, onlineAvailable = true)
-            compose.setContent { FLightTrafficTheme { OnlineDialogs(model, SearchKind.STOP, model::close) } }
+            compose.setContent {
+                FLightTrafficTheme {
+                    OnlineDialogs(model, SearchKind.STOP, model::close, stationAddress = { "测试区 测试路" })
+                }
+            }
             compose.runOnIdle { model.openSaved(stop.key) }
             compose.waitUntil(5000) { model.station.value?.loading == false }
             compose.onNodeWithText("站点详情").assertIsDisplayed()
             compose.onNodeWithTag("stationLocation").assertTextEquals("经度", "113.51000", "纬度", "22.23000")
+            compose.onNodeWithTag("stationAddress").assertTextEquals("测试区 测试路")
             compose.onNodeWithText("更新缓存").assertDoesNotExist()
             compose.onNodeWithText("本地缓存", substring = true).assertDoesNotExist()
             compose.onNodeWithTag("stationList").performScrollToNode(hasTestTag("stationLines"))
@@ -166,7 +171,7 @@ class ResultPositionTest {
             compose.onNodeWithText("线路编号 57").assertDoesNotExist()
             compose.onNodeWithText("更新缓存").assertDoesNotExist()
             compose.onNodeWithText("本地缓存", substring = true).assertDoesNotExist()
-            compose.onNodeWithTag("detailDirection").assertTextEquals("起点", "测试站1", "终点", "测试站30")
+            compose.onNodeWithTag("detailDirection").assertTextEquals("测试站1 - 测试站30")
             compose.onNodeWithText("首班").assertExists()
             compose.onNodeWithText("末班").assertExists()
             compose.onNodeWithText("票价").assertExists()
@@ -217,7 +222,7 @@ class ResultPositionTest {
             compose.waitUntil(5000) { model.detail.value?.data?.detail?.route?.key == back.key }
             check(model.detail.value?.offline == false)
             compose.onNodeWithContentDescription("取消收藏").assertIsOn()
-            compose.onNodeWithTag("detailDirection").assertTextEquals("起点", "乙", "终点", "甲")
+            compose.onNodeWithTag("detailDirection").assertTextEquals("乙 -- 甲")
             compose.onNodeWithContentDescription("切换方向").performClick()
             compose.waitUntil(5000) { model.detail.value?.data?.detail?.route?.key == out.key }
             check(runBlocking { repo.favoriteRoutes(network).single().key } == out.key)

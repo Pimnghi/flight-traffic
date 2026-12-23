@@ -59,7 +59,7 @@ class LineSearchTest {
         check(read("detailName").startsWith("1路"))
         fun direction(): String {
             val values = compose.onNodeWithTag("detailDirection").fetchSemanticsNode().config[SemanticsProperties.Text]
-            return "${values[1].text} - ${values[3].text}"
+            return values.single().text.replace(" -- ", " - ")
         }
         fun checkStopCount() {
             compose.onNodeWithTag("routeList").performScrollToNode(hasTestTag("stopCount"))

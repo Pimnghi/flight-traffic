@@ -171,7 +171,8 @@ internal fun RelocateButton(locating: Boolean, locate: () -> Unit) {
 @Composable
 private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, listPadding: PaddingValues, showMap: () -> Unit) {
     val app = LocalContext.current.applicationContext as FLightTrafficApplication
-    val addresses = remember(app) { StationAddressState(StationAddresses(app)::lookup) }
+    val lookup = remember(app) { StationAddresses(app)::lookup }
+    val addresses = remember(lookup) { StationAddressState(lookup) }
     val search = viewModel(key = "nearbyStation") { LineViewModel(AmapLineSearch(app), app.transitRepository, SearchMode.STOP) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -205,7 +206,7 @@ private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, listPadding: P
             }
         }
     }
-    OnlineDialogs(search, SearchMode.STOP)
+    OnlineDialogs(search, SearchMode.STOP, stationAddress = lookup)
 }
 
 @Composable

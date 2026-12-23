@@ -14,15 +14,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import com.flight.traffic.R
-import com.flight.traffic.feature.detail.RouteNotes
+import com.flight.traffic.feature.detail.RouteSummaryCard
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.ui.semantics.contentDescription
 import com.flight.traffic.feature.settings.CardNote
-import com.flight.traffic.feature.settings.SettingValueRow
 import com.flight.traffic.feature.settings.SettingsChevron
 import com.flight.traffic.feature.settings.SettingsGroupGap
 import com.flight.traffic.feature.settings.SettingsTextInset
-import com.flight.traffic.ui.theme.sectionTitle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,7 +28,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.flight.traffic.feature.detail.DetailPage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amap.api.maps.CameraUpdateFactory
@@ -96,7 +93,7 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
         val data = selected.data
         if (data == null) notices() else {
             key(data.detail.route.key, data.detail.route.updatedAt) {
-                LineBody(data, showMap, listPadding, selected.error == null && selected.cached, notices, model::fromLine)
+                LineBody(data, selected.reverse, showMap, listPadding, selected.error == null && selected.cached, notices, model::fromLine)
             }
         }
     }
@@ -105,13 +102,13 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
 @Composable
 private fun LineBody(
     data: LineGeometry,
+    reverse: BusRoute?,
     showMap: Boolean,
     listPadding: PaddingValues,
     belowHeader: Boolean,
     notices: @Composable () -> Unit,
     onStation: (BusStop) -> Unit,
 ) {
-    val route = data.detail.route
     val stops = data.detail.stops
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -135,24 +132,7 @@ private fun LineBody(
         item {
             notices()
             Column(Modifier.padding(bottom = SettingsGroupGap)) {
-                Text(
-                    route.name.routeDisplayName(), Modifier.testTag("detailName").padding(horizontal = SettingsTextInset),
-                    style = MaterialTheme.typography.sectionTitle,
-                    fontSize = 24.sp,
-                    lineHeight = 32.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                RouteNotes(data.detail)
-                Spacer(Modifier.height(8.dp))
-                RouteInfoCard(
-                    R.string.origin, route.origin,
-                    R.string.destination, route.destination,
-                    Modifier.testTag("detailDirection").semantics(mergeDescendants = true) {},
-                )
-                Spacer(Modifier.height(SettingsGroupGap))
-                RouteInfoCard(R.string.first_bus, route.firstLabel, R.string.last_bus, route.lastLabel)
-                Spacer(Modifier.height(SettingsGroupGap))
-                RouteInfoCard(R.string.fare, route.fareLabel)
+                RouteSummaryCard(data.detail, reverse)
                 if (showMap && data.path.size < 2) CardNote("暂无轨迹，仅展示可用站点")
             }
         }
@@ -197,26 +177,6 @@ internal fun detailRowShape(index: Int, lastIndex: Int): androidx.compose.founda
         bottomStart = if (index == lastIndex) corners.bottomStart else square,
         bottomEnd = if (index == lastIndex) corners.bottomEnd else square,
     )
-}
-
-@Composable
-private fun RouteInfoCard(
-    label: Int,
-    value: String?,
-    secondLabel: Int? = null,
-    secondValue: String? = null,
-    modifier: Modifier = Modifier,
-) {
-    val unknown = stringResource(R.string.unknown_value)
-    Surface(shape = MaterialTheme.shapes.large, modifier = modifier) {
-        Column {
-            SettingValueRow(stringResource(label), value?.takeIf { it.isNotBlank() } ?: unknown)
-            if (secondLabel != null) {
-                HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
-                SettingValueRow(stringResource(secondLabel), secondValue?.takeIf { it.isNotBlank() } ?: unknown)
-            }
-        }
-    }
 }
 
 @Composable
