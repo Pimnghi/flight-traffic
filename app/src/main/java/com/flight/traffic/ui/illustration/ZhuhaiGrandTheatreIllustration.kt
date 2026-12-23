@@ -36,6 +36,7 @@ fun ZhuhaiGrandTheatreIllustration(
     val dark = colors.background.luminance() < 0.5f
     val skyTop = if (dark) lerp(Color.Black, colors.primary, 0.36f) else colors.primary
     val horizon = if (dark) lerp(Color.Black, colors.primary, 0.78f) else lerp(colors.primary, Color.White, 0.68f)
+    val palette = TheatrePalette(skyTop)
     Canvas(
         modifier = modifier
             .clipToBounds()
@@ -55,11 +56,11 @@ fun ZhuhaiGrandTheatreIllustration(
             val lift = (SHORE_BOTTOM - top - size.height / factor * 0.72f).coerceAtLeast(0f)
             translate(top = -lift) {
                 drawSea(extra, lerp(skyTop, horizon, 0.68f), skyTop, ART_HEIGHT + lift)
-                drawRearShellAndFrame()
-                drawMainRearShell()
-                drawFrontShell()
-                drawPodiumAndWaterfront()
-                drawShoreline()
+                drawRearShellAndFrame(palette)
+                drawMainRearShell(palette)
+                drawFrontShell(palette)
+                drawPodiumAndWaterfront(palette)
+                drawShoreline(palette)
                 drawWaterRipples()
             }
         }
@@ -69,6 +70,16 @@ fun ZhuhaiGrandTheatreIllustration(
 private const val ART_WIDTH = 1024f
 private const val ART_HEIGHT = 1536f
 private const val SHORE_BOTTOM = 1248f
+
+// Retain the warm shell highlights while tinting the shaded surfaces with the sky.
+private class TheatrePalette(sky: Color) {
+    val deep = lerp(sky, Color.Black, 0.22f)
+    val glass = lerp(sky, Color.White, 0.08f)
+    val steel = lerp(sky, Color.White, 0.22f)
+    val shade = lerp(sky, Color.White, 0.35f)
+    val soft = lerp(sky, Color.White, 0.55f)
+    val pearl = lerp(sky, Color.White, 0.82f)
+}
 
 private fun DrawScope.drawSky(extra: Float, skyTop: Color, horizon: Color) {
     drawRect(
@@ -122,7 +133,7 @@ private fun DrawScope.drawClouds() {
         lineTo(964f, 1040f)
         close()
     }
-    drawPath(farRightCloud, Color(0x448FC0E3))
+    drawPath(farRightCloud, Color.White.copy(alpha = 0.10f))
 }
 
 private fun DrawScope.drawSea(extra: Float, shore: Color, foreground: Color, bottom: Float) {
@@ -137,14 +148,14 @@ private fun DrawScope.drawSea(extra: Float, shore: Color, foreground: Color, bot
     )
 }
 
-private fun DrawScope.drawRearShellAndFrame() {
+private fun DrawScope.drawRearShellAndFrame(palette: TheatrePalette) {
     val arch = Path().apply {
         moveTo(646f, 535f)
         cubicTo(842f, 493f, 1014f, 710f, 953f, 1145f)
         lineTo(810f, 1145f)
         close()
     }
-    drawPath(arch, Brush.verticalGradient(listOf(Color(0xFF839AB6), Color(0xFF375577)), 530f, 1145f))
+    drawPath(arch, Brush.verticalGradient(listOf(palette.shade, palette.deep), 530f, 1145f))
     clipPath(arch) {
         val reveal = Path().apply {
             moveTo(816f, 753f)
@@ -154,10 +165,10 @@ private fun DrawScope.drawRearShellAndFrame() {
             lineTo(811f, 1145f)
             close()
         }
-        drawPath(reveal, Brush.verticalGradient(listOf(Color(0xFF294B70), Color(0xFF9AAFC8)), 860f, 1110f))
+        drawPath(reveal, Brush.verticalGradient(listOf(palette.deep, palette.soft), 860f, 1110f))
         clipPath(reveal) {
             for (y in 925..1130 step 18) {
-                drawLine(Color(0x227087A6), Offset(840f, y.toFloat()), Offset(925f, y + 3f), 1f)
+                drawLine(palette.steel.copy(alpha = 0.13f), Offset(840f, y.toFloat()), Offset(925f, y + 3f), 1f)
             }
         }
     }
@@ -196,18 +207,18 @@ private fun DrawScope.drawRearShellAndFrame() {
         frame.lineTo(p.x, p.y)
     }
     frame.close()
-    drawPath(frame, Color(0xFF7892B0))
+    drawPath(frame, palette.shade)
     for (i in 0 until 24) {
         val t = i / 24f
         val apex = rail((i + 0.5f) / 24f, true)
-        drawLine(Color(0xBFEBF1F7), rail(t, false), apex, 1.6f)
-        drawLine(Color(0x88607B9A), apex, rail((i + 1) / 24f, false), 2f)
+        drawLine(palette.pearl.copy(alpha = 0.75f), rail(t, false), apex, 1.6f)
+        drawLine(palette.steel.copy(alpha = 0.53f), apex, rail((i + 1) / 24f, false), 2f)
     }
-    drawPath(inner, Color(0xFFCFD9E6), style = Stroke(5f))
+    drawPath(inner, palette.pearl, style = Stroke(5f))
     drawPath(outer, Color(0xFFF7F4F2), style = Stroke(11f))
 }
 
-private fun DrawScope.drawMainRearShell() {
+private fun DrawScope.drawMainRearShell(palette: TheatrePalette) {
     val shell = Path().apply {
         moveTo(268f, 1148f)
         cubicTo(234f, 741f, 419f, 514f, 606f, 514f)
@@ -217,7 +228,7 @@ private fun DrawScope.drawMainRearShell() {
     drawPath(
         shell,
         Brush.linearGradient(
-            listOf(Color(0xFFFBF3EF), Color(0xFFDCE0E9), Color(0xFFA5BAD4)),
+            listOf(Color(0xFFFBF3EF), palette.pearl, palette.soft),
             Offset(720f, 549f), Offset(473f, 864f)
         )
     )
@@ -229,7 +240,7 @@ private fun DrawScope.drawMainRearShell() {
                 moveTo(x + 48f + 220f * slope, 480f)
                 quadraticTo(x - 100f - 120f * slope, 820f, x + 211f - 460f * slope, 1160f)
             }
-            drawPath(seam, Color(0x279099B2), style = Stroke(3f))
+            drawPath(seam, palette.shade.copy(alpha = 0.15f), style = Stroke(3f))
         }
         val shadow = Path().apply {
             moveTo(630f, 785f)
@@ -237,12 +248,12 @@ private fun DrawScope.drawMainRearShell() {
             lineTo(595f, 1148f)
             close()
         }
-        drawPath(shadow, Color(0x997997B9))
+        drawPath(shadow, palette.shade.copy(alpha = 0.6f))
     }
     drawPath(shell, Color(0x99FFFFFF), style = Stroke(1f))
 }
 
-private fun DrawScope.drawFrontShell() {
+private fun DrawScope.drawFrontShell(palette: TheatrePalette) {
     val shell = Path().apply {
         moveTo(86f, 1153f)
         cubicTo(14f, 876f, 209f, 700f, 421f, 700f)
@@ -252,7 +263,7 @@ private fun DrawScope.drawFrontShell() {
     drawPath(
         shell,
         Brush.radialGradient(
-            listOf(Color(0xFFFFF7F2), Color(0xFFF2EDED), Color(0xFFD4D9E4), Color(0xFF96AFCB)),
+            listOf(Color(0xFFFFF7F2), Color(0xFFF2EDED), palette.pearl, palette.soft),
             center = Offset(500f, 676f),
             radius = 627f
         )
@@ -264,13 +275,13 @@ private fun DrawScope.drawFrontShell() {
                 moveTo(375f + 15f * i, 1155f)
                 cubicTo(368f + 22f * i, 1010f, 365f + 40f * i, 809f, 412f + 50f * i, 670f)
             }
-            drawPath(seam, Color(0x308995AF), style = Stroke(3f))
+            drawPath(seam, palette.shade.copy(alpha = 0.19f), style = Stroke(3f))
         }
     }
     drawPath(shell, Color(0xB3FFFFFF), style = Stroke(1.2f))
 }
 
-private fun DrawScope.drawPodiumAndWaterfront() {
+private fun DrawScope.drawPodiumAndWaterfront(palette: TheatrePalette) {
     // Main horizontal roof / podium.
     val upperDeck = Path().apply {
         moveTo(0f, 1134f)
@@ -284,13 +295,13 @@ private fun DrawScope.drawPodiumAndWaterfront() {
     drawPath(
         upperDeck,
         Brush.verticalGradient(
-            colors = listOf(Color(0xFF647E98), Color(0xFF3F5F7D), Color(0xFF73899E)),
+            colors = listOf(palette.steel, palette.glass, palette.shade),
             startY = 1115f,
             endY = 1171f
         )
     )
-    drawLine(Color(0x99E2E8EB), Offset(0f, 1138f), Offset(1024f, 1120f), 3f)
-    drawLine(Color(0x66425770), Offset(0f, 1164f), Offset(1024f, 1147f), 4f)
+    drawLine(palette.pearl.copy(alpha = 0.6f), Offset(0f, 1138f), Offset(1024f, 1120f), 3f)
+    drawLine(palette.deep.copy(alpha = 0.4f), Offset(0f, 1164f), Offset(1024f, 1147f), 4f)
 
     // Structural supports below the deck.
     val supports = listOf(
@@ -300,16 +311,16 @@ private fun DrawScope.drawPodiumAndWaterfront() {
         floatArrayOf(850f, 1150f, 930f, 1197f)
     )
     supports.forEach { s ->
-        drawRect(Color(0xFF647F99), Offset(s[0], s[1]), Size(s[2] - s[0], s[3] - s[1]))
-        drawRect(Color(0x337D9BB4), Offset(s[0], s[1]), Size(12f, s[3] - s[1]))
+        drawRect(palette.steel, Offset(s[0], s[1]), Size(s[2] - s[0], s[3] - s[1]))
+        drawRect(palette.shade.copy(alpha = 0.2f), Offset(s[0], s[1]), Size(12f, s[3] - s[1]))
     }
 
     // Recessed glass frontage.
-    drawRect(Color(0xFF526F89), Offset(132f, 1170f), Size(718f, 28f))
+    drawRect(palette.glass, Offset(132f, 1170f), Size(718f, 28f))
     for (x in 145..835 step 34) {
-        drawLine(Color(0x668BA6BB), Offset(x.toFloat(), 1172f), Offset(x.toFloat(), 1197f), 1.4f)
+        drawLine(palette.soft.copy(alpha = 0.4f), Offset(x.toFloat(), 1172f), Offset(x.toFloat(), 1197f), 1.4f)
     }
-    drawLine(Color(0x88D0DDE5), Offset(132f, 1173f), Offset(850f, 1173f), 2f)
+    drawLine(palette.pearl.copy(alpha = 0.53f), Offset(132f, 1173f), Offset(850f, 1173f), 2f)
 
     // Small white entrance volume.
     val entrance = Path().apply {
@@ -327,32 +338,19 @@ private fun DrawScope.drawPodiumAndWaterfront() {
             cubicTo(344f, 1190f, 349f, 1195f, 351f, 1200f)
             close()
         },
-        Color(0xFF7895AF)
+        palette.shade
     )
-
-    // Low shrubs along the promenade.
-    drawShrubRow(0f, 1192f, 95f)
-    drawShrubRow(637f, 1190f, 82f)
-    drawShrubRow(955f, 1192f, 69f)
 }
 
-private fun DrawScope.drawShrubRow(x: Float, y: Float, width: Float) {
-    val greens = listOf(Color(0xFF789B8A), Color(0xFF6F927F), Color(0xFF88A894))
-    for (i in 0..7) {
-        val cx = x + i * (width / 7f)
-        drawCircle(greens[i % greens.size], radius = 7f + (i % 3) * 1.8f, center = Offset(cx, y + (i % 2) * 2f))
-    }
-}
-
-private fun DrawScope.drawShoreline() {
+private fun DrawScope.drawShoreline(palette: TheatrePalette) {
     // Thin pale curb between promenade and rocks.
     drawRect(Color(0xFFD6D5CD), Offset(0f, 1202f), Size(1024f, 9f))
-    drawRect(Color(0xFF9DA9AC), Offset(0f, 1211f), Size(1024f, 6f))
+    drawRect(palette.soft, Offset(0f, 1211f), Size(1024f, 6f))
 
     // Low-poly breakwater stones.
     val stoneColors = listOf(
-        Color(0xFF8C9BA5), Color(0xFFB5B7B0), Color(0xFF73899B),
-        Color(0xFFD0CFC5), Color(0xFF8797A2)
+        palette.shade, Color(0xFFB5B7B0), palette.steel,
+        Color(0xFFD0CFC5), palette.shade
     )
     for (i in 0..61) {
         val x = i * 17f - 3f
@@ -379,7 +377,7 @@ private fun DrawScope.drawShoreline() {
             lineTo(0f, SHORE_BOTTOM)
             close()
         },
-        Color(0xFF648EAD)
+        Color.Black.copy(alpha = 0.12f)
     )
 }
 
