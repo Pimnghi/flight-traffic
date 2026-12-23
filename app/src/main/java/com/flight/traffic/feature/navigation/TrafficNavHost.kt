@@ -54,6 +54,12 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavBackStackEntry
+import androidx.compose.ui.graphics.luminance
+import android.app.Activity
+import android.content.ContextWrapper
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Job
@@ -156,6 +162,14 @@ private fun TrafficContent(
     LaunchedEffect(search, historyOpen) { search.showFullHistory(historyOpen) }
 
     val view = LocalView.current
+    val window = remember(view) {
+        generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>().firstOrNull()?.window
+    }
+    val darkIcons = currentTab != Tab.HOME && MaterialTheme.colorScheme.background.luminance() > 0.5f
+    SideEffect {
+        if (window != null) WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkIcons
+    }
     fun selectTab(tab: Tab, fromBarClick: Boolean = false) {
         if (!showBar) return
         focus.clearFocus()
@@ -212,6 +226,7 @@ private fun TrafficContent(
     val compactKeyboard = LocalWindowInfo.current.containerSize.height < with(density) { 480.dp.roundToPx() } &&
         WindowInsets.ime.getBottom(density) > 0
     Scaffold(
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             // Scaffold anchors the slot to the bottom. Keeping the child at its top
@@ -266,7 +281,7 @@ private fun TrafficContent(
             modifier = Modifier.padding(padding).consumeWindowInsets(padding)
                 .windowInsetsPadding(NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom)),
         ) {
-            composable("nearby") {
+            insetPage("nearby") {
                 if (device != null) DeviceNearby(nearby) { nav.popBackStack() }
                 else NearbyScreen(
                     state = nearbyState,
@@ -276,7 +291,7 @@ private fun TrafficContent(
                     onStop = { openDetail(it) },
                 )
             }
-            composable("savedPlan") { page ->
+            insetPage("savedPlan") { page ->
                 val plan = selectedPlan.value ?: saved.plans.find { it.itinerary == page.savedStateHandle.get<String>("plan") }
                 if (plan != null) {
                     TransferPlansScreen(listOf(plan), { nav.popBackStack() }, ::openPlanMap)
@@ -284,7 +299,7 @@ private fun TrafficContent(
                     LaunchedEffect(page) { nav.popBackStack() }
                 }
             }
-            composable("plan-map") { page ->
+            insetPage("plan-map") { page ->
                 val plan = mapPlan.value
                 if (plan != null) {
                     TransferMap(plan) { nav.popBackStack() }
@@ -292,7 +307,7 @@ private fun TrafficContent(
                     LaunchedEffect(page) { nav.popBackStack() }
                 }
             }
-            composable(Tab.SAVED.route) {
+            insetPage(Tab.SAVED.route) {
                 FavoriteScreen(
                     state = saved,
                     addresses = favoriteAddresses,
@@ -306,7 +321,7 @@ private fun TrafficContent(
                     },
                 )
             }
-            composable(Tab.SETTINGS.route) {
+            insetPage(Tab.SETTINGS.route) {
                 SettingsScreen(
                     state = preferences,
                     onReload = settings::reload,
@@ -316,7 +331,7 @@ private fun TrafficContent(
                 )
             }
             for (section in SettingsSection.entries) {
-                composable(section.route) {
+                insetPage(section.route) {
                     val cache = if (section == SettingsSection.DATA && !state.demo) {
                         viewModel { CacheViewModel(repository, network) }
                     } else null
@@ -326,15 +341,13 @@ private fun TrafficContent(
                     ) { nav.popBackStack() }
                 }
             }
-            composable("theme/style") {
+            insetPage("theme/style") {
                 ThemeStyleScreen(preferences.values.theme, settings::theme) { nav.popBackStack() }
             }
-            composable("privacy") { InfoScreen(privacy = true, demo = state.demo) { nav.popBackStack() } }
-            composable("about") { InfoScreen(privacy = false, demo = state.demo) { nav.popBackStack() } }
+            insetPage("privacy") { InfoScreen(privacy = true, demo = state.demo) { nav.popBackStack() } }
+            insetPage("about") { InfoScreen(privacy = false, demo = state.demo) { nav.popBackStack() } }
             composable(Tab.HOME.route) {
                 HomeScreen(
-                    city = input.city,
-                    onCity = { nav.navigate(SettingsSection.CITY.route) { launchSingleTop = true } },
                     onMap = { nav.navigate("city-map") { launchSingleTop = true } },
                     onTransfer = { nav.navigate("tripPlanner") { launchSingleTop = true } },
                     demo = state.demo,
@@ -349,10 +362,10 @@ private fun TrafficContent(
                     },
                 )
             }
-            composable("city-map") {
+            insetPage("city-map") {
                 CityMapEntry { nav.popBackStack() }
             }
-            composable("tripPlanner") { page ->
+            insetPage("tripPlanner") { page ->
                 val homeEntry = remember(page) { nav.getBackStackEntry(Tab.HOME.route) }
                 val back: () -> Unit = { nav.popBackStack() }
                 CompositionLocalProvider(LocalViewModelStoreOwner provides homeEntry) {
@@ -363,7 +376,7 @@ private fun TrafficContent(
                     }
                 }
             }
-            composable("search") { page ->
+            insetPage("search") { page ->
                 val scope = rememberCoroutineScope()
                 val pending = remember { mutableStateOf<Job?>(null) }
                 SearchScreen(
@@ -426,7 +439,7 @@ private fun TrafficContent(
                     },
                 )
             }
-            composable("search/history") {
+            insetPage("search/history") {
                 HistoryScreen(
                     city = input.city,
                     state = state,
@@ -442,7 +455,7 @@ private fun TrafficContent(
                 )
             }
             for (pattern in listOf("line/{city}/{source}/{id}/{direction}", "stop/{city}/{source}/{id}")) {
-                composable(pattern) { page ->
+                insetPage(pattern) { page ->
                     val args = checkNotNull(page.arguments)
                     fun arg(name: String) = checkNotNull(args.getString(name))
                     val network = Network(arg("city"), arg("source"))
@@ -450,7 +463,7 @@ private fun TrafficContent(
                         ?: StopKey(network, arg("id"))
                     if (online != null) {
                         online.SavedPage(key) { nav.popBackStack() }
-                        return@composable
+                        return@insetPage
                     }
                     val model = viewModel { DetailViewModel(repository, key) }
                     val detail by model.state.collectAsStateWithLifecycle()
@@ -468,6 +481,15 @@ private fun TrafficContent(
                     )
                 }
             }
+        }
+    }
+}
+
+// Apply the top inset per destination so sliding away from home never shifts either page.
+private fun NavGraphBuilder.insetPage(route: String, content: @Composable (NavBackStackEntry) -> Unit) {
+    composable(route) { entry ->
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
+            content(entry)
         }
     }
 }

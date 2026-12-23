@@ -2,7 +2,6 @@ package com.flight.traffic.feature.home
 
 import com.flight.traffic.domain.repository.NearbyStatus
 import com.flight.traffic.feature.settings.LinkRow
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,25 +14,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.BuildConfig
 import com.flight.traffic.R
 import com.flight.traffic.ui.PageTitle
+import com.flight.traffic.ui.illustration.ZhuhaiGrandTheatreIllustration
+import androidx.compose.runtime.CompositionLocalProvider
 
 @Composable
 internal fun HomeScreen(
-    city: String,
-    onCity: () -> Unit,
     onMap: () -> Unit,
     onTransfer: () -> Unit,
     demo: Boolean,
@@ -41,61 +37,46 @@ internal fun HomeScreen(
     onNearby: () -> Unit,
     onSearch: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        val section = Modifier.widthIn(max = 600.dp).fillMaxWidth()
-        PageTitle(R.string.home, section)
-        CityBanner(city, onCity, onMap)
-        Surface(modifier = section, shape = MaterialTheme.shapes.large) {
-            LinkRow(R.string.search_title, R.drawable.ic_search, onOpen = onSearch)
-        }
-        val station = (nearby as? NearbyStatus.Ready)?.stops?.firstOrNull()?.stop
-        Surface(modifier = section, shape = MaterialTheme.shapes.large) {
-            LinkRow(
-                label = R.string.nearby,
-                icon = R.drawable.ic_pin,
-                summary = station?.let { if (demo) stringResource(R.string.nearby_demo, it.name) else it.name },
-                onOpen = onNearby,
-            )
-        }
-        Surface(modifier = section, shape = MaterialTheme.shapes.large) {
-            LinkRow(R.string.transfer_title, R.drawable.ic_trip_plan, onOpen = onTransfer)
-        }
-    }
-}
-
-@Composable
-private fun CityBanner(city: String, onCity: () -> Unit, onMap: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.widthIn(max = 600.dp).fillMaxWidth().height(IntrinsicSize.Min)
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(Brush.horizontalGradient(listOf(colors.primary, colors.secondary))),
-    ) {
-        Box(
-            Modifier.weight(1f).fillMaxHeight()
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.settings_city), onClick = onCity)
-                .padding(horizontal = 12.dp, vertical = 24.dp),
-            contentAlignment = Alignment.Center,
+    BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+        val bannerHeight = maxHeight / 2
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(city, color = colors.onPrimary, style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        }
-        Box(
-            Modifier.weight(1.1f).fillMaxHeight().heightIn(min = 168.dp)
-                .clickable(role = Role.Button, onClick = onMap)
-                .padding(end = 20.dp, start = 4.dp, top = 16.dp, bottom = 16.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_zhuhai_outline),
-                contentDescription = stringResource(R.string.city_map_action),
-                modifier = Modifier.widthIn(max = 184.dp).fillMaxWidth().aspectRatio(1.4f),
-                tint = colors.onSecondary,
-            )
+            val section = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp)
+            Box(Modifier.fillMaxWidth().height(bannerHeight), contentAlignment = Alignment.TopCenter) {
+                ZhuhaiGrandTheatreIllustration(
+                    modifier = Modifier.matchParentSize().clickable(role = Role.Button, onClick = onMap),
+                    description = stringResource(R.string.city_map_action),
+                )
+                Box(
+                    Modifier.fillMaxWidth().background(
+                        Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.42f), Color.Transparent)),
+                    ).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                        .padding(top = 16.dp, bottom = 32.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    CompositionLocalProvider(LocalContentColor provides Color.White) {
+                        PageTitle(R.string.home, section)
+                    }
+                }
+            }
+            Surface(modifier = section, shape = MaterialTheme.shapes.large) {
+                LinkRow(R.string.search_title, R.drawable.ic_search, onOpen = onSearch)
+            }
+            val station = (nearby as? NearbyStatus.Ready)?.stops?.firstOrNull()?.stop
+            Surface(modifier = section, shape = MaterialTheme.shapes.large) {
+                LinkRow(
+                    label = R.string.nearby,
+                    icon = R.drawable.ic_pin,
+                    summary = station?.let { if (demo) stringResource(R.string.nearby_demo, it.name) else it.name },
+                    onOpen = onNearby,
+                )
+            }
+            Surface(modifier = section, shape = MaterialTheme.shapes.large) {
+                LinkRow(R.string.transfer_title, R.drawable.ic_trip_plan, onOpen = onTransfer)
+            }
         }
     }
 }
