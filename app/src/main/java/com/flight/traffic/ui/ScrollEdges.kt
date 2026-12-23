@@ -41,11 +41,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 
+internal val LocalHeaderBottom = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.runtime.MutableIntState?> { null }
+
 @Composable
 private fun headerOverlap(underHeader: Boolean): Dp {
     if (!underHeader) return 0.dp
-    val height = primaryTitleHeightPx()
-    return with(LocalDensity.current) { (height / 2).toDp() }
+    val height = LocalHeaderBottom.current?.intValue?.takeIf { it > 0 } ?: primaryTitleHeightPx()
+    return with(LocalDensity.current) { height.toDp() }
 }
 
 internal val MapListGap = 16.dp
@@ -62,7 +64,7 @@ internal fun SecondaryLazyColumn(
 ) {
     val overlap = if (underMap) MapListGap else headerOverlap(underHeader)
     LazyColumn(
-        modifier = modifier.scrollUnderHeader(state, overlap),
+        modifier = modifier.scrollUnderHeader(state, overlap, underMap),
         state = state,
         contentPadding = object : PaddingValues by contentPadding {
             override fun calculateTopPadding() = contentPadding.calculateTopPadding() + overlap
@@ -80,7 +82,7 @@ internal fun Modifier.secondaryScroll(underHeader: Boolean = true): Modifier {
 }
 
 @Composable
-private fun Modifier.scrollUnderHeader(state: ScrollableState, overlap: Dp): Modifier {
+private fun Modifier.scrollUnderHeader(state: ScrollableState, overlap: Dp, underMap: Boolean = false): Modifier {
     if (overlap == 0.dp) return this
     // Extend the viewport behind the header. Matching scrollable padding keeps the first
     // item and the scroll range in their original positions.
@@ -88,7 +90,41 @@ private fun Modifier.scrollUnderHeader(state: ScrollableState, overlap: Dp): Mod
         val inset = overlap.roundToPx()
         val child = measurable.measure(constraints.offset(vertical = inset))
         layout(child.width, child.height - inset) { child.place(0, -inset) }
-    }.progressiveEdge(overlap, bottom = false) { state.canScrollBackward }
+    }.then(
+        if (underMap) Modifier.progressiveEdge(overlap, bottom = false) { state.canScrollBackward }
+        else Modifier.headerBlur(overlap, state)
+    )
+}
+
+@Composable
+private fun Modifier.headerBlur(height: Dp, state: ScrollableState): Modifier {
+    val background = MaterialTheme.colorScheme.background
+    return drawWithCache {
+        val extent = height.roundToPx()
+        if (!state.canScrollBackward || extent <= 0 || size.height <= extent || size.width < 1f) {
+            return@drawWithCache onDrawWithContent { drawContent() }
+        }
+        if (Build.VERSION.SDK_INT < 31) {
+            return@drawWithCache onDrawWithContent {
+                drawContent()
+                clipRect(bottom = extent.toFloat()) { drawRect(background.copy(alpha = 0.94f)) }
+            }
+        }
+        val radius = GlassBlurRadius.toPx()
+        val source = obtainGraphicsLayer()
+        val header = obtainGraphicsLayer().apply { renderEffect = BlurEffect(radius, radius, TileMode.Clamp) }
+        // Sample below the boundary so moving text is not clamped at the bottom edge.
+        val strip = IntSize(size.width.toInt(), extent + kotlin.math.ceil(radius * 3).toInt())
+        onDrawWithContent {
+            source.record { this@onDrawWithContent.drawContent() }
+            drawLayer(source)
+            header.record(size = strip) {
+                drawRect(background)
+                drawLayer(source)
+            }
+            clipRect(bottom = extent.toFloat()) { drawLayer(header) }
+        }
+    }
 }
 
 @Composable

@@ -491,7 +491,10 @@ private fun TrafficContent(
 private fun NavGraphBuilder.insetPage(route: String, content: @Composable (NavBackStackEntry) -> Unit) {
     composable(route) { entry ->
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
-            content(entry)
+            val headerBottom = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+            CompositionLocalProvider(com.flight.traffic.ui.LocalHeaderBottom provides headerBottom) {
+                content(entry)
+            }
         }
     }
 }

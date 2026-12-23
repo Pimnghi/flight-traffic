@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -94,7 +96,10 @@ internal fun TrafficHeader(
 ) {
     // Chinese fallback fonts can extend beyond the nominal line height.
     val primaryHeight = primaryTitleHeightPx()
-    Box(Modifier.fillMaxWidth().zIndex(1f), contentAlignment = Alignment.Center) {
+    val bottom = LocalHeaderBottom.current
+    Box(Modifier.fillMaxWidth().zIndex(1f).onGloballyPositioned {
+        bottom?.intValue = it.positionInRoot().y.toInt() + it.size.height
+    }, contentAlignment = Alignment.Center) {
         Layout(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 8.dp),
             content = {
