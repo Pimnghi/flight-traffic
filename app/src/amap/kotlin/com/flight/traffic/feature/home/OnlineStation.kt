@@ -30,6 +30,7 @@ import com.flight.traffic.ui.TransitCard
 import com.flight.traffic.ui.StationAddressState
 import com.flight.traffic.domain.repository.GeoPoint
 import androidx.compose.ui.Modifier
+import com.flight.traffic.ui.cardRow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.feature.detail.DetailPage
@@ -121,7 +122,7 @@ internal fun OnlineStation(
                         if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
                         Row(
                             Modifier.fillMaxWidth().testTag("stationLine").clickable { model.select(route) }
-                                .padding(horizontal = SettingsTextInset, vertical = 16.dp),
+                                .cardRow(twoLines = route.origin != null && route.destination != null),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {

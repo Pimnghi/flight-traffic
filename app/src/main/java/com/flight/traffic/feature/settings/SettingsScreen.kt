@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.flight.traffic.ui.cardRow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalContext
@@ -200,7 +201,7 @@ private fun Preference(title: Int, hint: Int, checked: Boolean, onChange: (Boole
 private fun PreferenceRow(title: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = SettingsTextInset, vertical = 10.dp),
+            .cardRow(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -224,7 +225,7 @@ internal fun SettingValueRow(
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = SettingsTextInset, vertical = 16.dp),
+        Modifier.fillMaxWidth().cardRow(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -247,7 +248,7 @@ internal fun SettingValueRow(
 @Composable
 internal fun LinkRow(label: Int, icon: Int, summary: String? = null, onOpen: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 20.dp, vertical = 18.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).cardRow(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -421,7 +422,7 @@ internal fun ThemeStyleScreen(selected: ThemeMode, onSelect: (ThemeMode) -> Unit
                         Row(
                             Modifier.fillMaxWidth().selectable(mode == selected, role = Role.RadioButton) {
                                 if (mode != selected) onSelect(mode)
-                            }.padding(horizontal = SettingsTextInset, vertical = 16.dp),
+                            }.cardRow(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(stringResource(mode.label()), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

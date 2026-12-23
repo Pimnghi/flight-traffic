@@ -229,7 +229,7 @@ private fun StationRow(
     val distance = meters ?: if (center != null && point != null) distanceMeters(center, point).roundToInt() else null
     Row(
         Modifier.fillMaxWidth().testTag(if (meters == null) "transferChoice" else "nearbyName")
-            .clickable { model.choose(stop) }.padding(SettingsTextInset),
+            .clickable { model.choose(stop) }.cardRow(twoLines = addresses != null && point != null),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

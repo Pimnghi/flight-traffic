@@ -129,7 +129,7 @@
     <string name="fare">票价</string>
     <string name="unknown_value">暂无</string>
     <string name="stops_count">沿途站点（%1$d）</string>
-    <string name="routes_count">途经线路（%1$d 个方向）</string>
+    <string name="routes_count">途经 %1$d 条线路</string>
     <string name="no_stops">暂无站序信息</string>
     <string name="no_routes">暂无途经线路</string>
     <string name="origin">起点</string>

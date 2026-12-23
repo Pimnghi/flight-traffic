@@ -3,6 +3,7 @@ package com.flight.traffic.feature.nearby
 import com.flight.traffic.domain.model.routeDisplayName
 import com.flight.traffic.ui.StationAddressState
 import com.flight.traffic.ui.StationText
+import com.flight.traffic.ui.cardRow
 import com.flight.traffic.ui.stationDistance
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -92,7 +93,7 @@ internal fun NearbyRow(
         border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = SettingsTextInset),
+            Modifier.fillMaxWidth().cardRow(twoLines = true, horizontal = 0.dp).padding(start = SettingsTextInset),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -104,7 +105,7 @@ internal fun NearbyRow(
             )
             StationText(
                 stop = row.stop,
-                modifier = Modifier.weight(1f).padding(vertical = 16.dp),
+                modifier = Modifier.weight(1f),
                 addresses = addresses,
                 nameModifier = Modifier.testTag("nearbyName"),
                 supportingText = row.lines.takeIf { it.isNotEmpty() }
@@ -113,7 +114,7 @@ internal fun NearbyRow(
             val action = if (onVerify == null) Modifier else Modifier.clickable(
                 onClickLabel = stringResource(R.string.nearby_verify), onClick = onVerify,
             )
-            Box(action.padding(end = SettingsTextInset, top = 16.dp, bottom = 16.dp)) {
+            Box(action.padding(end = SettingsTextInset, top = 12.dp, bottom = 12.dp)) {
                 Text(
                     stationDistance(row.meters),
                     Modifier.testTag("nearbyMeters"),

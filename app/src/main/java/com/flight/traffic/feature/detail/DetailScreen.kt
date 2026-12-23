@@ -11,6 +11,7 @@ import com.flight.traffic.BuildConfig
 import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.flight.traffic.ui.cardRow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
@@ -156,7 +157,7 @@ private fun LazyListScope.stationContent(state: DetailState.Station, onOpen: (Tr
     items(options) { option ->
         val route = option.route
         Surface(onClick = { onOpen(route.key) }, shape = MaterialTheme.shapes.medium) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().cardRow(twoLines = true, horizontal = 16.dp)) {
                 Text(route.name.routeDisplayName(), style = MaterialTheme.typography.titleMedium)
                 DirectionText(option.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

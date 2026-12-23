@@ -2,6 +2,7 @@ package com.flight.traffic
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,7 +33,8 @@ class SettingsNavigationTest {
         compose.onNodeWithText("清理过期缓存").assertDoesNotExist()
 
         val titleY = compose.onNode(hasText("设置") and !hasClickAction()).fetchSemanticsNode().boundsInRoot.center.y
-        val cardTop = compose.onNodeWithText("默认城市").fetchSemanticsNode().boundsInRoot.top
+        val cardTop = compose.onNodeWithText("默认城市").assertHeightIsEqualTo(48.dp)
+            .fetchSemanticsNode().boundsInRoot.top
         open("默认城市")
         compose.onNodeWithText("当前城市").assertIsDisplayed()
         "IOUV".forEach { compose.onNodeWithText(it.toString()).assertDoesNotExist() }
@@ -126,7 +128,7 @@ class SettingsNavigationTest {
 
         open("搜索")
         compose.onNodeWithText("地图显示公交站点").assertDoesNotExist()
-        compose.onNodeWithText("搜索页显示最近搜索").assertIsDisplayed()
+        compose.onNodeWithText("搜索页显示最近搜索").assertIsDisplayed().assertHeightIsEqualTo(48.dp)
         back()
         open("地图")
         compose.onNodeWithText("搜索页显示最近搜索").assertDoesNotExist()

@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.flight.traffic.ui.cardRow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
@@ -141,7 +142,7 @@ internal fun SearchResults(
 private fun HistoryLinkRow(onOpen: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onOpen)
-            .padding(horizontal = SettingsTextInset, vertical = 16.dp),
+            .cardRow(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -251,7 +252,7 @@ private fun HistoryRow(entry: HistoryEntry, repeat: (HistoryEntry) -> Unit, onLo
             onClick = { repeat(entry) },
             onLongClick = onLongClick,
             onLongClickLabel = onLongClick?.let { stringResource(R.string.remove_history_label, entry.displayKeyword) },
-        ).padding(horizontal = 18.dp, vertical = 16.dp),
+        ).cardRow(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

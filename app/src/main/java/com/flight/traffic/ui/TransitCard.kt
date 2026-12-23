@@ -10,7 +10,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
-import com.flight.traffic.feature.settings.SettingsTextInset
 import com.flight.traffic.feature.settings.SettingsChevron
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.repository.GeoPoint
@@ -36,7 +35,9 @@ internal fun TransitCard(
         shape = MaterialTheme.shapes.large,
     ) {
         Row(
-            Modifier.padding(horizontal = SettingsTextInset, vertical = 16.dp),
+            Modifier.cardRow(twoLines = station != null && (
+                note != null || (addresses != null && station.latitude != null && station.longitude != null)
+            )),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {

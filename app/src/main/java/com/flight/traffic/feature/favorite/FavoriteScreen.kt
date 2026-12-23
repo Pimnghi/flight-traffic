@@ -6,7 +6,6 @@ import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import androidx.compose.animation.core.tween
 import com.flight.traffic.ui.HeaderTabs
 import com.flight.traffic.feature.settings.SettingsChevron
-import com.flight.traffic.feature.settings.SettingsTextInset
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +16,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.flight.traffic.ui.cardRow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -115,7 +115,7 @@ internal fun FavoriteScreen(
                             items(state.plans, key = { it.itinerary }) { plan ->
                                 Surface(onClick = { onPlan(plan) }, shape = MaterialTheme.shapes.large) {
                                     Row(
-                                        Modifier.fillMaxWidth().padding(SettingsTextInset),
+                                        Modifier.fillMaxWidth().cardRow(twoLines = true),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
