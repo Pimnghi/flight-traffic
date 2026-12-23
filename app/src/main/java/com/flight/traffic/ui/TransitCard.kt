@@ -47,7 +47,11 @@ internal fun TransitCard(
                 tint = MaterialTheme.colorScheme.primary,
             )
             if (station != null) {
-                StationText(station, Modifier.weight(1f), addresses, supportingText = note)
+                StationText(
+                    station, Modifier.weight(1f), addresses,
+                    supportingText = note,
+                    nameColor = MaterialTheme.colorScheme.onSurface,
+                )
                 if (center != null && station.latitude != null && station.longitude != null) {
                     val point = GeoPoint(station.latitude, station.longitude)
                     Text(

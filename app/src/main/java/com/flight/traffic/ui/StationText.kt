@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ internal fun StationText(
     addresses: StationAddressState? = null,
     supportingText: String? = null,
     nameModifier: Modifier = Modifier,
+    nameColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val point = if (addresses != null && stop.latitude != null && stop.longitude != null) {
         GeoPoint(stop.latitude, stop.longitude)
@@ -60,7 +62,7 @@ internal fun StationText(
         Text(
             stop.name, nameModifier,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = nameColor,
         )
         if (point != null || supportingText != null) {
             Text(
