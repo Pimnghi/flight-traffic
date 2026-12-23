@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasSetTextAction
@@ -58,7 +59,7 @@ class HomeScreenTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun theatreIllustrationOpensMap() {
+    fun homeCityButtonsOpenCityPickerAndMap() {
         awaitText("附近站点")
         compose.onNodeWithText("浮光出行").assertDoesNotExist()
         compose.onNode(hasText("首页") and !hasClickAction()).assertIsDisplayed()
@@ -66,10 +67,12 @@ class HomeScreenTest {
         compose.onNodeWithText("搜索").assertExists()
         compose.onNodeWithText("附近站点").assertExists()
         compose.onNodeWithText("出行规划").assertExists()
-        compose.onNodeWithText("珠海市").assertDoesNotExist()
+        compose.onNodeWithText("珠海市").assertIsDisplayed()
         val page = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("附近站点")))
             .fetchSemanticsNode().boundsInRoot
-        val art = compose.onNodeWithContentDescription("查看珠海地图").fetchSemanticsNode().boundsInRoot
+        val art = compose.onNode(
+            hasContentDescription("珠海大剧院的低饱和度极简矢量插画") and !hasClickAction()
+        ).fetchSemanticsNode().boundsInRoot
         check(art.left == page.left && art.right == page.right && art.top == page.top)
         check(art.top == 0f)
         val title = compose.onNode(hasText("首页") and !hasClickAction()).fetchSemanticsNode().boundsInRoot
@@ -80,8 +83,19 @@ class HomeScreenTest {
             check(!androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars)
         }
         check(kotlin.math.abs(art.height - page.height * 2 / 3) <= 1f)
+        val city = compose.onNodeWithText("珠海市").fetchSemanticsNode().boundsInRoot
+        val map = compose.onNodeWithText("查看地图").fetchSemanticsNode().boundsInRoot
+        val switch = compose.onNodeWithContentDescription("切换城市").fetchSemanticsNode().boundsInRoot
+        compose.runOnIdle {
+            val screen = compose.activity.window.decorView
+            check(kotlin.math.abs(city.top + map.bottom - screen.height) <= 2f)
+            check(kotlin.math.abs(map.left + switch.right - screen.width) <= 2f)
+        }
+        compose.onNodeWithContentDescription("切换城市").performScrollTo().performClick()
+        awaitText("默认城市")
+        compose.onNodeWithContentDescription("返回").performClick()
         repeat(2) {
-            compose.onNodeWithContentDescription("查看珠海地图").performScrollTo().performClick()
+            compose.onNodeWithText("查看地图").performScrollTo().performClick()
             awaitText("地图")
             compose.onNodeWithText("同意并打开").assertDoesNotExist()
             compose.onNodeWithContentDescription("返回").performClick()
@@ -232,9 +246,9 @@ class HomeScreenTest {
                 FLightTrafficTheme(darkTheme = true) { TrafficNavHost() }
             }
         }
-        compose.onNodeWithText("珠海市").assertDoesNotExist()
+        compose.onNodeWithText("珠海市").assertIsDisplayed()
         compose.onNode(hasText("首页") and hasClickAction()).assertIsSelected()
-        compose.onNodeWithContentDescription("查看珠海地图").assertIsDisplayed()
+        compose.onNodeWithText("查看地图").assertIsDisplayed()
         compose.onNode(hasText("首页") and !hasClickAction()).assertIsDisplayed()
         compose.onNodeWithText("搜索").performClick()
         compose.onNodeWithContentDescription("查线路").assertIsSelected()

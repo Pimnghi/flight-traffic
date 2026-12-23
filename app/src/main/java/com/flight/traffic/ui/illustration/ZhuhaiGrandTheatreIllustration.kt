@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -50,19 +51,24 @@ fun ZhuhaiGrandTheatreIllustration(
         }) {
             drawSky(extra, skyTop, horizon)
             drawClouds()
-            drawSea(extra, lerp(skyTop, horizon, 0.68f), skyTop)
-            drawRearShellAndFrame()
-            drawMainRearShell()
-            drawFrontShell()
-            drawPodiumAndWaterfront()
-            drawShoreline()
-            drawWaterRipples()
+            // Keep the shoreline above the city label across different banner proportions.
+            val lift = (SHORE_BOTTOM - top - size.height / factor * 0.72f).coerceAtLeast(0f)
+            translate(top = -lift) {
+                drawSea(extra, lerp(skyTop, horizon, 0.68f), skyTop, ART_HEIGHT + lift)
+                drawRearShellAndFrame()
+                drawMainRearShell()
+                drawFrontShell()
+                drawPodiumAndWaterfront()
+                drawShoreline()
+                drawWaterRipples()
+            }
         }
     }
 }
 
 private const val ART_WIDTH = 1024f
 private const val ART_HEIGHT = 1536f
+private const val SHORE_BOTTOM = 1248f
 
 private fun DrawScope.drawSky(extra: Float, skyTop: Color, horizon: Color) {
     drawRect(
@@ -119,15 +125,15 @@ private fun DrawScope.drawClouds() {
     drawPath(farRightCloud, Color(0x448FC0E3))
 }
 
-private fun DrawScope.drawSea(extra: Float, shore: Color, foreground: Color) {
+private fun DrawScope.drawSea(extra: Float, shore: Color, foreground: Color, bottom: Float) {
     drawRect(
         brush = Brush.verticalGradient(
             colors = listOf(shore, foreground),
             startY = 1220f,
-            endY = ART_HEIGHT
+            endY = bottom
         ),
         topLeft = Offset(-extra, 1220f),
-        size = Size(ART_WIDTH + extra * 2, ART_HEIGHT - 1220f)
+        size = Size(ART_WIDTH + extra * 2, bottom - 1220f)
     )
 }
 
@@ -369,8 +375,8 @@ private fun DrawScope.drawShoreline() {
             moveTo(0f, 1235f)
             cubicTo(240f, 1231f, 460f, 1240f, 680f, 1235f)
             cubicTo(820f, 1233f, 932f, 1240f, 1024f, 1235f)
-            lineTo(1024f, 1248f)
-            lineTo(0f, 1248f)
+            lineTo(1024f, SHORE_BOTTOM)
+            lineTo(0f, SHORE_BOTTOM)
             close()
         },
         Color(0xFF648EAD)

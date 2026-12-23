@@ -348,6 +348,8 @@ private fun TrafficContent(
             insetPage("about") { InfoScreen(privacy = false, demo = state.demo) { nav.popBackStack() } }
             composable(Tab.HOME.route) {
                 HomeScreen(
+                    city = preferences.values.city.label,
+                    onCity = { nav.navigate(SettingsSection.CITY.route) { launchSingleTop = true } },
                     onMap = { nav.navigate("city-map") { launchSingleTop = true } },
                     onTransfer = { nav.navigate("tripPlanner") { launchSingleTop = true } },
                     demo = state.demo,
