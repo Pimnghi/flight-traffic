@@ -115,7 +115,7 @@ private fun Modifier.progressiveEdge(height: Dp, bottom: Boolean, enabled: () ->
             controls.values,
             Rect(origin.value + Offset(0f, start), size.copy(height = extent.toFloat())),
         ) else null
-        val glassRadius = 24.dp.toPx()
+        val glassRadius = 16.dp.toPx()
         // Pad the kernel on both sides of the strip. Clamping a passing glyph at
         // the strip edge otherwise spreads a single dark row across the button.
         val padding = kotlin.math.ceil(glassRadius * 3).toInt()

@@ -27,10 +27,10 @@ internal fun GlassHost(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun Modifier.glassSurface(): Modifier {
+internal fun Modifier.glassSurface(searchField: Boolean = false): Modifier {
     val bounds = LocalGlassBounds.current
     val surface = MaterialTheme.colorScheme.surface
-    val rim = if (surface.luminance() < 0.5f) Color.White else Color.Black
+    val rim = if (surface.luminance() < 0.5f) Color(0xFFF2F1F6) else Color(0xFF1C1C1E)
     val token = remember { Any() }
     DisposableEffect(bounds) { onDispose { bounds?.remove(token) } }
     val tracked = onGloballyPositioned { coordinates ->
@@ -43,13 +43,19 @@ internal fun Modifier.glassSurface(): Modifier {
         val radiusX = rect.width / 2
         val radiusY = rect.height / 2
         val radius = minOf(radiusX, radiusY)
-        val clear = rim.copy(alpha = 0f)
-        val edge = rim.copy(alpha = 0.06f)
-        val fill = surface.copy(alpha = 0.5f)
+        val edge = rim.copy(alpha = 0.05f)
         val capsule = Path().apply { addRoundRect(RoundRect(rect, CornerRadius(radius))) }
-        val shading = Brush.radialGradient(listOf(clear, edge), rect.center, radius)
+        val shading = if (searchField) {
+            // Quadratic ease-out narrows the low-opacity area in wide search fields.
+            val stops = Array(17) { index ->
+                val t = index / 16f
+                t to rim.copy(alpha = 0.02f + 0.03f * t * (2f - t))
+            }
+            Brush.radialGradient(*stops, center = rect.center, radius = radius)
+        } else {
+            Brush.radialGradient(listOf(rim.copy(alpha = 0f), edge), rect.center, radius)
+        }
         onDrawBehind {
-            drawRoundRect(fill, cornerRadius = CornerRadius(radius))
             clipPath(capsule) {
                 scale(radiusX / radius, radiusY / radius, rect.center) { drawRect(shading) }
             }
