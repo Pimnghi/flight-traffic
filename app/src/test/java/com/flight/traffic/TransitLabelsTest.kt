@@ -55,7 +55,7 @@ class TransitLabelsTest {
         }
         val loop = route.copy(origin = "香洲", destination = "香洲")
         assertEquals("香洲 · 首尾同站", loop.directionLabel())
-        assertEquals("经 甲 → 乙", RouteDetail(loop, stops).viaLabel())
+        assertEquals("甲 - 乙", RouteDetail(loop, stops).viaLabel())
         assertEquals(setOf("香洲"), stops.duplicateNames())
         assertNull(RouteDetail(route, stops).viaLabel())
     }

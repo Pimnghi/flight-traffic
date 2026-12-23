@@ -72,5 +72,5 @@ fun RouteDetail.viaLabel(): String? {
     if (!route.sameTerminus || stops.size < 3) return null
     val middle = stops.subList(1, stops.lastIndex).map { it.name }.filter { it != route.origin }.distinct()
     if (middle.isEmpty()) return null
-    return "经 " + listOf(middle.first(), middle.last()).distinct().joinToString(" → ")
+    return listOf(middle.first(), middle.last()).distinct().joinToString(" - ")
 }

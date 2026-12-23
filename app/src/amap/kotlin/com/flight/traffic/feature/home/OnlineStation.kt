@@ -2,6 +2,7 @@ package com.flight.traffic.feature.home
 
 import androidx.compose.ui.platform.LocalContext
 import com.flight.traffic.domain.model.routeDisplayName
+import com.flight.traffic.domain.model.routeOptions
 import com.flight.traffic.feature.detail.DetailFavorite
 import com.flight.traffic.feature.detail.ExpandedMap
 import com.flight.traffic.ui.TrafficHeader
@@ -96,7 +97,7 @@ internal fun OnlineStation(
                 StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
             }
         }
-        val routes = state.info.routes
+        val routes = remember(state.info.routes) { state.info.routes.routeOptions() }
         SecondaryLazyColumn(
             Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("stationList"),
             state = scroll,
@@ -113,7 +114,8 @@ internal fun OnlineStation(
                 if (state.incomplete) CardNote("未能获取最新站点信息，当前数据可能不完整")
                 if (routes.isNotEmpty()) Spacer(Modifier.height(SettingsGroupGap))
             }
-            itemsIndexed(routes) { index, route ->
+            itemsIndexed(routes) { index, option ->
+                val route = option.route
                 Surface(shape = detailRowShape(index, routes.lastIndex)) {
                     Column {
                         if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
@@ -129,7 +131,7 @@ internal fun OnlineStation(
                                 Text(route.name.routeDisplayName(), style = MaterialTheme.typography.titleMedium)
                                 if (route.origin != null && route.destination != null) {
                                     DirectionText(
-                                        "${route.origin} → ${route.destination}",
+                                        option.label,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

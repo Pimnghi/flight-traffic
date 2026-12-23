@@ -18,6 +18,7 @@ import com.flight.traffic.R
 import com.flight.traffic.domain.model.*
 import com.flight.traffic.domain.repository.GeoPoint
 import com.flight.traffic.feature.settings.SettingValueRow
+import com.flight.traffic.feature.settings.SettingsGroupGap
 import com.flight.traffic.feature.settings.SettingsTextInset
 import com.flight.traffic.ui.DirectionText
 import com.flight.traffic.ui.StationAddressState
@@ -71,7 +72,13 @@ internal fun RouteSummaryCard(detail: RouteDetail, reverse: BusRoute?) {
         SummaryValue(stringResource(R.string.last_bus), route.lastLabel)
         SummaryValue(stringResource(R.string.fare), route.fareLabel)
     }
-    RouteNotes(detail)
+    detail.viaLabel()?.let { via ->
+        Spacer(Modifier.height(SettingsGroupGap))
+        Surface(shape = MaterialTheme.shapes.large) {
+            SettingValueRow("经", via)
+        }
+    }
+    if (route.regionHint) Text(stringResource(R.string.region_warning))
 }
 
 @Composable

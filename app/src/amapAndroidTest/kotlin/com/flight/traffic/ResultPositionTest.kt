@@ -94,7 +94,9 @@ class ResultPositionTest {
         val network = Network(City.ZHUHAI.code, "amap")
         val stop = BusStop(StopKey(network, "platform"), "示例站(公交站)", 1L)
         val fresh = stop.copy(updatedAt = 2L, latitude = 22.23, longitude = 113.51)
-        val routes = (1..30).map { BusRoute(RouteKey(network, "$it", "out"), "${it}路(甲--乙)", 2L) }
+        val routes = (1..30).map {
+            BusRoute(RouteKey(network, "$it", "out"), "${it}路(甲--乙)", 2L, "$it", "甲", "乙")
+        } + BusRoute(RouteKey(network, "back", "return"), "1路(乙--甲)", 2L, "1", "乙", "甲")
         val source = object : LineSearch {
             override suspend fun search(city: City, keyword: String, page: Int) = error("未使用")
             override suspend fun detail(route: BusRoute) = LineGeometry(RouteDetail(route, listOf(fresh)), emptyList())
@@ -121,6 +123,8 @@ class ResultPositionTest {
             compose.onNodeWithTag("stationAddress").assertTextEquals("测试区 测试路")
             compose.onNodeWithText("更新缓存").assertDoesNotExist()
             compose.onNodeWithText("本地缓存", substring = true).assertDoesNotExist()
+            compose.onNodeWithText("甲 -- 乙").assertIsDisplayed()
+            compose.onAllNodesWithText("甲 - 乙").onFirst().assertIsDisplayed()
             compose.onNodeWithTag("stationList").performScrollToNode(hasTestTag("stationLines"))
             compose.onNodeWithText("途径 30 条线路").assertIsDisplayed()
             check(runBlocking { repo.stop(stop.key) } == fresh)

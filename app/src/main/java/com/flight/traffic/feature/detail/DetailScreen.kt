@@ -142,12 +142,6 @@ private fun LazyListScope.lineContent(
     }
 }
 
-@Composable
-internal fun RouteNotes(detail: RouteDetail) {
-    detail.viaLabel()?.let { DirectionText(it) }
-    if (detail.route.regionHint) Text(stringResource(R.string.region_warning))
-}
-
 private fun LazyListScope.stationContent(state: DetailState.Station, onOpen: (TransitKey) -> Unit) {
     val stop = state.stop
     item {
@@ -156,13 +150,15 @@ private fun LazyListScope.stationContent(state: DetailState.Station, onOpen: (Tr
     if (stop.key.network.source == "amap") {
         item { Text("以下仅列出已缓存完整站序的线路") }
     } else item { MapPlaceholder() }
-    item { Heading(stringResource(R.string.routes_count, state.routes.size)) }
-    if (state.routes.isEmpty()) item { Text(stringResource(R.string.no_routes)) }
-    items(state.routes) { route ->
+    val options = state.routes.routeOptions()
+    item { Heading(stringResource(R.string.routes_count, options.size)) }
+    if (options.isEmpty()) item { Text(stringResource(R.string.no_routes)) }
+    items(options) { option ->
+        val route = option.route
         Surface(onClick = { onOpen(route.key) }, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text(route.name.routeDisplayName(), style = MaterialTheme.typography.titleMedium)
-                DirectionText(route.directionLabel(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                DirectionText(option.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
