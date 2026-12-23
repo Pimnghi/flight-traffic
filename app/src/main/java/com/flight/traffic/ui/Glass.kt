@@ -9,6 +9,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -17,6 +20,31 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.unit.dp
+
+internal val GlassBlurRadius = 16.dp
+
+@Composable
+internal fun Modifier.glassBackdrop(): Modifier {
+    val controls = LocalGlassBounds.current ?: return this
+    if (android.os.Build.VERSION.SDK_INT < 31) return this
+    val origin = remember { mutableStateOf(Offset.Zero) }
+    return onGloballyPositioned { origin.value = it.positionInRoot() }.drawWithCache {
+        val mask = glassMask(controls.values, Rect(origin.value, size))
+            ?: return@drawWithCache onDrawWithContent { drawContent() }
+        val source = obtainGraphicsLayer()
+        val radius = GlassBlurRadius.toPx()
+        val blurred = obtainGraphicsLayer().apply {
+            renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
+        }
+        onDrawWithContent {
+            source.record { this@onDrawWithContent.drawContent() }
+            drawLayer(source)
+            blurred.record { drawLayer(source) }
+            clipPath(mask) { drawLayer(blurred) }
+        }
+    }
+}
 
 internal val LocalGlassBounds = staticCompositionLocalOf<MutableMap<Any, Rect>?> { null }
 
@@ -27,7 +55,7 @@ internal fun GlassHost(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun Modifier.glassSurface(searchField: Boolean = false): Modifier {
+internal fun Modifier.glassSurface(nonLinear: Boolean = false): Modifier {
     val bounds = LocalGlassBounds.current
     val surface = MaterialTheme.colorScheme.surface
     val rim = if (surface.luminance() < 0.5f) Color(0xFFF2F1F6) else Color(0xFF1C1C1E)
@@ -45,8 +73,8 @@ internal fun Modifier.glassSurface(searchField: Boolean = false): Modifier {
         val radius = minOf(radiusX, radiusY)
         val edge = rim.copy(alpha = 0.05f)
         val capsule = Path().apply { addRoundRect(RoundRect(rect, CornerRadius(radius))) }
-        val shading = if (searchField) {
-            // Quadratic ease-out narrows the low-opacity area in wide search fields.
+        val shading = if (nonLinear) {
+            // Quadratic ease-out narrows the low-opacity area in the centre.
             val stops = Array(17) { index ->
                 val t = index / 16f
                 t to rim.copy(alpha = 0.02f + 0.03f * t * (2f - t))

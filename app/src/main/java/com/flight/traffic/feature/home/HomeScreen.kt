@@ -3,6 +3,12 @@ package com.flight.traffic.feature.home
 import com.flight.traffic.domain.repository.NearbyStatus
 import com.flight.traffic.feature.settings.LinkRow
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import com.flight.traffic.ui.GlassHost
+import com.flight.traffic.ui.glassBackdrop
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -42,7 +48,7 @@ internal fun HomeScreen(
     nearby: NearbyStatus,
     onNearby: () -> Unit,
     onSearch: () -> Unit,
-) {
+) = GlassHost {
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
         val bannerHeight = maxHeight * 2 / 3
         val mapButtonWidth = maxWidth / 3
@@ -50,7 +56,7 @@ internal fun HomeScreen(
         val background = MaterialTheme.colorScheme.background
         val section = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp)
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Box(Modifier.fillMaxWidth().height(bannerHeight), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxWidth().height(bannerHeight).glassBackdrop(), contentAlignment = Alignment.TopCenter) {
                 ZhuhaiGrandTheatreIllustration(modifier = Modifier.matchParentSize())
                 Spacer(
                     Modifier.align(Alignment.BottomCenter)
@@ -97,25 +103,29 @@ internal fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            TextButton(
-                                onClick = onMap,
-                                modifier = Modifier.width(mapButtonWidth).height(40.dp).glassSurface(),
-                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                                contentPadding = PaddingValues(horizontal = 4.dp),
+                            Row(
+                                modifier = Modifier.width(mapButtonWidth).homeGlassButton(onMap),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(painterResource(R.drawable.ic_map), null, Modifier.size(20.dp))
+                                Icon(painterResource(R.drawable.ic_map), null, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurface)
                                 Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.city_map_action), maxLines = 1)
+                                Text(
+                                    stringResource(R.string.city_map_action),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                )
                             }
-                            IconButton(
-                                onClick = onCity,
-                                modifier = Modifier.size(40.dp).glassSurface(),
-                                colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                            Box(
+                                modifier = Modifier.width(40.dp).homeGlassButton(onCity),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     painterResource(R.drawable.ic_city),
                                     stringResource(R.string.switch_city),
                                     Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
                         }
@@ -149,6 +159,12 @@ internal fun HomeScreen(
         }
     }
 }
+
+@Composable
+private fun Modifier.homeGlassButton(onClick: () -> Unit) = height(40.dp)
+    .clip(CircleShape)
+    .glassSurface(nonLinear = true)
+    .clickable(role = Role.Button, onClick = onClick)
 
 @Composable
 internal fun QueryField(

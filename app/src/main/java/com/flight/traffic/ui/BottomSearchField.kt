@@ -32,7 +32,7 @@ internal fun BottomSearchField(
         value = query,
         onValueChange = onChange,
         modifier = modifier.fillMaxWidth().height(40.dp)
-            .glassSurface(searchField = true).semantics { contentDescription = label },
+            .glassSurface(nonLinear = true).semantics { contentDescription = label },
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.primary),
         singleLine = true,
