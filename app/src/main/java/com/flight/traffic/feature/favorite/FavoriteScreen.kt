@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
@@ -118,6 +119,12 @@ internal fun FavoriteScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
+                                        Icon(
+                                            painterResource(R.drawable.ic_trip_plan),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
                                         Column(Modifier.weight(1f)) {
                                             DirectionText("${plan.origin} → ${plan.destination}", style = MaterialTheme.typography.titleMedium)
                                             DirectionText(plan.legs.joinToString(" → ") { it.line.routeDisplayName() }, color = MaterialTheme.colorScheme.onSurfaceVariant)
