@@ -4,7 +4,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.flight.traffic.domain.model.routeDisplayName
 import com.flight.traffic.domain.model.routeOptions
 import com.flight.traffic.feature.detail.DetailFavorite
-import com.flight.traffic.feature.detail.ExpandedMap
+import com.flight.traffic.feature.detail.MapSheetLayout
+import com.flight.traffic.feature.detail.aboveMap
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -22,7 +23,6 @@ import com.flight.traffic.feature.settings.SettingsTextInset
 import com.flight.traffic.feature.detail.StationSummaryCard
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import com.flight.traffic.R
 import androidx.compose.ui.res.stringResource
 import com.flight.traffic.ui.DirectionText
@@ -71,81 +71,78 @@ internal fun OnlineStation(
     LaunchedEffect(state.refreshed, stop.updatedAt) {
         if (state.refreshed && state.cached) favorites?.reload()
     }
-    var showMap by rememberSaveable(stop.key.id) { mutableStateOf(false) }
-    DetailPage(
-        loading = state.loading,
-        mapLabel = "查看站点地图",
-        mapVisible = showMap,
-        onMap = if (stop.latitude == null) null else ({ showMap = !showMap }),
-        header = {
-            TrafficHeader(stringResource(R.string.station_detail), dismiss) {
-                val exists = saved != null && stop.key in saved
-                DetailFavorite(
-                    saved = exists,
-                    favoriteEnabled = state.cached && saved?.busy == false,
-                    reload = saved?.failed == true,
-                    onFavorite = {
-                        if (saved?.failed == true) favorites?.reload()
-                        else favorites?.setFavorite(stop.key, !exists)
-                    },
-                )
-            }
-        },
-    ) { listPadding ->
-        val latitude = stop.latitude
-        if (showMap && latitude != null) {
-            ExpandedMap {
-                StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
-            }
-        }
-        val routes = remember(state.info.routes) { state.info.routes.routeOptions() }
-        SecondaryLazyColumn(
-            Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("stationList"),
-            state = scroll,
-            underMap = showMap && latitude != null,
-            contentPadding = listPadding,
-        ) {
-            item {
-                StationSummaryCard(stop, addresses)
-                if (!state.cached) {
-                    CardNote(stringResource(
-                        if (model.local && !state.refreshed) R.string.station_read_failed else R.string.station_save_failed,
-                    ))
+    val mappable = stop.latitude != null && stop.longitude != null
+    MapSheetLayout(mappable, dismiss, { CachedStationMap(stop) }) { openMap, back, headerModifier, sheetHeight ->
+        DetailPage(
+            loading = state.loading,
+            mapLabel = "查看站点地图",
+            onMap = if (mappable) openMap else null,
+            header = {
+                Box(headerModifier) {
+                    TrafficHeader(stringResource(R.string.station_detail), back) {
+                        val exists = saved != null && stop.key in saved
+                        DetailFavorite(
+                            saved = exists,
+                            favoriteEnabled = state.cached && saved?.busy == false,
+                            reload = saved?.failed == true,
+                            onFavorite = {
+                                if (saved?.failed == true) favorites?.reload()
+                                else favorites?.setFavorite(stop.key, !exists)
+                            },
+                        )
+                    }
                 }
-                if (state.incomplete) CardNote("未能获取最新站点信息，当前数据可能不完整")
-                if (routes.isNotEmpty()) Spacer(Modifier.height(SettingsGroupGap))
-            }
-            itemsIndexed(routes) { index, option ->
-                val route = option.route
-                Surface(shape = detailRowShape(index, routes.lastIndex)) {
-                    Column {
-                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
-                        Row(
-                            Modifier.fillMaxWidth().testTag("stationLine").clickable { model.select(route) }
-                                .cardRow(twoLines = route.origin != null && route.destination != null),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_bus), null, Modifier.size(SettingsIconSize),
-                                tint = MaterialTheme.colorScheme.primary)
-                            Column(Modifier.weight(1f)) {
-                                Text(route.name.routeDisplayName(), style = MaterialTheme.typography.titleMedium)
-                                if (route.origin != null && route.destination != null) {
-                                    DirectionText(
-                                        option.label,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+            },
+        ) { padding ->
+            val listPadding = padding.aboveMap(sheetHeight)
+            val routes = remember(state.info.routes) { state.info.routes.routeOptions() }
+            SecondaryLazyColumn(
+                Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("stationList"),
+                state = scroll,
+                contentPadding = listPadding,
+            ) {
+                item {
+                    StationSummaryCard(stop, addresses)
+                    if (!state.cached) {
+                        CardNote(stringResource(
+                            if (model.local && !state.refreshed) R.string.station_read_failed else R.string.station_save_failed,
+                        ))
+                    }
+                    if (state.incomplete) CardNote("未能获取最新站点信息，当前数据可能不完整")
+                    if (routes.isNotEmpty()) Spacer(Modifier.height(SettingsGroupGap))
+                }
+                itemsIndexed(routes) { index, option ->
+                    val route = option.route
+                    Surface(shape = detailRowShape(index, routes.lastIndex)) {
+                        Column {
+                            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                            Row(
+                                Modifier.fillMaxWidth().testTag("stationLine").clickable { model.select(route) }
+                                    .cardRow(twoLines = route.origin != null && route.destination != null),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Icon(painterResource(R.drawable.ic_bus), null, Modifier.size(SettingsIconSize),
+                                    tint = MaterialTheme.colorScheme.primary)
+                                Column(Modifier.weight(1f)) {
+                                    Text(route.name.routeDisplayName(), style = MaterialTheme.typography.titleMedium)
+                                    if (route.origin != null && route.destination != null) {
+                                        DirectionText(
+                                            option.label,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
+                                SettingsChevron()
                             }
-                            SettingsChevron()
                         }
                     }
                 }
-            }
-            item {
-                Box(Modifier.testTag("stationLines").semantics(mergeDescendants = true) {}) {
-                    CardNote("途径 ${routes.size} 条线路")
+                item {
+                    Box(Modifier.testTag("stationLines").semantics(mergeDescendants = true) {}) {
+                        CardNote("途径 ${routes.size} 条线路")
+                    }
                 }
             }
         }
@@ -155,9 +152,7 @@ internal fun OnlineStation(
 @Composable
 internal fun CachedStationMap(stop: BusStop) {
     val latitude = stop.latitude ?: return
-    ExpandedMap {
-        StationMap(stop.name, LatLng(latitude, checkNotNull(stop.longitude)))
-    }
+    StationMap(stop.name, LatLng(latitude, stop.longitude ?: return))
 }
 
 @Composable

@@ -216,6 +216,13 @@ class ResultPositionTest {
             compose.onNodeWithText("甲 -- 乙").performClick()
             compose.waitUntil(5000) { model.detail.value?.cached == true }
             compose.waitUntil(5000) { !favorites.state.value.busy }
+            compose.onNodeWithContentDescription("查看线路地图").performClick()
+            compose.onNodeWithText("暂无可用地图坐标").assertIsDisplayed()
+            val sheet = compose.onNodeWithTag("mapSheet")
+            val header = compose.onNodeWithTag("mapSheetHeader").getUnclippedBoundsInRoot()
+            check(sheet.getUnclippedBoundsInRoot().top == header.bottom)
+            compose.onNodeWithContentDescription("返回线路").performClick()
+            sheet.assertDoesNotExist()
             compose.onNodeWithContentDescription("收藏").performClick()
             compose.waitUntil(5000) { back.key in favorites.state.value }
             compose.onNodeWithContentDescription("返回线路").performClick()

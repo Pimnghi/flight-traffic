@@ -3,7 +3,9 @@ package com.flight.traffic.feature.home
 import com.flight.traffic.feature.detail.DetailFavorite
 import com.flight.traffic.feature.detail.StopNodeRow
 import com.flight.traffic.ui.DirectionText
-import com.flight.traffic.feature.detail.ExpandedMap
+import com.flight.traffic.feature.detail.MapSheetLayout
+import com.flight.traffic.feature.detail.aboveMap
+import androidx.compose.foundation.lazy.LazyListState
 import com.flight.traffic.ui.TrafficHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -58,42 +60,57 @@ internal fun OnlineDetail(selected: SelectedLine, model: LineViewModel, fromStat
             favorites?.setFavorite(owner, true, if (owner == routeKey) reverse else routeKey)
         }
     }
-    var showMap by rememberSaveable { mutableStateOf(false) }
-    DetailPage(
-        loading = selected.data == null && selected.error == null,
-        onSwitch = selected.reverse?.let { reverse -> { model.select(reverse) } },
-        mapLabel = "查看线路地图",
-        mapVisible = showMap,
-        onMap = if (selected.data == null) null else ({ showMap = !showMap }),
-        header = {
-            TrafficHeader(
-                stringResource(R.string.line_detail), dismiss,
-                if (fromStation) "返回站点" else if (model.direct) "返回" else "返回线路",
-            ) {
-                DetailFavorite(
-                    saved = exists,
-                    favoriteEnabled = (exists || selected.cached) && saved?.busy == false,
-                    reload = saved?.failed == true,
-                    onFavorite = {
-                        if (saved?.failed == true) favorites?.reload()
-                        else favorites?.setFavorite(routeKey, !exists, reverse)
-                    },
-                )
+
+    val data = selected.data
+    val list = key(routeKey, data?.detail?.route?.updatedAt) { rememberLazyListState() }
+    val scope = rememberCoroutineScope()
+    var selectedStop by rememberSaveable(routeKey) { mutableIntStateOf(-1) }
+    MapSheetLayout(data != null, dismiss, mapContent = {
+        if (data != null) key(data) {
+            RouteMap(data, selectedStop) { index ->
+                selectedStop = index
+                scope.launch { list.scrollToItem(index + 1) }
             }
-        },
-    ) { listPadding ->
-        val notices: @Composable () -> Unit = {
-            if (selected.error != null) {
-                Text(if (model.local && selected.offline && selected.data == null) "无法读取本地线路" else selected.error.description() +
-                    if (selected.offline) " · 当前显示本地缓存" else "")
-                TextButton(onClick = { model.select(selected.route) }) { Text("重试") }
-            }
-            if (selected.data != null && !selected.cached) Text("本地缓存写入失败，暂时无法收藏")
         }
-        val data = selected.data
-        if (data == null) notices() else {
-            key(data.detail.route.key, data.detail.route.updatedAt) {
-                LineBody(data, selected.reverse, showMap, listPadding, selected.error == null && selected.cached, notices, model::fromLine)
+    }) { openMap, back, headerModifier, sheetHeight ->
+        DetailPage(
+            loading = selected.data == null && selected.error == null,
+            onSwitch = selected.reverse?.let { reverse -> { model.select(reverse) } },
+            mapLabel = "查看线路地图",
+            onMap = if (selected.data == null) null else openMap,
+            header = {
+                Box(headerModifier) {
+                    TrafficHeader(
+                        stringResource(R.string.line_detail), back,
+                        if (fromStation) "返回站点" else if (model.direct) "返回" else "返回线路",
+                    ) {
+                        DetailFavorite(
+                            saved = exists,
+                            favoriteEnabled = (exists || selected.cached) && saved?.busy == false,
+                            reload = saved?.failed == true,
+                            onFavorite = {
+                                if (saved?.failed == true) favorites?.reload()
+                                else favorites?.setFavorite(routeKey, !exists, reverse)
+                            },
+                        )
+                    }
+                }
+            },
+        ) { padding ->
+            val listPadding = padding.aboveMap(sheetHeight)
+            val notices: @Composable () -> Unit = {
+                if (selected.error != null) {
+                    Text(if (model.local && selected.offline && selected.data == null) "无法读取本地线路" else selected.error.description() +
+                        if (selected.offline) " · 当前显示本地缓存" else "")
+                    TextButton(onClick = { model.select(selected.route) }) { Text("重试") }
+                }
+                if (selected.data != null && !selected.cached) Text("本地缓存写入失败，暂时无法收藏")
+            }
+            if (data == null) notices() else {
+                key(data.detail.route.key, data.detail.route.updatedAt) {
+                    LineBody(data, selected.reverse, sheetHeight > 0.dp, list, selectedStop, { selectedStop = it },
+                        listPadding, selected.error == null && selected.cached, notices, model::fromLine)
+                }
             }
         }
     }
@@ -104,28 +121,19 @@ private fun LineBody(
     data: LineGeometry,
     reverse: BusRoute?,
     showMap: Boolean,
+    list: LazyListState,
+    selected: Int,
+    onSelect: (Int) -> Unit,
     listPadding: PaddingValues,
     belowHeader: Boolean,
     notices: @Composable () -> Unit,
     onStation: (BusStop) -> Unit,
 ) {
     val stops = data.detail.stops
-    val list = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    var selected by rememberSaveable { mutableIntStateOf(-1) }
-    if (showMap) {
-        ExpandedMap {
-            RouteMap(data, selected) { index ->
-                selected = index
-                scope.launch { list.scrollToItem(index + 1) }
-            }
-        }
-    }
     SecondaryLazyColumn(
         Modifier.widthIn(max = 600.dp).fillMaxSize().testTag("routeList"),
         state = list,
         underHeader = belowHeader,
-        underMap = showMap,
         contentPadding = listPadding,
     ) {
         // Keep the summary in one item so map marker i scrolls to list item i + 1.
@@ -143,7 +151,7 @@ private fun LineBody(
                 color = if (selected == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth().testTag("stop-$index")
                     .semantics { this.selected = selected == index }
-                    .clickable { if (showMap) selected = index else onStation(stop) },
+                    .clickable { if (showMap) onSelect(index) else onStation(stop) },
             ) {
                 StopNodeRow(index, stops.lastIndex, insets = PaddingValues(start = SettingsTextInset, end = 4.dp)) {
                     Text(

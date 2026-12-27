@@ -100,9 +100,9 @@ class TransferPlansScreenTest {
         if (BuildConfig.HAS_MAP_KEY) {
             map.performClick()
             compose.runOnIdle { assertSame(second, opened) }
-            val sheet = compose.onNodeWithTag("planMapSheet")
+            val sheet = compose.onNodeWithTag("mapSheet")
             val handle = compose.onNodeWithContentDescription("收起方案地图")
-            val header = compose.onNodeWithTag("planHeader").getUnclippedBoundsInRoot()
+            val header = compose.onNodeWithTag("mapSheetHeader").getUnclippedBoundsInRoot()
             val initial = sheet.getUnclippedBoundsInRoot()
             assertEquals(header.left, initial.left)
             assertEquals(header.right, initial.right)

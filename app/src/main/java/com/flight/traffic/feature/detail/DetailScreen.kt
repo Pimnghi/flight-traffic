@@ -37,79 +37,78 @@ internal fun DetailScreen(
 ) {
     val station = (state as? DetailState.Station)?.stop
     val mappable = BuildConfig.WITH_AMAP && station?.key?.network?.source == "amap" && station.latitude != null
-    var showMap by remember(station?.key) { mutableStateOf(false) }
     val reverse = (state as? DetailState.Line)?.run {
         val index = directions.indexOfFirst { it.key == detail.route.key }
         if (index >= 0 && directions.size > 1) directions[(index + 1) % directions.size] else null
     }
-    DetailPage(
-        loading = state == DetailState.Loading,
-        onSwitch = reverse?.let { route -> { onSwitch(route.key) } },
-        mapLabel = "查看站点地图",
-        mapVisible = showMap,
-        onMap = if (!mappable) null else ({ showMap = !showMap }),
-        header = {
-            TrafficHeader(
-                title = stringResource(if (line) R.string.line_detail else R.string.station_detail),
-                onBack = onBack,
-            ) {
-                val key = when (state) {
-                    is DetailState.Line -> state.detail.route.key
-                    is DetailState.Station -> state.stop.key
+    MapSheetLayout(mappable, onBack, mapContent = {
+        if (station != null) com.flight.traffic.feature.home.CachedStationMap(station)
+    }) { openMap, back, headerModifier, sheetHeight ->
+        DetailPage(
+            loading = state == DetailState.Loading,
+            onSwitch = reverse?.let { route -> { onSwitch(route.key) } },
+            mapLabel = "查看站点地图",
+            onMap = if (mappable) openMap else null,
+            header = {
+                Box(headerModifier) {
+                    TrafficHeader(
+                        title = stringResource(if (line) R.string.line_detail else R.string.station_detail),
+                        onBack = back,
+                    ) {
+                        val key = when (state) {
+                            is DetailState.Line -> state.detail.route.key
+                            is DetailState.Station -> state.stop.key
+                            else -> null
+                        }
+                        if (key != null) {
+                            val saved = key in favorites
+                            DetailFavorite(
+                                saved = saved,
+                                onFavorite = { onFavorite(!saved) },
+                                favoriteEnabled = !favorites.busy && !favorites.failed,
+                            )
+                        }
+                    }
+                }
+            },
+        ) { padding ->
+            val listPadding = padding.aboveMap(sheetHeight)
+            val notices: @Composable () -> Unit = {
+                if (favorites.failed) FavoriteError(onReload)
+                Text(
+                    stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                val updatedAt = when (state) {
+                    is DetailState.Line -> state.detail.route.updatedAt
+                    is DetailState.Station -> state.stop.updatedAt
                     else -> null
                 }
-                if (key != null) {
-                    val saved = key in favorites
-                    DetailFavorite(
-                        saved = saved,
-                        onFavorite = { onFavorite(!saved) },
-                        favoriteEnabled = !favorites.busy && !favorites.failed,
-                    )
+                if (!demo && updatedAt != null) {
+                    Text(android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", updatedAt).toString())
+                    if (CachePolicy.stale(updatedAt)) Text("缓存时间较早或异常，建议联网更新")
                 }
             }
-        },
-    ) { listPadding ->
-        if (showMap && mappable && station != null) {
-            com.flight.traffic.feature.home.CachedStationMap(station)
-        }
-        val notices: @Composable () -> Unit = {
-            if (favorites.failed) FavoriteError(onReload)
-            Text(
-                stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            val updatedAt = when (state) {
-                is DetailState.Line -> state.detail.route.updatedAt
-                is DetailState.Station -> state.stop.updatedAt
-                else -> null
-            }
-            if (!demo && updatedAt != null) {
-                Text(android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", updatedAt).toString())
-                if (CachePolicy.stale(updatedAt)) Text("缓存时间较早或异常，建议联网更新")
-            }
-        }
-        val mapExpanded = showMap && mappable && station != null
-        if (!mapExpanded) notices()
-        SecondaryLazyColumn(
-            Modifier.widthIn(max = 600.dp).fillMaxSize(),
-            underHeader = false,
-            underMap = mapExpanded,
-            contentPadding = listPadding,
-            verticalArrangement = Arrangement.spacedBy(if (line) 0.dp else 8.dp),
-        ) {
-            if (mapExpanded) item { notices() }
-            when (state) {
-                DetailState.Loading -> Unit
-                DetailState.Missing, DetailState.Failed -> item {
-                    TrafficStatus(
-                        stringResource(if (state == DetailState.Missing) R.string.missing_detail else R.string.failed_detail),
-                        error = state == DetailState.Failed,
-                        onRetry = onRetry,
-                    )
+            notices()
+            SecondaryLazyColumn(
+                Modifier.widthIn(max = 600.dp).fillMaxSize(),
+                underHeader = false,
+                contentPadding = listPadding,
+                verticalArrangement = Arrangement.spacedBy(if (line) 0.dp else 8.dp),
+            ) {
+                when (state) {
+                    DetailState.Loading -> Unit
+                    DetailState.Missing, DetailState.Failed -> item {
+                        TrafficStatus(
+                            stringResource(if (state == DetailState.Missing) R.string.missing_detail else R.string.failed_detail),
+                            error = state == DetailState.Failed,
+                            onRetry = onRetry,
+                        )
+                    }
+                    is DetailState.Line -> lineContent(state, onOpen)
+                    is DetailState.Station -> stationContent(state, onOpen)
                 }
-                is DetailState.Line -> lineContent(state, onOpen)
-                is DetailState.Station -> stationContent(state, onOpen)
             }
         }
     }

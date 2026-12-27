@@ -1,4 +1,4 @@
-package com.flight.traffic.feature.transfer
+package com.flight.traffic.feature.detail
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -23,27 +23,37 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.flight.traffic.domain.repository.TransitPlan
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.Dp
 import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 
+internal fun PaddingValues.aboveMap(height: Dp): PaddingValues {
+    if (height <= 0.dp) return this
+    return object : PaddingValues by this {
+        override fun calculateBottomPadding() = maxOf(this@aboveMap.calculateBottomPadding(), height + 16.dp)
+    }
+}
+
 @Composable
-internal fun PlanMapLayout(
-    plan: TransitPlan,
+internal fun MapSheetLayout(
     hasMap: Boolean,
     onBack: () -> Unit,
-    mapContent: @Composable (TransitPlan) -> Unit,
-    page: @Composable (open: () -> Unit, back: () -> Unit, header: Modifier) -> Unit,
+    mapContent: @Composable () -> Unit,
+    closeLabel: String = "收起地图",
+    page: @Composable (open: () -> Unit, back: () -> Unit, header: Modifier, sheetHeight: Dp) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     var fraction by rememberSaveable { mutableFloatStateOf(1f) }
     var headerHeight by remember { mutableIntStateOf(0) }
     val close = { open = false }
     LaunchedEffect(hasMap) { if (!hasMap) close() }
+    var sheetHeight by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize()) {
         page(
             { fraction = 1f; open = true },
             { if (open) close() else onBack() },
-            Modifier.testTag("planHeader").onSizeChanged { headerHeight = it.height },
+            Modifier.zIndex(1f).testTag("mapSheetHeader").onSizeChanged { headerHeight = it.height },
+            if (open && hasMap) with(LocalDensity.current) { sheetHeight.toDp() } else 0.dp,
         )
         BackHandler(open, close)
         val top = with(LocalDensity.current) { headerHeight.toDp() }
@@ -60,7 +70,8 @@ internal fun PlanMapLayout(
                 exit = slideOutVertically(tween(PAGE_SLIDE_MS)) { it },
             ) {
                 Surface(
-                    Modifier.fillMaxWidth().fillMaxHeight(fraction.coerceAtLeast(minimum)).testTag("planMapSheet"),
+                    Modifier.fillMaxWidth().fillMaxHeight(fraction.coerceAtLeast(minimum)).onSizeChanged { sheetHeight = it.height }
+                        .testTag("mapSheet"),
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 ) {
                     // Clip the moving sheet without resizing the native map or refitting its camera.
@@ -77,7 +88,7 @@ internal fun PlanMapLayout(
                                     } else fraction = fraction.coerceAtLeast(minimum)
                                 })
                                 .clickable(onClick = close)
-                                .semantics { contentDescription = "收起方案地图" },
+                                .semantics { contentDescription = closeLabel },
                             contentAlignment = Alignment.Center,
                         ) {
                             Surface(
@@ -87,7 +98,7 @@ internal fun PlanMapLayout(
                             ) {}
                         }
                         if (hasMap) {
-                            key(plan) { mapContent(plan) }
+                            mapContent()
                         }
                     }
                 }

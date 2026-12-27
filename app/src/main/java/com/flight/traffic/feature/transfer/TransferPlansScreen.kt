@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import com.flight.traffic.feature.detail.TimelineRow
 import com.flight.traffic.feature.detail.DetailFavorite
 import com.flight.traffic.feature.detail.DetailPage
+import com.flight.traffic.feature.detail.MapSheetLayout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
@@ -47,7 +48,7 @@ internal fun TransferPlansScreen(
     val favorites = LocalOnlineFavorites.current
     val state = favorites?.state?.collectAsStateWithLifecycle()?.value
     val saved = state?.plans?.any { it.itinerary == plan.itinerary } == true
-    PlanMapLayout(plan, hasMap, onBack, mapContent) { openMap, back, headerModifier ->
+    MapSheetLayout(hasMap, onBack, { key(plan) { mapContent(plan) } }, "收起方案地图") { openMap, back, headerModifier, _ ->
         DetailPage(
             mapLabel = stringResource(R.string.view_plan_map),
             mapEnabled = hasMap,
