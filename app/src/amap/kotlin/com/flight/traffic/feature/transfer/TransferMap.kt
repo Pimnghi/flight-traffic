@@ -7,6 +7,7 @@ import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.model.*
 import com.flight.traffic.domain.repository.GeoPoint
 import com.flight.traffic.domain.repository.TransitPlan
+import com.flight.traffic.feature.home.rememberStopIcon
 import com.flight.traffic.feature.home.CityMap
 
 private fun GeoPoint.latLng() = LatLng(latitude, longitude)
@@ -18,6 +19,7 @@ internal fun TransferMap(plan: TransitPlan) {
         val start = plan.segments.first().points.first().latLng()
         val camera = remember { mutableStateOf(CameraPosition(start, 13f, 0f, 0f)) }
         Box(Modifier.fillMaxSize()) {
+            val stopIcon = rememberStopIcon()
             CityMap(camera, inSheet = true, onReady = { map ->
                 val bounds = LatLngBounds.builder()
                 plan.segments.forEach { segment ->
@@ -29,7 +31,7 @@ internal fun TransferMap(plan: TransitPlan) {
                 fun pin(point: GeoPoint?, label: String) {
                     if (point == null) return
                     bounds.include(point.latLng())
-                    map.addMarker(MarkerOptions().position(point.latLng()).title(label))
+                    map.addMarker(MarkerOptions().icon(stopIcon.value).position(point.latLng()).title(label))
                 }
                 plan.legs.forEachIndexed { index, leg ->
                     pin(leg.from, "${index + 1} · ${leg.board} 上车")

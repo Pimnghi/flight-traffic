@@ -159,8 +159,9 @@ private fun StationMap(name: String, point: LatLng) {
     var attempt by remember { mutableIntStateOf(0) }
     key(attempt, point) {
         val camera = remember { mutableStateOf(CameraPosition(point, 17f, 0f, 0f)) }
+        val stopIcon = rememberStopIcon()
         CityMap(camera, inSheet = true, onReady = { map ->
-            map.addMarker(MarkerOptions().position(point).title(name))?.showInfoWindow()
+            map.addMarker(MarkerOptions().icon(stopIcon.value).position(point).title(name))?.showInfoWindow()
         }) { attempt++ }
     }
 }

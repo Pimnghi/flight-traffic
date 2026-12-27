@@ -190,6 +190,7 @@ internal fun CityMap(
                 surface.onCreate(null)
                 map = checkNotNull(surface.map)
             }
+            map.mapType = AMap.MAP_TYPE_BUS
             map.uiSettings.setZoomControlsEnabled(false)
             map.setOnMapLoadedListener {
                 if (!owner.closed && !failed && !loaded) {
