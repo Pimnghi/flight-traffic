@@ -1,6 +1,5 @@
 package com.flight.traffic.feature.home
 
-import androidx.compose.ui.platform.LocalContext
 import com.flight.traffic.domain.model.routeDisplayName
 import com.flight.traffic.domain.model.routeOptions
 import com.flight.traffic.feature.detail.DetailFavorite
@@ -160,10 +159,8 @@ private fun StationMap(name: String, point: LatLng) {
     var attempt by remember { mutableIntStateOf(0) }
     key(attempt, point) {
         val camera = remember { mutableStateOf(CameraPosition(point, 17f, 0f, 0f)) }
-        val context = LocalContext.current
         CityMap(camera, inSheet = true, onReady = { map ->
-            val stopIcon = stopMarkerIcon(context)
-            map.addMarker(MarkerOptions().icon(stopIcon).position(point).title(name))?.showInfoWindow()
+            map.addMarker(MarkerOptions().position(point).title(name))?.showInfoWindow()
         }) { attempt++ }
     }
 }

@@ -1,7 +1,6 @@
 package com.flight.traffic.feature.nearby
 
 import androidx.compose.ui.platform.LocalContext
-import com.flight.traffic.feature.home.stopMarkerIcon
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.content.Context
@@ -236,15 +235,13 @@ private fun NearbyMap(data: NearbyStatus.Ready, selected: Int, onSelect: (Int) -
         val camera = remember { mutableStateOf(CameraPosition(center, 15f, 0f, 0f)) }
         var controller by remember { mutableStateOf<com.amap.api.maps.AMap?>(null) }
         val select by rememberUpdatedState(onSelect)
-        val context = LocalContext.current
         CityMap(camera, inSheet = true, onReady = { amap ->
-            val stopIcon = stopMarkerIcon(context)
             amap.addMarker(MarkerOptions().position(center).title("定位参考点")
                 .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)))
             val bounds = LatLngBounds.builder().include(center)
             points.forEachIndexed { index, point ->
                 bounds.include(point)
-                amap.addMarker(MarkerOptions().icon(stopIcon).position(point).title(data.stops[index].stop.name))?.setObject(index)
+                amap.addMarker(MarkerOptions().position(point).title(data.stops[index].stop.name))?.setObject(index)
             }
             amap.setOnMarkerClickListener { marker ->
                 (marker.getObject() as? Int)?.let { select(it) }
