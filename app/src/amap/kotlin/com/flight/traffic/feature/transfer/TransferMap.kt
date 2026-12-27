@@ -25,7 +25,7 @@ internal fun TransferMap(plan: TransitPlan) {
         var ready by remember { mutableStateOf(false) }
         Box(Modifier.fillMaxSize()) {
             val context = LocalContext.current
-            CityMap(camera, onReady = { map ->
+            CityMap(camera, inSheet = true, onReady = { map ->
                 val stopIcon = stopMarkerIcon(context)
                 val bounds = LatLngBounds.builder()
                 plan.segments.forEach { segment ->

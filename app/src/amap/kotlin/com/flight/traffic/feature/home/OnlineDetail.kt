@@ -207,7 +207,7 @@ private fun RouteMap(data: LineGeometry, selected: Int, onSelect: (Int) -> Unit)
         var controller by remember { mutableStateOf<com.amap.api.maps.AMap?>(null) }
         val markers = remember { mutableMapOf<Int, Marker>() }
         val select by rememberUpdatedState(onSelect)
-        CityMap(camera, onReady = { map ->
+        CityMap(camera, inSheet = true, onReady = { map ->
             val stopIcon = stopMarkerIcon(context)
             if (path.size >= 2) {
                 map.addPolyline(PolylineOptions().addAll(path).width(12f).color(0xFF00796B.toInt()))

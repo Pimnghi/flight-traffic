@@ -246,7 +246,7 @@ private fun NearbyMap(data: NearbyStatus.Ready, selected: Int, onReady: () -> Un
         var controller by remember { mutableStateOf<com.amap.api.maps.AMap?>(null) }
         val select by rememberUpdatedState(onSelect)
         val context = LocalContext.current
-        CityMap(camera, onReady = { amap ->
+        CityMap(camera, inSheet = true, onReady = { amap ->
             val stopIcon = stopMarkerIcon(context)
             amap.addMarker(MarkerOptions().position(center).title("定位参考点")
                 .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)))

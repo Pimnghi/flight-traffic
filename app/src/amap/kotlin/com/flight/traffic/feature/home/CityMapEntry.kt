@@ -25,6 +25,7 @@ import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.AMap
 import com.amap.api.maps.model.CameraPosition
 import com.amap.api.maps.MapView
+import com.amap.api.maps.TextureMapView
 import com.amap.api.maps.MapsInitializer
 import com.amap.api.maps.model.LatLng
 import com.flight.traffic.BuildConfig
@@ -145,6 +146,7 @@ internal fun MapLoading() {
 @Composable
 internal fun CityMap(
     camera: MutableState<CameraPosition>,
+    inSheet: Boolean = false,
     onReady: (AMap) -> Unit = {},
     retry: () -> Unit,
 ) {
@@ -162,17 +164,31 @@ internal fun CityMap(
         return
     }
     val ready by rememberUpdatedState(onReady)
-    var view by remember(context, lifecycle) { mutableStateOf<MapView?>(null) }
+    var view by remember(context, lifecycle) { mutableStateOf<android.view.View?>(null) }
     DisposableEffect(context, lifecycle) {
         var session: MapSession? = null
         try {
             MapsInitializer.updatePrivacyShow(context.applicationContext, true, true)
             MapsInitializer.updatePrivacyAgree(context.applicationContext, true)
-            val mapView = MapView(context)
-            val owner = MapSession(mapView::onResume, mapView::onPause, mapView::onDestroy)
-            session = owner
-            mapView.onCreate(null)
-            val map = checkNotNull(mapView.map)
+            // A separate SurfaceView cannot be sampled by the sheet's Compose blur layer.
+            val mapView: android.view.View
+            val owner: MapSession
+            val map: AMap
+            if (inSheet && android.os.Build.VERSION.SDK_INT >= 31) {
+                val texture = TextureMapView(context)
+                mapView = texture
+                owner = MapSession(texture::onResume, texture::onPause, texture::onDestroy)
+                session = owner
+                texture.onCreate(null)
+                map = checkNotNull(texture.map)
+            } else {
+                val surface = MapView(context)
+                mapView = surface
+                owner = MapSession(surface::onResume, surface::onPause, surface::onDestroy)
+                session = owner
+                surface.onCreate(null)
+                map = checkNotNull(surface.map)
+            }
             map.setOnMapLoadedListener {
                 if (!owner.closed && !failed && !loaded) {
                     ready(map)

@@ -133,9 +133,9 @@ internal fun Modifier.actionBarBackdrop(height: Dp): Modifier =
 
 // The seam touches the clear body. The strongest blur ends at the controls' centre line.
 @Composable
-private fun Modifier.progressiveEdge(height: Dp, bottom: Boolean, enabled: () -> Boolean): Modifier {
+internal fun Modifier.progressiveEdge(height: Dp, bottom: Boolean, mapHandle: Boolean = false, enabled: () -> Boolean): Modifier {
     val background = MaterialTheme.colorScheme.background
-    val controls = LocalGlassBounds.current
+    val controls = if (mapHandle) null else LocalGlassBounds.current
     val origin = remember { mutableStateOf(Offset.Zero) }
     return onGloballyPositioned { origin.value = it.positionInRoot() }.drawWithCache {
         val extent = height.roundToPx()
@@ -168,9 +168,10 @@ private fun Modifier.progressiveEdge(height: Dp, bottom: Boolean, enabled: () ->
                 obtainGraphicsLayer().apply { renderEffect = effect }
             }
         } else emptyList()
-        val edge = background.copy(alpha = if (blur) 0f else 0.88f)
+        val edge = background.copy(alpha = if (blur || mapHandle) 0f else 0.88f)
+        val peak = if (mapHandle) background.copy(alpha = if (blur) 0.25f else 0.65f) else background
         val tint = Brush.verticalGradient(
-            if (bottom) listOf(edge, background) else listOf(background, edge),
+            if (bottom) listOf(edge, peak) else listOf(peak, edge),
             startY = start, endY = end,
         )
         val strip = IntSize(size.width.toInt(), band)

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.Dp
 import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
+import com.flight.traffic.ui.progressiveEdge
 
 internal fun PaddingValues.aboveMap(height: Dp): PaddingValues {
     if (height <= 0.dp) return this
@@ -87,10 +88,12 @@ internal fun MapSheetLayout(
                     // Clip the moving sheet without resizing the native map or refitting its camera.
                     Box(Modifier.fillMaxSize().clipToBounds()) {
                         if (hasMap) {
-                            Box(
-                                Modifier.fillMaxSize().wrapContentHeight(mapAlignment, unbounded = true)
-                                    .height(expandedHeight),
-                            ) { mapContent() }
+                            Box(Modifier.fillMaxSize().progressiveEdge(48.dp, bottom = false, mapHandle = true) { true }) {
+                                Box(
+                                    Modifier.fillMaxSize().wrapContentHeight(mapAlignment, unbounded = true)
+                                        .height(expandedHeight),
+                                ) { mapContent() }
+                            }
                             overlay()
                         }
                         Box(
