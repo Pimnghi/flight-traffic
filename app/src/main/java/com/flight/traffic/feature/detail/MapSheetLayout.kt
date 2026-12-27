@@ -85,9 +85,16 @@ internal fun MapSheetLayout(
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 ) {
                     // Clip the moving sheet without resizing the native map or refitting its camera.
-                    Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().clipToBounds()) {
+                        if (hasMap) {
+                            Box(
+                                Modifier.fillMaxSize().wrapContentHeight(mapAlignment, unbounded = true)
+                                    .height(expandedHeight),
+                            ) { mapContent() }
+                            overlay()
+                        }
                         Box(
-                            Modifier.fillMaxWidth().height(48.dp)
+                            Modifier.align(Alignment.TopCenter).size(96.dp, 48.dp)
                                 .draggable(drag, Orientation.Vertical, onDragStopped = {
                                     val fraction = draggedFraction ?: initial
                                     if (fraction < minimum / 2) {
@@ -100,18 +107,10 @@ internal fun MapSheetLayout(
                         ) {
                             Surface(
                                 Modifier.size(40.dp, 4.dp),
+                                shadowElevation = 2.dp,
                                 shape = MaterialTheme.shapes.small,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             ) {}
-                        }
-                        if (hasMap) {
-                            Box(Modifier.fillMaxSize().clipToBounds()) {
-                                Box(
-                                    Modifier.fillMaxSize().wrapContentHeight(mapAlignment, unbounded = true)
-                                        .height((expandedHeight - 48.dp).coerceAtLeast(0.dp)),
-                                ) { mapContent() }
-                                overlay()
-                            }
                         }
                     }
                 }

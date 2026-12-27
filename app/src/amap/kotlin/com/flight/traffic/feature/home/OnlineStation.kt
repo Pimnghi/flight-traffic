@@ -169,7 +169,7 @@ private fun StationMap(name: String, point: LatLng) {
                 ready = true
             }
         }) { attempt++ }
-        if (ready) Surface(Modifier.padding(8.dp), shape = MaterialTheme.shapes.small) {
+        if (ready) Surface(Modifier.padding(top = 48.dp, start = 8.dp, end = 8.dp), shape = MaterialTheme.shapes.small) {
             Text(name, Modifier.testTag("stationMapReady").padding(6.dp))
         }
     }

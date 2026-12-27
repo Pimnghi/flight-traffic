@@ -137,7 +137,7 @@ internal fun NearbyContent(
             }
         }
     }, overlay = {
-        if (mapReady) Surface(Modifier.padding(8.dp), shape = MaterialTheme.shapes.small) {
+        if (mapReady) Surface(Modifier.padding(top = 48.dp, start = 8.dp, end = 8.dp), shape = MaterialTheme.shapes.small) {
             Text(data?.stops?.getOrNull(selected)?.stop?.name ?: "蓝色标记为定位参考点",
                 Modifier.testTag("nearbyMap").padding(6.dp), style = MaterialTheme.typography.labelMedium)
         }

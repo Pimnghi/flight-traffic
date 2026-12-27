@@ -238,7 +238,7 @@ private fun RouteMap(data: LineGeometry, selected: Int, onSelect: (Int) -> Unit)
             markers[selected]?.showInfoWindow()
         }
         if (controller != null) {
-            Surface(Modifier.padding(8.dp), shape = MaterialTheme.shapes.small) {
+            Surface(Modifier.padding(top = 48.dp, start = 8.dp, end = 8.dp), shape = MaterialTheme.shapes.small) {
                 val label = data.detail.stops.getOrNull(selected)?.name ?: data.detail.route.directionLabel()
                 DirectionText(label, Modifier.testTag("routeMapLoaded").padding(6.dp),
                     maxLines = 1, style = MaterialTheme.typography.labelMedium)

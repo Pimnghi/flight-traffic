@@ -200,6 +200,7 @@ class NearbyContentTest {
         }
         assertEquals(header.bottom, sheet.getUnclippedBoundsInRoot().top)
         val full = canvas.getUnclippedBoundsInRoot()
+        assertEquals(sheet.getUnclippedBoundsInRoot(), full)
         assertEquals((full.bottom - full.top).value, (initial.bottom - initial.top).value, 0.6f)
         compose.onNodeWithContentDescription("收起地图").performClick()
         compose.onNodeWithContentDescription("附近地图").performClick()

@@ -46,7 +46,7 @@ internal fun TransferMap(plan: TransitPlan) {
                 map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), 64))
                 ready = true
             }) { attempt++ }
-            if (ready) Surface(Modifier.padding(10.dp), shape = MaterialTheme.shapes.small) {
+            if (ready) Surface(Modifier.padding(top = 48.dp, start = 10.dp, end = 10.dp), shape = MaterialTheme.shapes.small) {
                 Text("换乘 ${plan.transfers} 次 · 预计 ${plan.minutes} 分钟",
                     Modifier.testTag("transferMap").padding(8.dp))
             }
