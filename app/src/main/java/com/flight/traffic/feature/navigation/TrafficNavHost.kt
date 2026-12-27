@@ -17,7 +17,6 @@ import com.flight.traffic.feature.nearby.nearbySource
 import com.flight.traffic.domain.repository.NearbySource
 import com.flight.traffic.feature.transfer.TransferScreen
 import com.flight.traffic.feature.transfer.TransferPlansScreen
-import com.flight.traffic.feature.transfer.TransferMap
 import com.flight.traffic.domain.repository.TransitPlan
 import com.flight.traffic.feature.transfer.OnlineTransfer
 import com.flight.traffic.feature.transfer.TransferViewModel
@@ -141,11 +140,6 @@ private fun TrafficContent(
     }
     val nearbyState by nearby.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
-    val mapPlan = remember { mutableStateOf<TransitPlan?>(null) }
-    fun openPlanMap(plan: TransitPlan) {
-        mapPlan.value = plan
-        nav.navigate("plan-map") { launchSingleTop = true }
-    }
     val entry by nav.currentBackStackEntryAsState()
     val focus = LocalFocusManager.current
     val currentTab = Tab.entries.find { it.route == entry?.destination?.route }
@@ -294,16 +288,8 @@ private fun TrafficContent(
             insetPage("savedPlan") { page ->
                 val plan = selectedPlan.value ?: saved.plans.find { it.itinerary == page.savedStateHandle.get<String>("plan") }
                 if (plan != null) {
-                    TransferPlansScreen(listOf(plan), { nav.popBackStack() }, ::openPlanMap)
+                    TransferPlansScreen(listOf(plan), { nav.popBackStack() })
                 } else if (!saved.busy) {
-                    LaunchedEffect(page) { nav.popBackStack() }
-                }
-            }
-            insetPage("plan-map") { page ->
-                val plan = mapPlan.value
-                if (plan != null) {
-                    TransferMap(plan) { nav.popBackStack() }
-                } else {
                     LaunchedEffect(page) { nav.popBackStack() }
                 }
             }
@@ -371,7 +357,7 @@ private fun TrafficContent(
                 val homeEntry = remember(page) { nav.getBackStackEntry(Tab.HOME.route) }
                 val back: () -> Unit = { nav.popBackStack() }
                 CompositionLocalProvider(LocalViewModelStoreOwner provides homeEntry) {
-                    if (device != null) OnlineTransfer(search.catalog, back, ::openPlanMap)
+                    if (device != null) OnlineTransfer(search.catalog, back)
                     else {
                         val transfer = viewModel { TransferViewModel(search.catalog, saved = createSavedStateHandle()) }
                         TransferScreen(transfer, state.demo, back)

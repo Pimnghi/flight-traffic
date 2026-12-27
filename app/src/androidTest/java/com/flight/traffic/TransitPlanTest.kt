@@ -75,7 +75,7 @@ class TransitPlanTest {
         compose.onNodeWithContentDescription("查看出行方案地图").performClick()
         compose.onNodeWithText("同意并打开").assertDoesNotExist()
         report("transferMap")
-        compose.onNodeWithContentDescription("返回方案").performClick()
+        compose.onNodeWithContentDescription("收起方案地图").performClick()
         compose.onNodeWithContentDescription("返回出行规划").performClick()
         compose.onAllNodesWithText("香洲", substring = true)[0].performClick()
         waitFor(hasTestTag("nearbyName"))

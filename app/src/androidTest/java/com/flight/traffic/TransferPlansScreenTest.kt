@@ -1,6 +1,11 @@
 package com.flight.traffic
 
 import androidx.compose.ui.test.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -60,11 +65,13 @@ class TransferPlansScreenTest {
         )
         val second = TransitPlan(20, 100, legs.take(1), listOf(segment))
         var opened: TransitPlan? = null
+        val mapSizes = mutableSetOf<IntSize>()
         var returned = false
         compose.setContent {
             FLightTrafficTheme {
                 TransferPlansScreen(listOf(first, second, second.copy(segments = emptyList())), { returned = true }) {
-                    opened = it
+                    androidx.compose.runtime.SideEffect { opened = it }
+                    Box(Modifier.fillMaxSize().onSizeChanged { size -> mapSizes.add(size) })
                 }
             }
         }
@@ -93,6 +100,28 @@ class TransferPlansScreenTest {
         if (BuildConfig.HAS_MAP_KEY) {
             map.performClick()
             compose.runOnIdle { assertSame(second, opened) }
+            val sheet = compose.onNodeWithTag("planMapSheet")
+            val handle = compose.onNodeWithContentDescription("收起方案地图")
+            val header = compose.onNodeWithTag("planHeader").getUnclippedBoundsInRoot()
+            val initial = sheet.getUnclippedBoundsInRoot()
+            assertEquals(header.left, initial.left)
+            assertEquals(header.right, initial.right)
+            assertEquals(header.bottom, initial.top)
+            handle.performTouchInput { swipe(center, center.copy(y = center.y + 100f)) }
+            val resized = sheet.getUnclippedBoundsInRoot()
+            assertTrue(resized.top > header.bottom)
+            compose.runOnIdle { assertEquals(1, mapSizes.size) }
+            handle.performClick()
+            sheet.assertDoesNotExist()
+            map.performClick()
+            assertEquals(header.bottom, sheet.getUnclippedBoundsInRoot().top)
+            handle.performTouchInput { swipe(center, center.copy(y = center.y + 100f)) }
+            handle.performTouchInput { swipe(center, center.copy(y = -200f)) }
+            assertEquals(header.bottom, sheet.getUnclippedBoundsInRoot().top)
+            compose.runOnIdle { assertEquals(1, mapSizes.size) }
+            handle.performClick()
+            sheet.assertDoesNotExist()
+            compose.onNodeWithText("方案 2").assertIsSelected()
         }
         compose.onNodeWithText("方案 3").performClick()
         map.assertIsNotEnabled()

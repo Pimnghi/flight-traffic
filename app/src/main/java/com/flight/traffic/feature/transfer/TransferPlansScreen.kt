@@ -37,7 +37,7 @@ import com.flight.traffic.ui.TrafficHeader
 internal fun TransferPlansScreen(
     plans: List<TransitPlan>,
     onBack: () -> Unit,
-    onMap: (TransitPlan) -> Unit,
+    mapContent: @Composable (TransitPlan) -> Unit = { TransferMap(it) },
 ) {
     val pager = rememberPagerState { plans.size }
     val scope = rememberCoroutineScope()
@@ -47,85 +47,89 @@ internal fun TransferPlansScreen(
     val favorites = LocalOnlineFavorites.current
     val state = favorites?.state?.collectAsStateWithLifecycle()?.value
     val saved = state?.plans?.any { it.itinerary == plan.itinerary } == true
-    DetailPage(
-        mapLabel = stringResource(R.string.view_plan_map),
-        mapEnabled = hasMap,
-        onMap = { onMap(plan) },
-        header = {
-            TrafficHeader(stringResource(R.string.plans_title), onBack, stringResource(R.string.back_to_planning)) {
-                DetailFavorite(
-                    saved = saved,
-                    favoriteEnabled = state?.busy == false,
-                    label = if (saved) "取消收藏方案" else "收藏方案",
-                    onFavorite = { favorites?.setPlan(plan, !saved) },
-                )
-            }
-        },
-    ) { listPadding ->
-        Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-            if (plans.size > 1) {
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    plans.indices.forEach { index ->
-                        val requester = remember { BringIntoViewRequester() }
-                        if (index == selected) LaunchedEffect(requester) { requester.bringIntoView() }
-                        FilterChip(
-                            modifier = Modifier.bringIntoViewRequester(requester),
-                            selected = index == selected,
-                            onClick = { scope.launch { pager.animateScrollToPage(index) } },
-                            label = { Text(stringResource(R.string.plan_number, index + 1)) },
+    PlanMapLayout(plan, hasMap, onBack, mapContent) { openMap, back, headerModifier ->
+        DetailPage(
+            mapLabel = stringResource(R.string.view_plan_map),
+            mapEnabled = hasMap,
+            onMap = openMap,
+            header = {
+                Box(headerModifier) {
+                    TrafficHeader(stringResource(R.string.plans_title), back, stringResource(R.string.back_to_planning)) {
+                        DetailFavorite(
+                            saved = saved,
+                            favoriteEnabled = state?.busy == false,
+                            label = if (saved) "取消收藏方案" else "收藏方案",
+                            onFavorite = { favorites?.setPlan(plan, !saved) },
                         )
                     }
                 }
-            }
-            HorizontalPager(
-                state = pager,
-                modifier = Modifier.fillMaxSize().testTag("planPager"),
-                pageSpacing = 16.dp,
-                verticalAlignment = Alignment.Top,
-                userScrollEnabled = plans.size > 1,
-            ) { page ->
-                val plan = plans[page]
-                val bottom = listPadding.calculateBottomPadding()
-                Column(Modifier.testTag("planPage$page").secondaryScroll(underHeader = plans.size == 1).padding(bottom = bottom)) {
-                    Surface(shape = MaterialTheme.shapes.large) {
-                        Column(Modifier.testTag("planMetrics").semantics(mergeDescendants = true) {}) {
-                            SettingValueRow("预计时间", "${plan.minutes} 分钟")
-                            HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
-                            SettingValueRow("换乘次数", "${plan.transfers} 次")
-                            HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
-                            SettingValueRow("步行距离", "${plan.walkingMeters} 米")
+            },
+        ) { listPadding ->
+            Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+                if (plans.size > 1) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        plans.indices.forEach { index ->
+                            val requester = remember { BringIntoViewRequester() }
+                            if (index == selected) LaunchedEffect(requester) { requester.bringIntoView() }
+                            FilterChip(
+                                modifier = Modifier.bringIntoViewRequester(requester),
+                                selected = index == selected,
+                                onClick = { scope.launch { pager.animateScrollToPage(index) } },
+                                label = { Text(stringResource(R.string.plan_number, index + 1)) },
+                            )
                         }
                     }
-                    Spacer(Modifier.height(SettingsGroupGap))
-                    Surface(shape = MaterialTheme.shapes.large) {
-                        Column(Modifier.fillMaxWidth()) {
-                            val atBoard = !plan.legs.first().walkBefore && plan.origin == plan.legs.first().board
-                            val atAlight = !plan.walkAfter && plan.destination == plan.legs.last().alight
-                            if (!atBoard) StationNode(plan.origin, "起点", first = true, walkAfter = plan.legs.first().walkBefore)
-                            plan.legs.forEachIndexed { index, leg ->
-                                if (leg.walkBefore) StationNode(null, "步行")
-                                val first = index == 0 && atBoard
-                                val last = index == plan.legs.lastIndex && atAlight
-                                StationNode(
-                                    leg.board, if (first) "起点 · 上车" else "上车",
-                                    first = first, line = leg.line, rideStop = true,
-                                    walkBefore = leg.walkBefore,
-                                )
-                                StationNode(
-                                    leg.alight, if (last) "下车 · 终点" else "下车",
-                                    last = last, rideStop = true,
-                                    walkAfter = plan.legs.getOrNull(index + 1)?.walkBefore ?: plan.walkAfter,
-                                )
+                }
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.fillMaxSize().testTag("planPager"),
+                    pageSpacing = 16.dp,
+                    verticalAlignment = Alignment.Top,
+                    userScrollEnabled = plans.size > 1,
+                ) { page ->
+                    val plan = plans[page]
+                    val bottom = listPadding.calculateBottomPadding()
+                    Column(Modifier.testTag("planPage$page").secondaryScroll(underHeader = plans.size == 1).padding(bottom = bottom)) {
+                        Surface(shape = MaterialTheme.shapes.large) {
+                            Column(Modifier.testTag("planMetrics").semantics(mergeDescendants = true) {}) {
+                                SettingValueRow("预计时间", "${plan.minutes} 分钟")
+                                HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                                SettingValueRow("换乘次数", "${plan.transfers} 次")
+                                HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
+                                SettingValueRow("步行距离", "${plan.walkingMeters} 米")
                             }
-                            if (plan.walkAfter) StationNode(null, "步行")
-                            if (!atAlight) StationNode(plan.destination, "终点", last = true, walkBefore = plan.walkAfter)
                         }
+                        Spacer(Modifier.height(SettingsGroupGap))
+                        Surface(shape = MaterialTheme.shapes.large) {
+                            Column(Modifier.fillMaxWidth()) {
+                                val atBoard = !plan.legs.first().walkBefore && plan.origin == plan.legs.first().board
+                                val atAlight = !plan.walkAfter && plan.destination == plan.legs.last().alight
+                                if (!atBoard) StationNode(plan.origin, "起点", first = true, walkAfter = plan.legs.first().walkBefore)
+                                plan.legs.forEachIndexed { index, leg ->
+                                    if (leg.walkBefore) StationNode(null, "步行")
+                                    val first = index == 0 && atBoard
+                                    val last = index == plan.legs.lastIndex && atAlight
+                                    StationNode(
+                                        leg.board, if (first) "起点 · 上车" else "上车",
+                                        first = first, line = leg.line, rideStop = true,
+                                        walkBefore = leg.walkBefore,
+                                    )
+                                    StationNode(
+                                        leg.alight, if (last) "下车 · 终点" else "下车",
+                                        last = last, rideStop = true,
+                                        walkAfter = plan.legs.getOrNull(index + 1)?.walkBefore ?: plan.walkAfter,
+                                    )
+                                }
+                                if (plan.walkAfter) StationNode(null, "步行")
+                                if (!atAlight) StationNode(plan.destination, "终点", last = true, walkBefore = plan.walkAfter)
+                            }
+                        }
+                        if (!plan.hasMap()) CardNote(if (BuildConfig.HAS_MAP_KEY) "高德未返回可用轨迹" else "当前版本不支持地图")
+                        if (state?.failed == true) CardNote("收藏操作失败，请重试", MaterialTheme.colorScheme.error)
                     }
-                    if (!plan.hasMap()) CardNote(if (BuildConfig.HAS_MAP_KEY) "高德未返回可用轨迹" else "当前版本不支持地图")
-                    if (state?.failed == true) CardNote("收藏操作失败，请重试", MaterialTheme.colorScheme.error)
                 }
             }
         }
