@@ -127,19 +127,12 @@ internal fun NearbyContent(
     val list = key(data) { rememberLazyListState() }
     val scope = rememberCoroutineScope()
     var selected by remember(data) { mutableIntStateOf(-1) }
-    var mapReady by remember(data) { mutableStateOf(false) }
     NearbyPage(loading, data != null, locate, onBack, mapContent = {
         if (data != null) key(data) {
-            DisposableEffect(Unit) { onDispose { mapReady = false } }
-            NearbyMap(data, selected, onReady = { mapReady = true }) { index ->
+            NearbyMap(data, selected) { index ->
                 selected = index
                 scope.launch { list.scrollToItem(index) }
             }
-        }
-    }, overlay = {
-        if (mapReady) Surface(Modifier.padding(top = 48.dp, start = 8.dp, end = 8.dp), shape = MaterialTheme.shapes.small) {
-            Text(data?.stops?.getOrNull(selected)?.stop?.name ?: "蓝色标记为定位参考点",
-                Modifier.testTag("nearbyMap").padding(6.dp), style = MaterialTheme.typography.labelMedium)
         }
     }) { listPadding, openMap ->
         when (val status = state) {
@@ -168,7 +161,6 @@ internal fun NearbyPage(
     locate: () -> Unit,
     onBack: () -> Unit,
     mapContent: @Composable () -> Unit,
-    overlay: @Composable () -> Unit = {},
     content: @Composable ColumnScope.(PaddingValues, () -> Unit) -> Unit,
 ) {
     val enabled = mapAvailable && !locating
@@ -176,7 +168,6 @@ internal fun NearbyPage(
         enabled, onBack, mapContent,
         initialWindowFraction = 0.5f,
         mapAlignment = Alignment.CenterVertically,
-        overlay = overlay,
     ) { openMap, back, headerModifier, height ->
         DetailPage(
             loading = locating,
@@ -235,7 +226,7 @@ private fun NearbyResults(
 }
 
 @Composable
-private fun NearbyMap(data: NearbyStatus.Ready, selected: Int, onReady: () -> Unit, onSelect: (Int) -> Unit) {
+private fun NearbyMap(data: NearbyStatus.Ready, selected: Int, onSelect: (Int) -> Unit) {
     val center = checkNotNull(data.center).let { LatLng(it.latitude, it.longitude) }
     val points = remember(data) { data.stops.map {
         LatLng(checkNotNull(it.stop.latitude), checkNotNull(it.stop.longitude))
@@ -261,7 +252,6 @@ private fun NearbyMap(data: NearbyStatus.Ready, selected: Int, onReady: () -> Un
             }
             if (points.isNotEmpty()) amap.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), 56))
             controller = amap
-            onReady()
         }) { attempt++ }
         LaunchedEffect(controller, selected) {
             points.getOrNull(selected)?.let { controller?.animateCamera(CameraUpdateFactory.newLatLngZoom(it, 17f)) }

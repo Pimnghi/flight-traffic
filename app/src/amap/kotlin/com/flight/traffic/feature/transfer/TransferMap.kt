@@ -3,11 +3,8 @@ package com.flight.traffic.feature.transfer
 import androidx.compose.ui.platform.LocalContext
 import com.flight.traffic.feature.home.stopMarkerIcon
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import com.amap.api.maps.CameraUpdateFactory
 import com.amap.api.maps.model.*
 import com.flight.traffic.domain.repository.GeoPoint
@@ -22,7 +19,6 @@ internal fun TransferMap(plan: TransitPlan) {
     key(plan, attempt) {
         val start = plan.segments.first().points.first().latLng()
         val camera = remember { mutableStateOf(CameraPosition(start, 13f, 0f, 0f)) }
-        var ready by remember { mutableStateOf(false) }
         Box(Modifier.fillMaxSize()) {
             val context = LocalContext.current
             CityMap(camera, inSheet = true, onReady = { map ->
@@ -44,12 +40,7 @@ internal fun TransferMap(plan: TransitPlan) {
                     pin(leg.to, "${index + 1} · ${leg.alight} 下车")
                 }
                 map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), 64))
-                ready = true
             }) { attempt++ }
-            if (ready) Surface(Modifier.padding(top = 48.dp, start = 10.dp, end = 10.dp), shape = MaterialTheme.shapes.small) {
-                Text("换乘 ${plan.transfers} 次 · 预计 ${plan.minutes} 分钟",
-                    Modifier.testTag("transferMap").padding(8.dp))
-            }
         }
     }
 }

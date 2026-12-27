@@ -71,7 +71,7 @@ class LineSearchTest {
         compose.onNodeWithContentDescription("查看线路地图").performClick()
         compose.onNodeWithText("同意并打开").assertDoesNotExist()
         compose.onNodeWithContentDescription("收起地图").assertIsDisplayed()
-        check(read("routeMapLoaded") == before)
+        compose.waitUntil(35000) { compose.onAllNodesWithTag("sheetMapReady").fetchSemanticsNodes().isNotEmpty() }
         val sheet = compose.onNodeWithTag("mapSheet").getUnclippedBoundsInRoot()
         compose.onNodeWithContentDescription("收起地图").performTouchInput {
             swipe(center, center.copy(y = (sheet.bottom - sheet.top).toPx() / 2))
@@ -88,6 +88,6 @@ class LineSearchTest {
         check(direction() == before.split(" - ").reversed().joinToString(" - "))
         checkStopCount()
         compose.onNodeWithContentDescription("查看线路地图").performClick()
-        check(read("routeMapLoaded") == before.split(" - ").reversed().joinToString(" - "))
+        compose.waitUntil(35000) { compose.onAllNodesWithTag("sheetMapReady").fetchSemanticsNodes().isNotEmpty() }
     }
 }

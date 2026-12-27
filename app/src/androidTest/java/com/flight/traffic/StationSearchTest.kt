@@ -50,7 +50,7 @@ class StationSearchTest {
         compose.onNodeWithContentDescription("查看站点地图").performClick()
         compose.onNodeWithText("同意并打开").assertDoesNotExist()
         compose.onNodeWithContentDescription("收起地图").assertIsDisplayed()
-        check(report("stationMapReady") == name)
+        compose.waitUntil(35000) { compose.onAllNodesWithTag("sheetMapReady").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("收起地图").performClick()
         waitFor("stationLine").performScrollTo().performClick()
         report("detailName")

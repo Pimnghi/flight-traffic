@@ -160,17 +160,10 @@ private fun StationMap(name: String, point: LatLng) {
     var attempt by remember { mutableIntStateOf(0) }
     key(attempt, point) {
         val camera = remember { mutableStateOf(CameraPosition(point, 17f, 0f, 0f)) }
-        var ready by remember { mutableStateOf(false) }
         val context = LocalContext.current
         CityMap(camera, inSheet = true, onReady = { map ->
             val stopIcon = stopMarkerIcon(context)
-            map.addMarker(MarkerOptions().icon(stopIcon).position(point).title(name))?.let {
-                it.showInfoWindow()
-                ready = true
-            }
+            map.addMarker(MarkerOptions().icon(stopIcon).position(point).title(name))?.showInfoWindow()
         }) { attempt++ }
-        if (ready) Surface(Modifier.padding(top = 48.dp, start = 8.dp, end = 8.dp), shape = MaterialTheme.shapes.small) {
-            Text(name, Modifier.testTag("stationMapReady").padding(6.dp))
-        }
     }
 }

@@ -2,7 +2,6 @@ package com.flight.traffic.feature.home
 
 import com.flight.traffic.feature.detail.DetailFavorite
 import com.flight.traffic.feature.detail.StopNodeRow
-import com.flight.traffic.ui.DirectionText
 import com.flight.traffic.feature.detail.MapSheetLayout
 import com.flight.traffic.feature.detail.aboveMap
 import androidx.compose.foundation.lazy.LazyListState
@@ -236,13 +235,6 @@ private fun RouteMap(data: LineGeometry, selected: Int, onSelect: (Int) -> Unit)
             val point = stops.getOrNull(selected) ?: return@LaunchedEffect
             map.animateCamera(CameraUpdateFactory.newLatLngZoom(point, 16f))
             markers[selected]?.showInfoWindow()
-        }
-        if (controller != null) {
-            Surface(Modifier.padding(top = 48.dp, start = 8.dp, end = 8.dp), shape = MaterialTheme.shapes.small) {
-                val label = data.detail.stops.getOrNull(selected)?.name ?: data.detail.route.directionLabel()
-                DirectionText(label, Modifier.testTag("routeMapLoaded").padding(6.dp),
-                    maxLines = 1, style = MaterialTheme.typography.labelMedium)
-            }
         }
     }
 }

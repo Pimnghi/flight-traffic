@@ -44,7 +44,6 @@ internal fun MapSheetLayout(
     closeLabel: String = "收起地图",
     initialWindowFraction: Float = 1f,
     mapAlignment: Alignment.Vertical = Alignment.Top,
-    overlay: @Composable () -> Unit = {},
     page: @Composable (open: () -> Unit, back: () -> Unit, header: Modifier, sheetHeight: Dp) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -94,7 +93,6 @@ internal fun MapSheetLayout(
                                         .height(expandedHeight),
                                 ) { mapContent() }
                             }
-                            overlay()
                         }
                         Box(
                             Modifier.align(Alignment.TopCenter).size(96.dp, 48.dp)

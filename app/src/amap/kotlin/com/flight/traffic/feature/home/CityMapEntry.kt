@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.withResumed
@@ -189,6 +190,7 @@ internal fun CityMap(
                 surface.onCreate(null)
                 map = checkNotNull(surface.map)
             }
+            map.uiSettings.setZoomControlsEnabled(false)
             map.setOnMapLoadedListener {
                 if (!owner.closed && !failed && !loaded) {
                     ready(map)
@@ -222,7 +224,8 @@ internal fun CityMap(
             failed = true
         }
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val readyTag = if (loaded && inSheet) Modifier.testTag("sheetMapReady") else Modifier
+    Box(Modifier.fillMaxSize().then(readyTag), contentAlignment = Alignment.Center) {
         view?.let { mapView ->
             key(mapView) { AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize()) }
         }
