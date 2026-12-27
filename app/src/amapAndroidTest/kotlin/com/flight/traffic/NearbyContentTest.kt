@@ -1,6 +1,10 @@
 package com.flight.traffic
 
 import androidx.compose.ui.test.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.flight.traffic.data.local.sqlite.DatabaseHelper
@@ -165,12 +169,11 @@ class NearbyContentTest {
     @Test
     fun bottomButtonBoundsAndActionStates() {
         val locating = androidx.compose.runtime.mutableStateOf(false)
-        val expanded = androidx.compose.runtime.mutableStateOf(false)
         compose.setContent {
             com.flight.traffic.feature.nearby.NearbyPage(
-                locating.value, true, expanded.value,
-                { locating.value = true }, { expanded.value = !expanded.value }, {},
-            ) {}
+                locating.value, true, { locating.value = true }, {},
+                mapContent = { Box(Modifier.fillMaxSize().testTag("nearbyCanvas")) },
+            ) { _, _ -> }
         }
         val page = compose.onRoot().getUnclippedBoundsInRoot()
         val location = compose.onNodeWithContentDescription("重新定位").getUnclippedBoundsInRoot()
@@ -186,6 +189,21 @@ class NearbyContentTest {
             assertEquals(backCenter.value, centerFromBottom.value, 0.6f)
         }
         compose.onNodeWithContentDescription("附近地图").performClick()
+        val header = compose.onNodeWithTag("mapSheetHeader").getUnclippedBoundsInRoot()
+        val sheet = compose.onNodeWithTag("mapSheet")
+        val half = sheet.getUnclippedBoundsInRoot()
+        assertEquals((page.bottom - page.top).value / 2, (half.bottom - half.top).value, 0.6f)
+        val canvas = compose.onNodeWithTag("nearbyCanvas")
+        val initial = canvas.getUnclippedBoundsInRoot()
+        compose.onNodeWithContentDescription("收起地图").performTouchInput {
+            swipe(center, center.copy(y = -(page.bottom - header.bottom).toPx()))
+        }
+        assertEquals(header.bottom, sheet.getUnclippedBoundsInRoot().top)
+        val full = canvas.getUnclippedBoundsInRoot()
+        assertEquals((full.bottom - full.top).value, (initial.bottom - initial.top).value, 0.6f)
+        compose.onNodeWithContentDescription("收起地图").performClick()
+        compose.onNodeWithContentDescription("附近地图").performClick()
+        assertEquals(half.top, sheet.getUnclippedBoundsInRoot().top)
         compose.onNodeWithContentDescription("收起地图").performClick()
         compose.onNodeWithContentDescription("附近地图").assertExists()
         compose.onNodeWithContentDescription("重新定位").performClick()

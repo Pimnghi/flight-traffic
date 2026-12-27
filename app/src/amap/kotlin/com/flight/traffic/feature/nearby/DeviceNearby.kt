@@ -38,7 +38,9 @@ import com.flight.traffic.data.remote.amap.*
 import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.*
 import com.flight.traffic.ui.SecondaryContentPadding
-import com.flight.traffic.feature.detail.ExpandedMap
+import com.flight.traffic.feature.detail.MapSheetLayout
+import com.flight.traffic.feature.detail.aboveMap
+import androidx.compose.foundation.lazy.LazyListState
 import com.flight.traffic.ui.TrafficHeader
 import com.flight.traffic.feature.detail.DetailPage
 import com.flight.traffic.ui.HeaderIconButton
@@ -120,12 +122,34 @@ internal fun NearbyContent(
     requesting: Boolean = false,
     locate: () -> Unit,
 ) {
-    var map by remember(state) { mutableStateOf(false) }
     val loading = requesting || state == NearbyStatus.Loading
-    NearbyPage(loading, state is NearbyStatus.Ready, map, locate, { map = !map }, onBack) { listPadding ->
+    val data = state as? NearbyStatus.Ready
+    val list = key(data) { rememberLazyListState() }
+    val scope = rememberCoroutineScope()
+    var selected by remember(data) { mutableIntStateOf(-1) }
+    var mapReady by remember(data) { mutableStateOf(false) }
+    NearbyPage(loading, data != null, locate, onBack, mapContent = {
+        if (data != null) key(data) {
+            DisposableEffect(Unit) { onDispose { mapReady = false } }
+            NearbyMap(data, selected, onReady = { mapReady = true }) { index ->
+                selected = index
+                scope.launch { list.scrollToItem(index) }
+            }
+        }
+    }, overlay = {
+        if (mapReady) Surface(Modifier.padding(8.dp), shape = MaterialTheme.shapes.small) {
+            Text(data?.stops?.getOrNull(selected)?.stop?.name ?: "蓝色标记为定位参考点",
+                Modifier.testTag("nearbyMap").padding(6.dp), style = MaterialTheme.typography.labelMedium)
+        }
+    }) { listPadding, openMap ->
         when (val status = state) {
             NearbyStatus.LocationDisabled, NearbyStatus.PermissionRequired -> LocationPrompt(status)
-            is NearbyStatus.Ready -> key(status) { NearbyResults(status, map, listPadding) { map = true } }
+            is NearbyStatus.Ready -> key(status) {
+                NearbyResults(status, list, selected, listPadding) { index ->
+                    selected = index
+                    openMap()
+                }
+            }
             else -> Column(Modifier.secondaryScroll().padding(listPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (status) {
@@ -141,22 +165,28 @@ internal fun NearbyContent(
 internal fun NearbyPage(
     locating: Boolean,
     mapAvailable: Boolean,
-    expanded: Boolean,
     locate: () -> Unit,
-    toggleMap: () -> Unit,
     onBack: () -> Unit,
-    content: @Composable ColumnScope.(PaddingValues) -> Unit,
+    mapContent: @Composable () -> Unit,
+    overlay: @Composable () -> Unit = {},
+    content: @Composable ColumnScope.(PaddingValues, () -> Unit) -> Unit,
 ) {
-    DetailPage(
-        loading = locating,
-        startAction = { RelocateButton(locating, locate) },
-        mapLabel = "附近地图",
-        mapVisible = expanded,
-        mapEnabled = mapAvailable && !locating,
-        onMap = toggleMap,
-        header = { TrafficHeader(stringResource(R.string.nearby), onBack) },
-        content = content,
-    )
+    val enabled = mapAvailable && !locating
+    MapSheetLayout(
+        enabled, onBack, mapContent,
+        initialWindowFraction = 0.5f,
+        mapAlignment = Alignment.CenterVertically,
+        overlay = overlay,
+    ) { openMap, back, headerModifier, height ->
+        DetailPage(
+            loading = locating,
+            startAction = { RelocateButton(locating, locate) },
+            mapLabel = "附近地图",
+            mapEnabled = enabled,
+            onMap = openMap,
+            header = { Box(headerModifier) { TrafficHeader(stringResource(R.string.nearby), back) } },
+        ) { padding -> content(padding.aboveMap(height), openMap) }
+    }
 }
 
 @Composable
@@ -169,25 +199,21 @@ internal fun RelocateButton(locating: Boolean, locate: () -> Unit) {
 }
 
 @Composable
-private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, listPadding: PaddingValues, showMap: () -> Unit) {
+private fun NearbyResults(
+    data: NearbyStatus.Ready,
+    list: LazyListState,
+    selected: Int,
+    listPadding: PaddingValues,
+    showMap: (Int) -> Unit,
+) {
     val app = LocalContext.current.applicationContext as FLightTrafficApplication
     val lookup = remember(app) { StationAddresses(app)::lookup }
     val addresses = remember(lookup) { StationAddressState(lookup) }
     val search = viewModel(key = "nearbyStation") { LineViewModel(AmapLineSearch(app), app.transitRepository, SearchMode.STOP) }
-    val list = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    var selected by remember { mutableIntStateOf(-1) }
-    if (map) ExpandedMap {
-        NearbyMap(data, selected) { index ->
-            selected = index
-            scope.launch { list.scrollToItem(index) }
-        }
-    }
     if (data.stops.isEmpty()) Text("该范围内未检索到珠海公交站点", Modifier.padding(SecondaryContentPadding))
     SecondaryLazyColumn(
         modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
         state = list,
-        underMap = map,
         contentPadding = listPadding,
         verticalArrangement = Arrangement.spacedBy(SettingsGroupGap),
     ) {
@@ -201,8 +227,7 @@ private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, listPadding: P
                     if (name.isNotEmpty()) search.load(name, page = 1)
                 },
             ) {
-                selected = index
-                showMap()
+                showMap(index)
             }
         }
     }
@@ -210,7 +235,7 @@ private fun NearbyResults(data: NearbyStatus.Ready, map: Boolean, listPadding: P
 }
 
 @Composable
-private fun NearbyMap(data: NearbyStatus.Ready, selected: Int, onSelect: (Int) -> Unit) {
+private fun NearbyMap(data: NearbyStatus.Ready, selected: Int, onReady: () -> Unit, onSelect: (Int) -> Unit) {
     val center = checkNotNull(data.center).let { LatLng(it.latitude, it.longitude) }
     val points = remember(data) { data.stops.map {
         LatLng(checkNotNull(it.stop.latitude), checkNotNull(it.stop.longitude))
@@ -236,13 +261,10 @@ private fun NearbyMap(data: NearbyStatus.Ready, selected: Int, onSelect: (Int) -
             }
             if (points.isNotEmpty()) amap.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), 56))
             controller = amap
+            onReady()
         }) { attempt++ }
         LaunchedEffect(controller, selected) {
             points.getOrNull(selected)?.let { controller?.animateCamera(CameraUpdateFactory.newLatLngZoom(it, 17f)) }
-        }
-        if (controller != null) Surface(Modifier.padding(8.dp), shape = MaterialTheme.shapes.small) {
-            Text(data.stops.getOrNull(selected)?.stop?.name ?: "蓝色标记为定位参考点",
-                Modifier.testTag("nearbyMap").padding(6.dp), style = MaterialTheme.typography.labelMedium)
         }
     }
 }

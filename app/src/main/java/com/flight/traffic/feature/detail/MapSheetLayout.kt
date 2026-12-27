@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,17 +41,23 @@ internal fun MapSheetLayout(
     onBack: () -> Unit,
     mapContent: @Composable () -> Unit,
     closeLabel: String = "收起地图",
+    initialWindowFraction: Float = 1f,
+    mapAlignment: Alignment.Vertical = Alignment.Top,
+    overlay: @Composable () -> Unit = {},
     page: @Composable (open: () -> Unit, back: () -> Unit, header: Modifier, sheetHeight: Dp) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    var fraction by rememberSaveable { mutableFloatStateOf(1f) }
+    var draggedFraction by rememberSaveable { mutableStateOf<Float?>(null) }
     var headerHeight by remember { mutableIntStateOf(0) }
     val close = { open = false }
     LaunchedEffect(hasMap) { if (!hasMap) close() }
     var sheetHeight by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize()) {
         page(
-            { fraction = 1f; open = true },
+            {
+                if (!open) draggedFraction = null
+                open = true
+            },
             { if (open) close() else onBack() },
             Modifier.zIndex(1f).testTag("mapSheetHeader").onSizeChanged { headerHeight = it.height },
             if (open && hasMap) with(LocalDensity.current) { sheetHeight.toDp() } else 0.dp,
@@ -60,9 +67,11 @@ internal fun MapSheetLayout(
         BoxWithConstraints(Modifier.fillMaxSize().padding(top = top), contentAlignment = Alignment.BottomCenter) {
             val available = constraints.maxHeight.coerceAtLeast(1).toFloat()
             val expandedHeight = maxHeight
-            val minimum = (144.dp / maxHeight).coerceIn(0f, 1f)
+            val windowHeight = LocalWindowInfo.current.containerSize.height
+            val initial = (windowHeight * initialWindowFraction / available).coerceAtMost(1f)
+            val minimum = (144.dp / maxHeight).coerceIn(0f, initial)
             val drag = rememberDraggableState { delta ->
-                fraction = (fraction - delta / available).coerceIn(0f, 1f)
+                draggedFraction = ((draggedFraction ?: initial) - delta / available).coerceIn(0f, 1f)
             }
             AnimatedVisibility(
                 visible = open && hasMap && headerHeight > 0,
@@ -70,22 +79,20 @@ internal fun MapSheetLayout(
                 exit = slideOutVertically(tween(PAGE_SLIDE_MS)) { it },
             ) {
                 Surface(
-                    Modifier.fillMaxWidth().fillMaxHeight(fraction.coerceAtLeast(minimum)).onSizeChanged { sheetHeight = it.height }
+                    Modifier.fillMaxWidth().fillMaxHeight((draggedFraction ?: initial).coerceAtLeast(minimum))
+                        .onSizeChanged { sheetHeight = it.height }
                         .testTag("mapSheet"),
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 ) {
                     // Clip the moving sheet without resizing the native map or refitting its camera.
-                    Column(
-                        Modifier.fillMaxSize().clipToBounds()
-                            .wrapContentHeight(Alignment.Top, unbounded = true)
-                            .height(expandedHeight),
-                    ) {
+                    Column(Modifier.fillMaxSize()) {
                         Box(
                             Modifier.fillMaxWidth().height(48.dp)
                                 .draggable(drag, Orientation.Vertical, onDragStopped = {
+                                    val fraction = draggedFraction ?: initial
                                     if (fraction < minimum / 2) {
                                         close()
-                                    } else fraction = fraction.coerceAtLeast(minimum)
+                                    } else draggedFraction = fraction.coerceAtLeast(minimum)
                                 })
                                 .clickable(onClick = close)
                                 .semantics { contentDescription = closeLabel },
@@ -98,7 +105,13 @@ internal fun MapSheetLayout(
                             ) {}
                         }
                         if (hasMap) {
-                            mapContent()
+                            Box(Modifier.fillMaxSize().clipToBounds()) {
+                                Box(
+                                    Modifier.fillMaxSize().wrapContentHeight(mapAlignment, unbounded = true)
+                                        .height((expandedHeight - 48.dp).coerceAtLeast(0.dp)),
+                                ) { mapContent() }
+                                overlay()
+                            }
                         }
                     }
                 }
