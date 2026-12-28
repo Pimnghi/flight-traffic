@@ -70,6 +70,7 @@ internal fun DetailPage(
         if (hasActions) {
             Box(
                 Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp).fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                     .height(barHeight).padding(horizontal = 12.dp),
             ) {
                 if (startAction != null) {

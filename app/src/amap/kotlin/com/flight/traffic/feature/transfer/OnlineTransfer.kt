@@ -55,12 +55,14 @@ internal fun OnlineTransfer(catalog: SearchCatalog, onBack: () -> Unit) {
         label = "TransferPlans",
     ) { plans ->
         if (plans.isEmpty()) {
-            TransferScreen(model, demo = false, onBack = onBack) { content ->
-                val nearby = viewModel(key = "transferNearby") {
-                    NearbyViewModel(catalog, app.transitRepository, AmapNearby(app))
-                }
-                DeviceLocation(nearby) { status, requesting, locate ->
-                    content(if (requesting) NearbyStatus.Loading else status, locate)
+            Box(Modifier.navigationBarsPadding()) {
+                TransferScreen(model, demo = false, onBack = onBack) { content ->
+                    val nearby = viewModel(key = "transferNearby") {
+                        NearbyViewModel(catalog, app.transitRepository, AmapNearby(app))
+                    }
+                    DeviceLocation(nearby) { status, requesting, locate ->
+                        content(if (requesting) NearbyStatus.Loading else status, locate)
+                    }
                 }
             }
         } else {

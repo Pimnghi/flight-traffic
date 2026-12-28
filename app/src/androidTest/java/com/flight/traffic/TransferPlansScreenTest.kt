@@ -107,6 +107,7 @@ class TransferPlansScreenTest {
             assertEquals(header.left, initial.left)
             assertEquals(header.right, initial.right)
             assertEquals(header.bottom, initial.top)
+            assertEquals(compose.onRoot().getUnclippedBoundsInRoot().bottom, initial.bottom)
             handle.performTouchInput { swipe(center, center.copy(y = center.y + 100f)) }
             val resized = sheet.getUnclippedBoundsInRoot()
             assertTrue(resized.top > header.bottom)

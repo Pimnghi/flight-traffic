@@ -53,15 +53,20 @@ internal fun MapSheetLayout(
     LaunchedEffect(hasMap) { if (!hasMap) close() }
     var sheetHeight by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize()) {
-        page(
-            {
-                if (!open) draggedFraction = null
-                open = true
-            },
-            { if (open) close() else onBack() },
-            Modifier.zIndex(1f).testTag("mapSheetHeader").onSizeChanged { headerHeight = it.height },
-            if (open && hasMap) with(LocalDensity.current) { sheetHeight.toDp() } else 0.dp,
-        )
+        // Only the page controls need a safe bottom. The map extends behind the gesture bar.
+        val bottom = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+        val overlap = (sheetHeight - bottom.getBottom(LocalDensity.current)).coerceAtLeast(0)
+        Box(Modifier.fillMaxSize().windowInsetsPadding(bottom)) {
+            page(
+                {
+                    if (!open) draggedFraction = null
+                    open = true
+                },
+                { if (open) close() else onBack() },
+                Modifier.zIndex(1f).testTag("mapSheetHeader").onSizeChanged { headerHeight = it.height },
+                if (open && hasMap) with(LocalDensity.current) { overlap.toDp() } else 0.dp,
+            )
+        }
         BackHandler(open, close)
         val top = with(LocalDensity.current) { headerHeight.toDp() }
         BoxWithConstraints(Modifier.fillMaxSize().padding(top = top), contentAlignment = Alignment.BottomCenter) {

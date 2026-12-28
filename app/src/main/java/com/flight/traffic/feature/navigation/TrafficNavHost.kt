@@ -220,7 +220,7 @@ private fun TrafficContent(
     val compactKeyboard = LocalWindowInfo.current.containerSize.height < with(density) { 480.dp.roundToPx() } &&
         WindowInsets.ime.getBottom(density) > 0
     Scaffold(
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal),
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             // Scaffold anchors the slot to the bottom. Keeping the child at its top
@@ -272,10 +272,9 @@ private fun TrafficContent(
                 val direction = slideDirection(initialState.destination.route, targetState.destination.route, true)
                 slideOutHorizontally(tween(PAGE_SLIDE_MS)) { -it * direction }
             },
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-                .windowInsetsPadding(NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom)),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
-            insetPage("nearby") {
+            insetPage("nearby", edgeToBottom = device != null) {
                 if (device != null) DeviceNearby(nearby) { nav.popBackStack() }
                 else NearbyScreen(
                     state = nearbyState,
@@ -285,7 +284,7 @@ private fun TrafficContent(
                     onStop = { openDetail(it) },
                 )
             }
-            insetPage("savedPlan") { page ->
+            insetPage("savedPlan", edgeToBottom = true) { page ->
                 val plan = selectedPlan.value ?: saved.plans.find { it.itinerary == page.savedStateHandle.get<String>("plan") }
                 if (plan != null) {
                     TransferPlansScreen(listOf(plan), { nav.popBackStack() })
@@ -354,10 +353,10 @@ private fun TrafficContent(
                     },
                 )
             }
-            insetPage("city-map") {
+            insetPage("city-map", edgeToBottom = true) {
                 CityMapEntry { nav.popBackStack() }
             }
-            insetPage("tripPlanner") { page ->
+            insetPage("tripPlanner", edgeToBottom = device != null) { page ->
                 val homeEntry = remember(page) { nav.getBackStackEntry(Tab.HOME.route) }
                 val back: () -> Unit = { nav.popBackStack() }
                 CompositionLocalProvider(LocalViewModelStoreOwner provides homeEntry) {
@@ -447,7 +446,7 @@ private fun TrafficContent(
                 )
             }
             for (pattern in listOf("line/{city}/{source}/{id}/{direction}", "stop/{city}/{source}/{id}")) {
-                insetPage(pattern) { page ->
+                insetPage(pattern, edgeToBottom = true) { page ->
                     val args = checkNotNull(page.arguments)
                     fun arg(name: String) = checkNotNull(args.getString(name))
                     val network = Network(arg("city"), arg("source"))
@@ -478,9 +477,14 @@ private fun TrafficContent(
 }
 
 // Apply the top inset per destination so sliding away from home never shifts either page.
-private fun NavGraphBuilder.insetPage(route: String, content: @Composable (NavBackStackEntry) -> Unit) {
+private fun NavGraphBuilder.insetPage(
+    route: String,
+    edgeToBottom: Boolean = false,
+    content: @Composable (NavBackStackEntry) -> Unit,
+) {
     composable(route) { entry ->
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
+        val page = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+        Box(if (edgeToBottom) page else page.navigationBarsPadding()) {
             val headerBottom = remember { androidx.compose.runtime.mutableIntStateOf(0) }
             CompositionLocalProvider(com.flight.traffic.ui.LocalHeaderBottom provides headerBottom) {
                 content(entry)

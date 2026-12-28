@@ -138,7 +138,9 @@ internal fun OnlineDialogs(
                         val id = screen.depth to screen.station.info.stop.key
                         OnlineStation(screen.station, model, stationLists.getOrPut(id) { LazyListState() }, addresses, back)
                     }
-                    else -> LineResults(current, model, scroll, back, addresses, center)
+                    else -> Box(Modifier.navigationBarsPadding()) {
+                        LineResults(current, model, scroll, back, addresses, center)
+                    }
                 }
             }
             // A saved detail is the root page, including while its cache is loading.
@@ -167,7 +169,8 @@ internal fun OnlineDialogs(
                     val dismiss = if (inlineResults) page.back(model, model::close) else model::close
                     SlidingPageDialog(dismiss, onNestedBack = nestedBack) { close ->
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                            Box(Modifier.safeDrawingPadding()) { pages(close) }
+                            val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides))) { pages(close) }
                         }
                     }
                 } else {

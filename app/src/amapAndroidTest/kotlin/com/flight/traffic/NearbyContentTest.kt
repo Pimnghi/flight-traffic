@@ -2,6 +2,9 @@ package com.flight.traffic
 
 import androidx.compose.ui.test.*
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -169,7 +172,9 @@ class NearbyContentTest {
     @Test
     fun bottomButtonBoundsAndActionStates() {
         val locating = androidx.compose.runtime.mutableStateOf(false)
+        var navigationHeight = 0f
         compose.setContent {
+            navigationHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().value
             com.flight.traffic.feature.nearby.NearbyPage(
                 locating.value, true, { locating.value = true }, {},
                 mapContent = { Box(Modifier.fillMaxSize().testTag("nearbyCanvas")) },
@@ -186,12 +191,13 @@ class NearbyContentTest {
             assertEquals(40f, (button.right - button.left).value, 0.6f)
             assertEquals(40f, (button.bottom - button.top).value, 0.6f)
             val centerFromBottom = page.bottom - (button.top + button.bottom) / 2
-            assertEquals(backCenter.value, centerFromBottom.value, 0.6f)
+            assertEquals(backCenter.value + navigationHeight, centerFromBottom.value, 0.6f)
         }
         compose.onNodeWithContentDescription("附近地图").performClick()
         val header = compose.onNodeWithTag("mapSheetHeader").getUnclippedBoundsInRoot()
         val sheet = compose.onNodeWithTag("mapSheet")
         val half = sheet.getUnclippedBoundsInRoot()
+        assertEquals(page.bottom, half.bottom)
         assertEquals((page.bottom - page.top).value / 2, (half.bottom - half.top).value, 0.6f)
         val canvas = compose.onNodeWithTag("nearbyCanvas")
         val initial = canvas.getUnclippedBoundsInRoot()
