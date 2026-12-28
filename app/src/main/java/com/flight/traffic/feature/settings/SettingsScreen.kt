@@ -31,6 +31,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flight.traffic.R
 import com.flight.traffic.data.local.datastore.SettingsRepository
+import com.flight.traffic.domain.model.MapStyle
 import com.flight.traffic.domain.model.ThemeMode
 import com.flight.traffic.ui.PageTitle
 import com.flight.traffic.ui.SecondaryContentPadding
@@ -99,6 +100,7 @@ internal fun SettingsDetail(
     model: SettingsViewModel,
     cache: CacheViewModel?,
     onThemeStyle: () -> Unit,
+    onMapStyle: () -> Unit,
     back: () -> Unit,
 ) {
     val values = state.values
@@ -143,9 +145,19 @@ internal fun SettingsDetail(
                 SettingsSection.SEARCH -> Preference(
                     R.string.show_recent, R.string.recent_help, values.showRecent, model::recent,
                 )
-                SettingsSection.MAP -> Preference(
-                    R.string.map_stops, R.string.map_help, values.showMapStops, model::mapStops,
-                )
+                SettingsSection.MAP -> {
+                    Surface(shape = MaterialTheme.shapes.large) {
+                        Box(Modifier.clickable(onClick = onMapStyle)) {
+                            SettingValueRow(
+                                stringResource(R.string.map_style),
+                                stringResource(values.mapStyle.label()),
+                            ) { SettingsChevron() }
+                        }
+                    }
+                    Preference(
+                        R.string.map_stops, R.string.map_help, values.showMapStops, model::mapStops,
+                    )
+                }
                 SettingsSection.DATA -> {
                     if (cache == null) Hint(R.string.settings_demo_cache) else CacheSettings(cache)
                 }
@@ -411,14 +423,40 @@ private fun ThemeMode.label() = when (this) {
     ThemeMode.DARK -> R.string.theme_dark
 }
 
+private fun MapStyle.label() = when (this) {
+    MapStyle.NORMAL -> R.string.map_style_normal
+    MapStyle.SATELLITE -> R.string.map_style_satellite
+    MapStyle.NIGHT -> R.string.map_style_night
+    MapStyle.NAVI -> R.string.map_style_navi
+    MapStyle.BUS -> R.string.map_style_bus
+    MapStyle.NAVI_NIGHT -> R.string.map_style_navi_night
+}
+
+@Composable
+internal fun MapStyleScreen(selected: MapStyle, onSelect: (MapStyle) -> Unit, back: () -> Unit) {
+    StyleOptions(R.string.map_style, MapStyle.entries, selected, MapStyle::label, onSelect, back)
+}
+
 @Composable
 internal fun ThemeStyleScreen(selected: ThemeMode, onSelect: (ThemeMode) -> Unit, back: () -> Unit) {
+    StyleOptions(R.string.theme_style_title, ThemeMode.entries, selected, ThemeMode::label, onSelect, back)
+}
+
+@Composable
+private fun <T> StyleOptions(
+    title: Int,
+    options: List<T>,
+    selected: T,
+    label: (T) -> Int,
+    onSelect: (T) -> Unit,
+    back: () -> Unit,
+) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        TrafficHeader(stringResource(R.string.theme_style_title), back)
+        TrafficHeader(stringResource(title), back)
         SettingsColumn {
             Surface(shape = MaterialTheme.shapes.large) {
                 Column(Modifier.selectableGroup()) {
-                    ThemeMode.entries.forEachIndexed { index, mode ->
+                    options.forEachIndexed { index, mode ->
                         if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SettingsTextInset))
                         Row(
                             Modifier.fillMaxWidth().selectable(mode == selected, role = Role.RadioButton) {
@@ -426,7 +464,7 @@ internal fun ThemeStyleScreen(selected: ThemeMode, onSelect: (ThemeMode) -> Unit
                             }.cardRow(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(stringResource(mode.label()), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(label(mode)), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                             RadioButton(selected = mode == selected, onClick = null)
                         }
                     }

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import com.flight.traffic.domain.model.AppSettings
 import com.flight.traffic.domain.model.City
+import com.flight.traffic.domain.model.MapStyle
 import com.flight.traffic.domain.model.ThemeMode
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -22,6 +23,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     private val presetColor = intPreferencesKey("preset_color_argb")
     private val floatingNavigation = booleanPreferencesKey("floating_navigation")
     private val recent = booleanPreferencesKey("show_recent")
+    private val mapStyle = stringPreferencesKey("map_style")
     private val mapStops = booleanPreferencesKey("show_map_stops")
 
     val settings = store.data.onStart {
@@ -36,6 +38,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             floatingNavigation = values[floatingNavigation] ?: false,
             pureBlack = values[pureBlack] ?: false,
             showRecent = values[recent] ?: true,
+            mapStyle = MapStyle.entries.find { it.name == values[mapStyle] } ?: MapStyle.BUS,
             showMapStops = values[mapStops] ?: true,
             dynamicColor = values[dynamicColor] ?: true,
             presetColor = values[presetColor] ?: AppSettings.DEFAULT_PRESET,
@@ -44,6 +47,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setCity(selected: City) {
         store.edit { it[city] = selected.code }
+    }
+
+    suspend fun setMapStyle(style: MapStyle) {
+        store.edit { it[mapStyle] = style.name }
     }
 
     suspend fun setTheme(mode: ThemeMode) {

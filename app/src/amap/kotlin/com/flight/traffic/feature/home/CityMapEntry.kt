@@ -1,5 +1,8 @@
 package com.flight.traffic.feature.home
 
+import com.flight.traffic.LocalMapStyle
+import com.flight.traffic.domain.model.MapStyle
+
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.widget.Toast
@@ -164,6 +167,7 @@ internal fun CityMap(
         }
         return
     }
+    val style = LocalMapStyle.current
     val ready by rememberUpdatedState(onReady)
     var view by remember(context, lifecycle) { mutableStateOf<android.view.View?>(null) }
     DisposableEffect(context, lifecycle) {
@@ -190,7 +194,14 @@ internal fun CityMap(
                 surface.onCreate(null)
                 map = checkNotNull(surface.map)
             }
-            map.mapType = AMap.MAP_TYPE_BUS
+            map.mapType = when (style) {
+                MapStyle.NORMAL -> AMap.MAP_TYPE_NORMAL
+                MapStyle.SATELLITE -> AMap.MAP_TYPE_SATELLITE
+                MapStyle.NIGHT -> AMap.MAP_TYPE_NIGHT
+                MapStyle.NAVI -> AMap.MAP_TYPE_NAVI
+                MapStyle.BUS -> AMap.MAP_TYPE_BUS
+                MapStyle.NAVI_NIGHT -> AMap.MAP_TYPE_NAVI_NIGHT
+            }
             map.uiSettings.setZoomControlsEnabled(false)
             map.setOnMapLoadedListener {
                 if (!owner.closed && !failed && !loaded) {

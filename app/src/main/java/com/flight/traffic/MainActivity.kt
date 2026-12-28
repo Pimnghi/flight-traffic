@@ -9,10 +9,13 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flight.traffic.domain.model.MapStyle
 import com.flight.traffic.domain.model.ThemeMode
 import com.flight.traffic.feature.settings.settingsViewModel
 import com.flight.traffic.feature.navigation.TrafficNavHost
 import com.flight.traffic.ui.theme.FLightTrafficTheme
+
+internal val LocalMapStyle = androidx.compose.runtime.staticCompositionLocalOf { MapStyle.BUS }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,7 +40,9 @@ class MainActivity : ComponentActivity() {
                 dynamicColor = settings.values.dynamicColor,
                 presetColor = settings.values.presetColor,
             ) {
-                TrafficNavHost()
+                androidx.compose.runtime.CompositionLocalProvider(LocalMapStyle provides settings.values.mapStyle) {
+                    TrafficNavHost()
+                }
             }
         }
     }

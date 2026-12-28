@@ -7,6 +7,7 @@ import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import com.flight.traffic.data.local.datastore.SettingsRepository
 import com.flight.traffic.domain.model.AppSettings
+import com.flight.traffic.domain.model.MapStyle
 import com.flight.traffic.domain.model.ThemeMode
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -39,6 +40,7 @@ class SettingsRepositoryTest {
         }
         open {
             assertEquals(AppSettings(), it.settings.first())
+            it.setMapStyle(MapStyle.SATELLITE)
             it.setTheme(ThemeMode.DARK)
             it.setPureBlack(true)
             it.setThemeColor(0xFFC94373.toInt())
@@ -50,6 +52,7 @@ class SettingsRepositoryTest {
             val stored = it.settings.first()
             assertEquals(
                 AppSettings(
+                    mapStyle = MapStyle.SATELLITE,
                     theme = ThemeMode.DARK, showRecent = false, showMapStops = false,
                     floatingNavigation = true,
                     pureBlack = true,

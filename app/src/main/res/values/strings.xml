@@ -65,6 +65,13 @@
     <string name="theme_dark">深色</string>
     <string name="show_recent">搜索页显示最近搜索</string>
     <string name="recent_help">关闭后仍会保存搜索记录，重新开启后可查看和删除</string>
+    <string name="map_style">地图样式</string>
+    <string name="map_style_normal">普通地图</string>
+    <string name="map_style_satellite">卫星地图</string>
+    <string name="map_style_night">夜景地图</string>
+    <string name="map_style_navi">导航地图</string>
+    <string name="map_style_bus">公交地图</string>
+    <string name="map_style_navi_night">导航夜景地图</string>
     <string name="map_stops">地图显示公交站点</string>
     <string name="map_help">控制在线线路地图上的站点标记</string>
     <string name="settings_failure">无法读写设置，请重新加载</string>

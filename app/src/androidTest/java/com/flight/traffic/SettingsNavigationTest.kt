@@ -133,6 +133,13 @@ class SettingsNavigationTest {
         open("地图")
         compose.onNodeWithText("搜索页显示最近搜索").assertDoesNotExist()
         compose.onNodeWithText("地图显示公交站点").assertIsDisplayed()
+        compose.onNodeWithText("地图样式").performClick()
+        compose.onNodeWithText("卫星地图").performClick().assertIsSelected()
+        back()
+        compose.onNodeWithText("卫星地图").assertIsDisplayed()
+        compose.onNodeWithText("地图样式").performClick()
+        compose.onNodeWithText("公交地图").performClick().assertIsSelected()
+        back()
         back()
         open("数据")
         val cache = if (BuildConfig.DEMO) R.string.settings_demo_cache else R.string.settings_cache

@@ -323,9 +323,13 @@ private fun TrafficContent(
                     } else null
                     SettingsDetail(
                         section, preferences, settings, cache,
+                        onMapStyle = { nav.navigate("map/style") { launchSingleTop = true } },
                         onThemeStyle = { nav.navigate("theme/style") { launchSingleTop = true } },
                     ) { nav.popBackStack() }
                 }
+            }
+            insetPage("map/style") {
+                MapStyleScreen(preferences.values.mapStyle, settings::mapStyle) { nav.popBackStack() }
             }
             insetPage("theme/style") {
                 ThemeStyleScreen(preferences.values.theme, settings::theme) { nav.popBackStack() }
