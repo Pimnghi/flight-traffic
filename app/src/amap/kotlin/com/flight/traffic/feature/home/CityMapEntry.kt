@@ -7,6 +7,8 @@ import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
@@ -18,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -42,6 +46,7 @@ import com.flight.traffic.ui.TrafficHeader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 private fun defaultCamera() = CameraPosition(LatLng(22.271, 113.577), 12f, 0f, 0f)
 
@@ -168,8 +173,43 @@ internal fun CityMap(
         return
     }
     val style = LocalMapStyle.current
+    val host = LocalView.current
+    val window = remember(host) {
+        (host.parent as? DialogWindowProvider)?.window
+            ?: generateSequence(host.context) { (it as? ContextWrapper)?.baseContext }
+                .filterIsInstance<Activity>().firstOrNull()?.window
+    }
+    val display = host.display
+    val refreshRate = remember(display, display?.mode) {
+        display?.let { screen ->
+            val current = screen.mode
+            screen.supportedModes.filter {
+                it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
+            }.maxOfOrNull { it.refreshRate }
+        }
+    }
     val ready by rememberUpdatedState(onReady)
     var view by remember(context, lifecycle) { mutableStateOf<android.view.View?>(null) }
+    var renderer by remember(context, lifecycle) { mutableStateOf<AMap?>(null) }
+    // Keep the map session and camera intact when the display mode changes.
+    DisposableEffect(window, renderer, refreshRate) {
+        val map = renderer
+        val previous = window?.attributes?.preferredRefreshRate
+        val highRefresh = map != null && refreshRate != null && refreshRate.roundToInt() > 60
+        if (map != null && refreshRate != null && refreshRate > 0f) {
+            map.setRenderFps(refreshRate.roundToInt())
+            if (highRefresh && window != null) {
+                window.attributes = window.attributes.apply { preferredRefreshRate = refreshRate }
+            }
+        }
+        onDispose {
+            if (highRefresh && window != null && previous != null &&
+                window.attributes.preferredRefreshRate == refreshRate
+            ) {
+                window.attributes = window.attributes.apply { preferredRefreshRate = previous }
+            }
+        }
+    }
     DisposableEffect(context, lifecycle) {
         var session: MapSession? = null
         try {
@@ -217,6 +257,7 @@ internal fun CityMap(
                 }
             })
             lifecycle.addObserver(owner)
+            renderer = map
             view = mapView
         } catch (_: Exception) {
             failed = true
