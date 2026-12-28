@@ -104,6 +104,71 @@ class GlassTest {
 
     @Test
     @SdkSuppress(minSdkVersion = 31)
+    fun brightDividerLeavingTopOfScreenDoesNotFlare() {
+        lateinit var scroll: (Int) -> Unit
+        compose.setContent {
+            FLightTrafficTheme(darkTheme = true) {
+                val list = rememberLazyListState()
+                val height = primaryTitleHeightPx()
+                scroll = { list.requestScrollToItem(1, height + it) }
+                Column(Modifier.fillMaxSize().background(Color.Black).testTag("viewport")) {
+                    Spacer(Modifier.height(with(androidx.compose.ui.platform.LocalDensity.current) { height.toDp() }))
+                    SecondaryLazyColumn(state = list, contentPadding = PaddingValues(0.dp)) {
+                        item { Spacer(Modifier.height(80.dp)) }
+                        item {
+                            Canvas(Modifier.fillMaxWidth().height(48.dp)) {
+                                drawRect(Color.White, size = Size(size.width, 2f))
+                            }
+                        }
+                        items(40) { Spacer(Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        val samples = (-3..3).map { offset ->
+            compose.runOnIdle { scroll(offset) }
+            val pixels = compose.onNodeWithTag("viewport").captureToImage().toPixelMap()
+            pixels[pixels.width / 2, 2].red
+        }
+        check(samples.max() - samples.min() < 0.08f) { samples }
+    }
+
+    @Test
+    fun dividerFadesSmoothlyAcrossHeaderEdge() {
+        lateinit var scroll: (Int) -> Unit
+        compose.setContent {
+            FLightTrafficTheme(darkTheme = false) {
+                val list = rememberLazyListState()
+                scroll = { list.requestScrollToItem(1, it) }
+                Column(Modifier.fillMaxSize().background(Color.White).testTag("viewport")) {
+                    Spacer(Modifier.height(with(androidx.compose.ui.platform.LocalDensity.current) {
+                        primaryTitleHeightPx().toDp()
+                    }).testTag("header"))
+                    SecondaryLazyColumn(state = list, contentPadding = PaddingValues(0.dp)) {
+                        item { Spacer(Modifier.height(80.dp)) }
+                        item {
+                            Canvas(Modifier.fillMaxWidth().height(48.dp)) {
+                                drawRect(Color.Black, size = Size(size.width, 2f))
+                            }
+                        }
+                        items(40) { Spacer(Modifier.height(48.dp)) }
+                    }
+                }
+            }
+        }
+        val edge = compose.onNodeWithTag("header").fetchSemanticsNode().size.height
+        val depth = with(compose.density) { 6.dp.roundToPx() }
+        val samples = (0..depth).map { offset ->
+            compose.runOnIdle { scroll(offset) }
+            val pixels = compose.onNodeWithTag("viewport").captureToImage().toPixelMap()
+            pixels[pixels.width / 2, edge - offset].red
+        }
+        check(samples.first() < 0.1f && samples.last() > 0.75f) { samples }
+        check(samples.zipWithNext().all { (a, b) -> b - a in -0.05f..(2f / depth) }) { samples }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 31)
     fun scrollingStrokePastBackButtonDoesNotFlash() {
         lateinit var scroll: (Int) -> Unit
         compose.setContent {

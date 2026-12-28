@@ -104,25 +104,40 @@ private fun Modifier.headerBlur(height: Dp, state: ScrollableState): Modifier {
         if (!state.canScrollBackward || extent <= 0 || size.height <= extent || size.width < 1f) {
             return@drawWithCache onDrawWithContent { drawContent() }
         }
+        // Feather only the inner edge so a one-pixel stroke cannot disappear in one frame.
+        val seam = extent.toFloat()
+        val opaque = (seam - 6.dp.toPx()).coerceAtLeast(0f)
         if (Build.VERSION.SDK_INT < 31) {
+            val tint = Brush.verticalGradient(
+                listOf(background.copy(alpha = 0.94f), background.copy(alpha = 0f)),
+                startY = opaque, endY = seam,
+            )
             return@drawWithCache onDrawWithContent {
                 drawContent()
-                clipRect(bottom = extent.toFloat()) { drawRect(background.copy(alpha = 0.94f)) }
+                clipRect(bottom = seam) { drawRect(tint) }
             }
         }
         val radius = GlassBlurRadius.toPx()
         val source = obtainGraphicsLayer()
-        val header = obtainGraphicsLayer().apply { renderEffect = BlurEffect(radius, radius, TileMode.Clamp) }
-        // Sample below the boundary so moving text is not clamped at the bottom edge.
-        val strip = IntSize(size.width.toInt(), extent + kotlin.math.ceil(radius * 3).toInt())
+        // Clamp must sample the page background above the viewport, not the first
+        // visible row of a moving glyph. Keep real content below the lower seam.
+        val padding = kotlin.math.ceil(radius * 3).toInt()
+        val strip = IntSize(size.width.toInt(), extent + 2 * padding)
+        val header = obtainGraphicsLayer().apply {
+            renderEffect = maskedBlur(radius, opaque + padding, seam + padding)
+        }
         onDrawWithContent {
             source.record { this@onDrawWithContent.drawContent() }
             drawLayer(source)
             header.record(size = strip) {
                 drawRect(background)
-                drawLayer(source)
+                translate(top = padding.toFloat()) {
+                    clipRect(top = 0f) { drawLayer(source) }
+                }
             }
-            clipRect(bottom = extent.toFloat()) { drawLayer(header) }
+            clipRect(bottom = seam) {
+                translate(top = -padding.toFloat()) { drawLayer(header) }
+            }
         }
     }
 }
