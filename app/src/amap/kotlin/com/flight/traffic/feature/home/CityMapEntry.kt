@@ -10,7 +10,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import android.app.Activity
 import android.content.ContextWrapper
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.gestures.awaitFirstDown
+import android.graphics.Point
+import android.view.KeyEvent
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -116,7 +122,8 @@ internal fun CityMapEntry(close: () -> Unit) {
                 Box(Modifier.fillMaxSize().pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
-                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            val type = awaitPointerEvent(PointerEventPass.Initial).type
+                            if (type != PointerEventType.Press && type != PointerEventType.Scroll) continue
                             if (request == LocationRequest.Automatic) request = null
                         }
                     }
@@ -278,10 +285,42 @@ internal fun CityMap(
         }
     }
     val readyTag = if (loaded && inSheet) Modifier.testTag("sheetMapReady") else Modifier
-    Box(Modifier.fillMaxSize().then(readyTag), contentAlignment = Alignment.Center) {
+    val keyboard = remember { FocusRequester() }
+    LaunchedEffect(loaded) {
+        if (loaded) keyboard.requestFocus()
+    }
+    val zoom = if (loaded) {
+        Modifier.focusRequester(keyboard).onPreviewKeyEvent { event ->
+            val key = event.nativeKeyEvent
+            if (key.isCtrlPressed || key.isAltPressed || key.isMetaPressed) return@onPreviewKeyEvent false
+            val delta = when (key.keyCode) {
+                KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD -> 1f
+                KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> -1f
+                else -> return@onPreviewKeyEvent false
+            }
+            if (key.action == KeyEvent.ACTION_DOWN) renderer?.moveCamera(CameraUpdateFactory.zoomBy(delta))
+            true
+        }.focusable().mapWheelZoom { delta, focus ->
+            renderer?.moveCamera(CameraUpdateFactory.zoomBy(delta, focus))
+        }
+    } else Modifier
+    Box(Modifier.fillMaxSize().then(readyTag).then(zoom), contentAlignment = Alignment.Center) {
         view?.let { mapView ->
             key(mapView) { AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize()) }
         }
         if (!loaded) MapLoading()
+    }
+}
+
+// Observe without consuming: AndroidView shares its dispatch state with touch input.
+internal fun Modifier.mapWheelZoom(onZoom: (Float, Point) -> Unit): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Main)
+            if (event.type != PointerEventType.Scroll) continue
+            val change = event.changes.firstOrNull { !it.isConsumed && it.scrollDelta.y != 0f } ?: continue
+            val point = Point(change.position.x.roundToInt(), change.position.y.roundToInt())
+            onZoom((-change.scrollDelta.y * 0.5f).coerceIn(-2f, 2f), point)
+        }
     }
 }
