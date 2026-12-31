@@ -36,7 +36,7 @@ import com.flight.traffic.feature.detail.DetailPage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amap.api.maps.model.CameraPosition
 import com.amap.api.maps.model.LatLng
-import com.amap.api.maps.model.MarkerOptions
+import androidx.compose.ui.platform.LocalContext
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.repository.StationInfo
 import com.flight.traffic.feature.navigation.LocalOnlineFavorites
@@ -159,9 +159,9 @@ private fun StationMap(name: String, point: LatLng) {
     var attempt by remember { mutableIntStateOf(0) }
     key(attempt, point) {
         val camera = remember { mutableStateOf(CameraPosition(point, 17f, 0f, 0f)) }
-        val stopIcon = rememberStopIcon()
+        val context = LocalContext.current
         CityMap(camera, inSheet = true, onReady = { map ->
-            map.addMarker(MarkerOptions().icon(stopIcon.value).position(point).title(name))?.showInfoWindow()
+            BusOverlay(map, context).marker(point, name, BusOverlay.Node.BUS)?.showInfoWindow()
         }) { attempt++ }
     }
 }

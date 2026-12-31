@@ -38,7 +38,7 @@ import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.*
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.feature.detail.MapSheetLayout
-import com.flight.traffic.feature.home.rememberStopIcon
+import com.flight.traffic.feature.home.BusOverlay
 import com.flight.traffic.feature.detail.aboveMap
 import androidx.compose.foundation.lazy.LazyListState
 import com.flight.traffic.ui.TrafficHeader
@@ -236,14 +236,15 @@ private fun NearbyMap(data: NearbyStatus.Ready, selected: Int, onSelect: (Int) -
         val camera = remember { mutableStateOf(CameraPosition(center, 15f, 0f, 0f)) }
         var controller by remember { mutableStateOf<com.amap.api.maps.AMap?>(null) }
         val select by rememberUpdatedState(onSelect)
-        val stopIcon = rememberStopIcon()
+        val context = LocalContext.current
         CityMap(camera, inSheet = true, onReady = { amap ->
+            val overlay = BusOverlay(amap, context)
             amap.addMarker(MarkerOptions().position(center).title("定位参考点")
                 .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)))
             val bounds = LatLngBounds.builder().include(center)
             points.forEachIndexed { index, point ->
                 bounds.include(point)
-                amap.addMarker(MarkerOptions().icon(stopIcon.value).position(point).title(data.stops[index].stop.name))?.setObject(index)
+                overlay.marker(point, data.stops[index].stop.name, BusOverlay.Node.BUS)?.setObject(index)
             }
             amap.setOnMarkerClickListener { marker ->
                 (marker.getObject() as? Int)?.let { select(it) }
