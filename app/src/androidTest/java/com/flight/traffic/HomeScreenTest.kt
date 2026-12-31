@@ -3,6 +3,7 @@ package com.flight.traffic
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -86,9 +87,9 @@ class HomeScreenTest {
         }
         check(kotlin.math.abs(art.height - page.height * 2 / 3) <= 1f)
         val city = compose.onNodeWithText("珠海市").fetchSemanticsNode().boundsInRoot
-        val map = compose.onNodeWithText("查看地图").assertHeightIsEqualTo(48.dp).fetchSemanticsNode().boundsInRoot
+        val map = compose.onNodeWithText("查看地图").assertHeightIsEqualTo(44.dp).fetchSemanticsNode().boundsInRoot
         val switch = compose.onNodeWithContentDescription("切换城市")
-            .assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp).fetchSemanticsNode().boundsInRoot
+            .assertWidthIsEqualTo(44.dp).assertHeightIsEqualTo(44.dp).fetchSemanticsNode().boundsInRoot
         check(kotlin.math.abs(map.width - page.width / 3f) <= 1f)
         compose.runOnIdle {
             val screen = compose.activity.window.decorView
@@ -178,7 +179,8 @@ class HomeScreenTest {
     fun keyboardSearchClearAndHistoryAccessibility() {
         useTestDatabase()
         compose.onNodeWithText("搜索").performClick()
-        val input = compose.onNode(hasSetTextAction()).assertHeightIsEqualTo(48.dp)
+        val input = compose.onNode(hasSetTextAction()).assertHeightIsEqualTo(44.dp)
+        compose.onNodeWithTag("searchTabs").assertWidthIsEqualTo(141.dp).assertHeightIsEqualTo(44.dp)
         input.performTextInput("123")
         compose.onNodeWithContentDescription("清除输入").performClick()
         input.assertIsFocused()

@@ -188,8 +188,8 @@ class NearbyContentTest {
         val back = compose.onNodeWithContentDescription("返回").getUnclippedBoundsInRoot()
         val backCenter = (back.top + back.bottom) / 2 - page.top
         for (button in listOf(location, map)) {
-            assertEquals(48f, (button.right - button.left).value, 0.6f)
-            assertEquals(48f, (button.bottom - button.top).value, 0.6f)
+            assertEquals(44f, (button.right - button.left).value, 0.6f)
+            assertEquals(44f, (button.bottom - button.top).value, 0.6f)
             val centerFromBottom = page.bottom - (button.top + button.bottom) / 2
             assertEquals(backCenter.value + navigationHeight, centerFromBottom.value, 0.6f)
         }

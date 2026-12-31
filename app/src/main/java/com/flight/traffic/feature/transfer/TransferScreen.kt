@@ -102,7 +102,7 @@ private fun TransferForm(model: TransferViewModel, state: TransferState, demo: B
             Button(
                 onClick = model::plan,
                 enabled = model.available && state.valid && !state.loading,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                modifier = Modifier.fillMaxWidth().height(ActionSize),
             ) { Text(stringResource(R.string.plan_trip)) }
             if (!model.available) {
                 Text(stringResource(if (demo) R.string.demo_notice else R.string.cache_notice),

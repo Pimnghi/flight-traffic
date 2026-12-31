@@ -27,7 +27,7 @@ import androidx.compose.ui.zIndex
 import com.flight.traffic.R
 import com.flight.traffic.ui.theme.pageHeaderTitle
 
-internal val ActionSize = 48.dp
+internal val ActionSize = 44.dp
 
 @Composable
 internal fun PageTitle(@StringRes title: Int, modifier: Modifier = Modifier) {

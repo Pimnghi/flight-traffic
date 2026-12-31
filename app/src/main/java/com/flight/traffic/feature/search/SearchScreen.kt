@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import com.flight.traffic.ui.cardRow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,7 @@ internal fun SearchScreen(
                         SlidingTab(R.string.stop_type, description = stringResource(R.string.stops)),
                     ),
                     selected = if (input.mode == SearchKind.ROUTE) 0 else 1,
+                    modifier = Modifier.width(141.dp).testTag("searchTabs"),
                     indicatorTag = "searchIndicator",
                     onSelect = { onMode(if (it == 0) SearchKind.ROUTE else SearchKind.STOP) },
                 )
