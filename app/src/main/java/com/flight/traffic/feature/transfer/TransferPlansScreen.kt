@@ -7,6 +7,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import com.flight.traffic.ui.ActionSize
 import com.flight.traffic.ui.secondaryScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -76,7 +77,7 @@ internal fun TransferPlansScreen(
                             val requester = remember { BringIntoViewRequester() }
                             if (index == selected) LaunchedEffect(requester) { requester.bringIntoView() }
                             FilterChip(
-                                modifier = Modifier.bringIntoViewRequester(requester),
+                                modifier = Modifier.height(ActionSize).bringIntoViewRequester(requester),
                                 selected = index == selected,
                                 onClick = { scope.launch { pager.animateScrollToPage(index) } },
                                 label = { Text(stringResource(R.string.plan_number, index + 1)) },

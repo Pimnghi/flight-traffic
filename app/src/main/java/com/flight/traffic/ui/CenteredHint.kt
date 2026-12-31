@@ -32,7 +32,7 @@ internal fun CenteredHint(
         ) {
             val action = if (onClick == null) Modifier else Modifier.clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onClick)
-            Icon(painterResource(icon), actionLabel, Modifier.size(40.dp).then(action), MaterialTheme.colorScheme.primary)
+            Icon(painterResource(icon), actionLabel, Modifier.size(if (onClick == null) 40.dp else ActionSize).then(action), MaterialTheme.colorScheme.primary)
             Text(
                 stringResource(label),
                 style = MaterialTheme.typography.sectionTitle,

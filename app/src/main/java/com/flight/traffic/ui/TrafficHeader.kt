@@ -27,6 +27,8 @@ import androidx.compose.ui.zIndex
 import com.flight.traffic.R
 import com.flight.traffic.ui.theme.pageHeaderTitle
 
+internal val ActionSize = 48.dp
+
 @Composable
 internal fun PageTitle(@StringRes title: Int, modifier: Modifier = Modifier) {
     Text(
@@ -53,6 +55,7 @@ internal fun HeaderIconButton(
 ) {
     IconButton(
         onClick = onClick,
+        modifier = Modifier.size(ActionSize),
         enabled = enabled,
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = Color.Transparent,
@@ -103,8 +106,8 @@ internal fun TrafficHeader(
         Layout(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 8.dp),
             content = {
-                // 8 dp header inset + 4 dp here + 4 dp inside the 48 dp touch target.
-                Box(Modifier.padding(start = 4.dp)) {
+                // Match the 16 dp card margin including the outer header inset.
+                Box(Modifier.padding(start = 8.dp)) {
                     BackButton(onBack, backLabel)
                 }
                 Row { action() }

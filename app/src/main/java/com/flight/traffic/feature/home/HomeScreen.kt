@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import com.flight.traffic.BuildConfig
 import com.flight.traffic.R
+import com.flight.traffic.ui.ActionSize
 import com.flight.traffic.ui.PageTitle
 import com.flight.traffic.ui.glassSurface
 import com.flight.traffic.ui.illustration.ZhuhaiGrandTheatreIllustration
@@ -118,7 +119,7 @@ internal fun HomeScreen(
                                 )
                             }
                             Box(
-                                modifier = Modifier.width(40.dp).homeGlassButton(onCity),
+                                modifier = Modifier.width(ActionSize).homeGlassButton(onCity),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -161,7 +162,7 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun Modifier.homeGlassButton(onClick: () -> Unit) = height(40.dp)
+private fun Modifier.homeGlassButton(onClick: () -> Unit) = height(ActionSize)
     .clip(CircleShape)
     .glassSurface(nonLinear = true)
     .clickable(role = Role.Button, onClick = onClick)
@@ -191,7 +192,7 @@ internal fun QueryField(
                             fieldFocus.requestFocus()
                             keyboard?.show()
                         },
-                        modifier = Modifier.size(32.dp).semantics { contentDescription = label },
+                        modifier = Modifier.size(ActionSize).semantics { contentDescription = label },
                     ) { Text("×", style = MaterialTheme.typography.titleLarge) }
                 }
             },

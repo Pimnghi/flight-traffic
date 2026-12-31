@@ -20,13 +20,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flight.traffic.R
+import com.flight.traffic.ui.ActionSize
 import com.flight.traffic.ui.HeaderIconButton
 import com.flight.traffic.ui.MapListGap
 import com.flight.traffic.ui.glassSurface
 import com.flight.traffic.ui.actionBarBackdrop
 import com.flight.traffic.ui.primaryTitleHeightPx
 
-private val ActionSize = 40.dp
 private val LocalPageHeightPx = compositionLocalOf { 0 }
 
 @Composable
@@ -72,7 +72,7 @@ internal fun DetailPage(
             Box(
                 Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp).fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                    .height(barHeight).padding(horizontal = 12.dp),
+                    .height(barHeight).padding(horizontal = 16.dp),
             ) {
                 if (startAction != null) {
                     Box(Modifier.align(Alignment.CenterStart)) { startAction() }

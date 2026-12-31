@@ -73,7 +73,7 @@ internal fun TransferScreen(
 private fun TransferForm(model: TransferViewModel, state: TransferState, demo: Boolean, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TrafficHeader(stringResource(R.string.transfer_title), onBack) {
-            Box(Modifier.padding(end = 4.dp)) {
+            Box(Modifier.padding(end = 8.dp)) {
                 HeaderIconButton(
                     R.drawable.ic_transfer, stringResource(R.string.swap_stops), model::swap,
                     enabled = state.start != null || state.end != null,

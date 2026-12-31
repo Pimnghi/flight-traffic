@@ -21,7 +21,7 @@ import com.flight.traffic.feature.settings.SettingsTextInset
 internal fun BottomSearchField(
     query: String,
     label: String,
-    modifier: Modifier = Modifier.padding(horizontal = 4.dp),
+    modifier: Modifier = Modifier,
     onSearch: () -> Unit = {},
     trailing: (@Composable () -> Unit)? = null,
     onChange: (String) -> Unit,
@@ -31,7 +31,7 @@ internal fun BottomSearchField(
     BasicTextField(
         value = query,
         onValueChange = onChange,
-        modifier = modifier.fillMaxWidth().height(40.dp)
+        modifier = modifier.fillMaxWidth().height(ActionSize)
             .glassSurface(nonLinear = true).semantics { contentDescription = label },
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.primary),

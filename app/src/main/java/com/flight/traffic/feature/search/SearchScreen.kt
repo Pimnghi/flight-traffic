@@ -217,7 +217,7 @@ internal fun HistoryScreen(
 private fun ClearHistoryButton(city: String, onClear: () -> Unit) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     val label = stringResource(R.string.clear_history)
-    Box(Modifier.padding(end = 4.dp)) {
+    Box(Modifier.padding(end = 8.dp)) {
         HeaderIconButton(
             icon = R.drawable.ic_trash,
             label = label,

@@ -57,7 +57,7 @@ class DetailLayoutTest {
         val show = compose.onNodeWithContentDescription("查看线路地图")
         val back = compose.onNodeWithContentDescription("返回").getUnclippedBoundsInRoot()
         for (button in listOf(switch, show)) {
-            button.assertWidthIsEqualTo(40.dp).assertHeightIsEqualTo(40.dp)
+            button.assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
             val bounds = button.getUnclippedBoundsInRoot()
             val topOffset = (back.top + back.bottom) / 2 - page.top
             val bottomOffset = page.bottom - (bounds.top + bounds.bottom) / 2

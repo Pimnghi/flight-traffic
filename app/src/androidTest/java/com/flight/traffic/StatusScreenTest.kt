@@ -112,7 +112,8 @@ class StatusScreenTest {
         compose.setContent { FLightTrafficTheme { FavoriteScreen(FavoriteState(), false, {}, {}) } }
         val routes = compose.onNodeWithContentDescription("线路（0）")
         val stops = compose.onNodeWithContentDescription("站点（0）")
-        compose.onNodeWithTag("favoriteIndicator", useUnmergedTree = true).assertHeightIsEqualTo(35.dp)
+        compose.onNodeWithTag("favoriteTabs").assertHeightIsEqualTo(48.dp)
+        compose.onNodeWithTag("favoriteIndicator", useUnmergedTree = true).assertHeightIsEqualTo(42.dp)
         listOf("线路", "站点", "方案").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         routes.performTouchInput {
             down(center)

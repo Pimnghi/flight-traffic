@@ -4,7 +4,6 @@ import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import com.flight.traffic.feature.navigation.SlidingTab
 import com.flight.traffic.feature.navigation.SlidingTabBar
 
@@ -22,7 +21,7 @@ internal fun HeaderTabs(
         modifier = modifier,
         items = items,
         selected = selected,
-        height = 40.dp,
+        height = ActionSize,
         indicatorTag = indicatorTag,
         onClick = {
             if (it != selected) {

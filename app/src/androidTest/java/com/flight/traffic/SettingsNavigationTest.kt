@@ -42,6 +42,7 @@ class SettingsNavigationTest {
         compose.onNodeWithText("阿坝藏族羌族自治州").assertIsNotEnabled().assertHasNoClickAction()
         compose.onNode(hasText("Z") and hasClickAction()).assertDoesNotExist()
         val search = compose.onNode(hasSetTextAction())
+        search.assertHeightIsEqualTo(48.dp)
         search.performTextInput("不存在的城市")
         compose.onNodeWithText("未找到匹配的城市").assertIsDisplayed()
         search.performTextReplacement("北京")
