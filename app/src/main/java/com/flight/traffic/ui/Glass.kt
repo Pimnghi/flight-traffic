@@ -55,7 +55,7 @@ internal fun GlassHost(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun Modifier.glassSurface(nonLinear: Boolean = false): Modifier {
+internal fun Modifier.glassSurface(nonLinear: Boolean = false, tint: Color = Color.Transparent): Modifier {
     val bounds = LocalGlassBounds.current
     val surface = MaterialTheme.colorScheme.surface
     val rim = if (surface.luminance() < 0.5f) Color(0xFFF2F1F6) else Color(0xFF1C1C1E)
@@ -85,6 +85,8 @@ internal fun Modifier.glassSurface(nonLinear: Boolean = false): Modifier {
         }
         onDrawBehind {
             clipPath(capsule) {
+                // Leave the blurred content visible beneath the accent and the shared rim.
+                if (tint != Color.Transparent) drawRect(tint, alpha = 0.5f)
                 scale(radiusX / radius, radiusY / radius, rect.center) { drawRect(shading) }
             }
         }

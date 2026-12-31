@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -102,16 +103,18 @@ internal fun DetailFavorite(
     reload: Boolean = false,
     label: String = stringResource(if (saved) R.string.remove_item else R.string.save_item),
 ) {
+    val background = if (saved) MaterialTheme.colorScheme.primary else Color.Transparent
     Surface(
-        Modifier.padding(end = 8.dp).size(ActionSize).glassSurface(),
+        Modifier.padding(end = 8.dp).size(ActionSize).glassSurface(tint = background),
         shape = CircleShape,
-        color = androidx.compose.ui.graphics.Color.Transparent,
+        color = Color.Transparent,
     ) {
         IconToggleButton(saved, { onFavorite() }, Modifier.fillMaxSize(), enabled = favoriteEnabled) {
             Icon(
                 painterResource(if (saved) R.drawable.ic_favorite_selected else R.drawable.ic_favorite),
                 if (reload) "重载收藏" else label,
                 Modifier.scale(16f / 19.8f),
+                tint = if (saved) Color.White else LocalContentColor.current,
             )
         }
     }

@@ -48,7 +48,7 @@ internal fun HeaderIconButton(
     @androidx.annotation.DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
+    background: Color = Color.Transparent,
     enabled: Boolean = true,
 ) {
     IconButton(
@@ -57,10 +57,10 @@ internal fun HeaderIconButton(
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = Color.Transparent,
             disabledContainerColor = Color.Transparent,
-            contentColor = tint,
+            contentColor = if (background == Color.Transparent) MaterialTheme.colorScheme.onSurface else Color.White,
         ),
     ) {
-        Box(Modifier.fillMaxSize().glassSurface(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().glassSurface(tint = background), contentAlignment = Alignment.Center) {
             Icon(painterResource(icon), contentDescription = label)
         }
     }

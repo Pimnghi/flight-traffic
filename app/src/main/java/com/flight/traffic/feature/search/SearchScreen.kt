@@ -222,7 +222,7 @@ private fun ClearHistoryButton(city: String, onClear: () -> Unit) {
             icon = R.drawable.ic_trash,
             label = label,
             onClick = { confirming = true },
-            tint = MaterialTheme.colorScheme.error,
+            background = androidx.compose.ui.graphics.Color.Red,
         )
     }
     if (confirming) {
