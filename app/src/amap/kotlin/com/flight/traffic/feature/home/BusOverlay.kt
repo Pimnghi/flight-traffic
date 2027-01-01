@@ -19,6 +19,7 @@ internal class BusOverlay(private val map: AMap, private val context: Context) {
         END(R.drawable.map_flag),
         BUS(R.drawable.map_directions_bus),
         WALK(R.drawable.map_directions_walk),
+        LOCATION(R.drawable.map_my_location),
     }
 
     private val icons = mutableMapOf<Node, com.amap.api.maps.model.BitmapDescriptor>()

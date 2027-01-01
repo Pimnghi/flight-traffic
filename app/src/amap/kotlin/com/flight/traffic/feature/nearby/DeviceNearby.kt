@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.amap.api.maps.CameraUpdateFactory
+import com.flight.traffic.feature.home.BusOverlay
 import com.amap.api.maps.model.*
 import androidx.compose.ui.res.stringResource
 import com.flight.traffic.R
@@ -241,10 +242,10 @@ private fun NearbyMap(data: NearbyStatus.Ready, focusRequest: StationFocus?, onS
         val camera = remember { mutableStateOf(CameraPosition(center, 15f, 0f, 0f)) }
         var controller by remember { mutableStateOf<com.amap.api.maps.AMap?>(null) }
         val select by rememberUpdatedState(onSelect)
+        val context = LocalContext.current
         CityMap(camera, inSheet = true, stationTarget = target, stationRequest = focusRequest, onReady = { amap ->
             amap.setTouchPoiEnable(true)
-            amap.addMarker(MarkerOptions().position(center).title("定位参考点")
-                .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)))
+            BusOverlay(amap, context).marker(center, "定位参考点", BusOverlay.Node.LOCATION)
             amap.setOnPOIClickListener { poi ->
                 val index = data.stops.indexOfFirst { it.stop.key.id == poi.poiId }
                 if (index >= 0) select(index)
