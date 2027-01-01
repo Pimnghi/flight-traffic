@@ -238,7 +238,7 @@ private fun NearbyMap(data: NearbyStatus.Ready, focusRequest: StationFocus?, onS
     var attempt by remember { mutableIntStateOf(0) }
     key(attempt) {
         val target = focusRequest?.let { points.getOrNull(it.index) }
-        val camera = remember { mutableStateOf(CameraPosition(target ?: center, if (target == null) 15f else 18f, 0f, 0f)) }
+        val camera = remember { mutableStateOf(CameraPosition(center, 15f, 0f, 0f)) }
         var controller by remember { mutableStateOf<com.amap.api.maps.AMap?>(null) }
         val select by rememberUpdatedState(onSelect)
         CityMap(camera, inSheet = true, stationTarget = target, stationRequest = focusRequest, onReady = { amap ->
@@ -253,9 +253,7 @@ private fun NearbyMap(data: NearbyStatus.Ready, focusRequest: StationFocus?, onS
         }) { attempt++ }
         LaunchedEffect(controller, focusRequest) {
             val map = controller ?: return@LaunchedEffect
-            if (target != null) {
-                map.moveCamera(CameraUpdateFactory.newLatLngZoom(target, 18f))
-            } else if (points.isNotEmpty()) {
+            if (target == null && points.isNotEmpty()) {
                 val bounds = LatLngBounds.builder().include(center)
                 points.forEach { bounds.include(it) }
                 map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), 56))

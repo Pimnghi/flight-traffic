@@ -266,7 +266,10 @@ internal fun CityMap(
                     loaded = true
                 }
             }
-            map.moveCamera(CameraUpdateFactory.newCameraPosition(camera.value))
+            map.moveCamera(
+                if (stationTarget != null) CameraUpdateFactory.newLatLngZoom(stationTarget, map.maxZoomLevel)
+                else CameraUpdateFactory.newCameraPosition(camera.value)
+            )
             map.setOnCameraChangeListener(object : AMap.OnCameraChangeListener {
                 override fun onCameraChange(position: CameraPosition) = Unit
                 override fun onCameraChangeFinish(position: CameraPosition) {
@@ -336,6 +339,12 @@ private fun stationTap(
         val targetView = view ?: return@LaunchedEffect
         val map = renderer ?: return@LaunchedEffect
         if (!loaded || interacted) return@LaunchedEffect
+        // A different nearby stop can be selected without recreating the map.
+        val current = map.cameraPosition
+        val maxZoom = map.maxZoomLevel
+        if (current.target != stationTarget || current.zoom != maxZoom) {
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(stationTarget, maxZoom))
+        }
         // Allow native POI labels to settle after the first map frame.
         delay(350)
         if (interacted || !targetView.isShown || !targetView.hasWindowFocus() ||
