@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.Dp
 import com.flight.traffic.feature.navigation.PAGE_SLIDE_MS
 import com.flight.traffic.ui.progressiveEdge
 
+internal val LocalMapBottomClipPx = compositionLocalOf { 0 }
+
 internal fun PaddingValues.aboveMap(height: Dp): PaddingValues {
     if (height <= 0.dp) return this
     return object : PaddingValues by this {
@@ -96,7 +98,14 @@ internal fun MapSheetLayout(
                                 Box(
                                     Modifier.fillMaxSize().wrapContentHeight(mapAlignment, unbounded = true)
                                         .height(expandedHeight),
-                                ) { mapContent() }
+                                ) {
+                                    val mapHeight = available.toInt()
+                                    val visibleHeight = sheetHeight.takeIf { it > 0 } ?: mapHeight
+                                    val bottomClip = mapHeight + mapAlignment.align(mapHeight, visibleHeight) - visibleHeight
+                                    CompositionLocalProvider(LocalMapBottomClipPx provides bottomClip.coerceAtLeast(0)) {
+                                        mapContent()
+                                    }
+                                }
                             }
                         }
                         Box(

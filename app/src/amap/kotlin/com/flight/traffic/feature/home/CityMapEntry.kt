@@ -1,6 +1,7 @@
 package com.flight.traffic.feature.home
 
 import com.flight.traffic.LocalMapStyle
+import com.flight.traffic.feature.detail.LocalMapBottomClipPx
 import com.flight.traffic.domain.model.MapStyle
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -26,6 +27,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.platform.testTag
@@ -198,6 +200,10 @@ internal fun CityMap(
     val ready by rememberUpdatedState(onReady)
     var view by remember(context, lifecycle) { mutableStateOf<android.view.View?>(null) }
     var renderer by remember(context, lifecycle) { mutableStateOf<AMap?>(null) }
+    val logoMargin = LocalMapBottomClipPx.current + with(LocalDensity.current) { 24.dp.roundToPx() }
+    LaunchedEffect(renderer, logoMargin) {
+        renderer?.uiSettings?.setLogoBottomMargin(logoMargin)
+    }
     // Keep the map session and camera intact when the display mode changes.
     DisposableEffect(window, renderer, refreshRate) {
         val map = renderer
