@@ -8,7 +8,8 @@ import com.flight.traffic.data.repository.SQLiteTransitRepository
 import com.flight.traffic.domain.repository.TransitRepository
 
 class FLightTrafficApplication : Application() {
-    val transitRepository: TransitRepository by lazy { SQLiteTransitRepository(this) }
+    internal val database by lazy { DatabaseHelper(this) }
+    val transitRepository: TransitRepository by lazy { SQLiteTransitRepository(database) }
 
     val demoMode = BuildConfig.DEMO
     val searchNetwork by lazy { Network(City.ZHUHAI.code, if (demoMode) "demo" else "amap") }

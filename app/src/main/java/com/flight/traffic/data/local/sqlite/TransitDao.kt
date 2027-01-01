@@ -296,10 +296,12 @@ internal class TransitDao(private val db: SQLiteDatabase) {
     }
 
     fun favoriteStops(network: Network) = rows(
-        """SELECT s.* FROM favorite_stops JOIN bus_stops s USING(city,source,stop_id)
+        """SELECT s.*, a.address FROM favorite_stops JOIN bus_stops s USING(city,source,stop_id)
+           LEFT JOIN amap_station_addresses a ON s.source IN ('amap','amap-poi')
+             AND a.latitude=s.latitude AND a.longitude=s.longitude
            WHERE $scope ORDER BY created_at DESC,stop_id""",
         network.args(),
-    ) { readStop() }
+    ) { readStop().copy(address = getString(getColumnIndexOrThrow("address"))) }
 
     fun recordSearch(city: String, kind: SearchKind, keyword: String, target: TransitKey?) {
         val values = contentValuesOf(

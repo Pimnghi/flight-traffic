@@ -3,6 +3,7 @@ package com.flight.traffic
 import android.database.sqlite.SQLiteConstraintException
 import androidx.test.platform.app.InstrumentationRegistry
 import com.flight.traffic.data.local.sqlite.DatabaseHelper
+import com.flight.traffic.data.local.sqlite.StationAddressStore
 import com.flight.traffic.data.repository.SQLiteTransitRepository
 import com.flight.traffic.data.repository.TransitSearch
 import com.flight.traffic.domain.repository.*
@@ -23,6 +24,44 @@ class TransitDatabaseTest {
     private val a = BusStop(StopKey(network, "a"), "测试站", 10, 22.0, 113.0)
     private val b = BusStop(StopKey(network, "b"), "测试站", 10)
     private val loop = RouteDetail(route, listOf(a, b, a))
+
+    @Test
+    fun savedAddressesArePresentBeforeRowsAreDisplayed() = runBlocking {
+        val source = Network("440400", "amap")
+        val stop = a.copy(key = StopKey(source, "one"))
+        repo.saveStop(stop)
+        repo.setFavorite(stop.key, true)
+        val store = StationAddressStore(helper)
+        store.resolve(GeoPoint(22.0, 113.0)) { "测试路" }
+        assertEquals("测试路", repo.favoriteStops(source).single().address)
+        val rows = store.withAddresses(listOf(stop.copy(latitude = 22.1), stop, b))
+        assertEquals(listOf(null, "测试路", null), rows.map { it.address })
+    }
+
+    @Test
+    fun stationAddressesSurviveUpgradeCleanupAndReopen() = runBlocking {
+        context.openOrCreateDatabase(file, 0, null).use { db ->
+            helper.onUpgrade(db, 0, 4)
+            db.version = 4
+            db.execSQL("INSERT INTO search_history(city,kind,keyword,searched_at) VALUES('A','STOP','测试',1)")
+        }
+        val point = GeoPoint(22.123456, 113.456789)
+        val store = StationAddressStore(helper)
+        assertEquals("测试", repo.history("A").single().keyword)
+        assertNull(store.resolve(point) { null })
+        assertNull(store.resolve(point) { " " })
+        assertEquals("测试路", store.resolve(point) { "测试路" })
+        repo.clearCache(network, Cleanup.EXPIRED)
+        repo.clearCache(network, Cleanup.ALL_UNUSED)
+        helper.close()
+        DatabaseHelper(context, file).use { reopened ->
+            val addresses = StationAddressStore(reopened)
+            assertEquals("测试路", addresses.resolve(point) { error("重复查询") })
+            val moved = point.copy(latitude = 22.123457)
+            assertEquals("新路", addresses.resolve(moved) { "新路" })
+            assertEquals("测试路", addresses.read(point))
+        }
+    }
 
     @Test
     fun clockCorrectionAllowsRefreshButOlderUpdatesStayIgnored() = runBlocking {

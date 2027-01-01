@@ -103,7 +103,7 @@ internal class AmapNearby(private val app: Context) : NearbySource {
             val pois = search.searchPOI()?.pois ?: invalidLine()
             val now = System.currentTimeMillis()
             val stops = pois.mapNotNull { it.busStop(network, now) }
-            located.copy(stops = nearbyRows(center, stops))
+            located.copy(stops = nearbyRows(center, app.stationAddressStore().withAddresses(stops)))
         } catch (e: AMapException) {
             throw LineFailure(lineIssue(e.errorCode), e.errorCode)
         } catch (_: LinkageError) {

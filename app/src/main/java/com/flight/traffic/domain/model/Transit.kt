@@ -41,6 +41,7 @@ data class BusStop(
     val updatedAt: Long,
     val latitude: Double? = null,
     val longitude: Double? = null,
+    val address: String? = null,
 ) {
     init {
         require((latitude == null) == (longitude == null))

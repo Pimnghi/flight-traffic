@@ -40,8 +40,8 @@ internal class AmapLineSearch(private val app: Context, private val forTransfer:
             val result = PoiSearchV2(app, query).searchPOI() ?: invalidLine()
             val network = Network(city.code, "amap-poi")
             val now = System.currentTimeMillis()
-            val rows = result.pois.orEmpty().mapNotNull { it.busStop(network, now) }
-                .distinctBy { it.key }.map { StationInfo(it, emptyList()) }
+            val stops = result.pois.orEmpty().mapNotNull { it.busStop(network, now) }.distinctBy { it.key }
+            val rows = app.stationAddressStore().withAddresses(stops).map { StationInfo(it, emptyList()) }
             return@request StationPage(rows, rows.isNotEmpty() && page * query.pageSize < result.count)
         }
         val query = BusStationQuery(keyword, city.label)
@@ -56,7 +56,9 @@ internal class AmapLineSearch(private val app: Context, private val forTransfer:
             stationInfo(city, item.busStationId, item.busStationName, item.latLonPoint?.point(), routes, now)
         }.distinctBy { it.stop.key }
         if (raw.isNotEmpty() && stations.isEmpty()) invalidLine()
-        StationPage(stations, stations.isNotEmpty() && page < result.pageCount)
+        val stops = app.stationAddressStore().withAddresses(stations.map { it.stop })
+        StationPage(stations.mapIndexed { index, info -> info.copy(stop = stops[index]) },
+            stations.isNotEmpty() && page < result.pageCount)
     }
 
     override suspend fun detail(route: BusRoute) = request {

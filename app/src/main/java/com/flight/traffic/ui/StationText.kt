@@ -51,9 +51,9 @@ internal fun StationText(
         GeoPoint(stop.latitude, stop.longitude)
     } else null
     var visible by remember { mutableStateOf(false) }
-    val address = point?.let { addresses?.get(it) }
-    LaunchedEffect(visible, point, addresses) {
-        if (visible && point != null) addresses?.load(point)
+    val address = stop.address ?: point?.let { addresses?.get(it) }
+    LaunchedEffect(visible, point, addresses, stop.address) {
+        if (visible && point != null && stop.address == null) addresses?.load(point)
     }
     Column(
         modifier.onVisibilityChanged(minDurationMs = 200) { visible = it },
@@ -64,7 +64,7 @@ internal fun StationText(
             style = MaterialTheme.typography.titleMedium,
             color = nameColor,
         )
-        if (point != null || supportingText != null) {
+        if (address != null || point != null || supportingText != null) {
             Text(
                 address ?: supportingText.orEmpty(), Modifier.testTag("stationAddress"),
                 style = MaterialTheme.typography.bodyMedium,

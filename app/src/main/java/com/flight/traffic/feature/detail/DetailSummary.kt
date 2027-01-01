@@ -84,11 +84,11 @@ internal fun RouteSummaryCard(detail: RouteDetail, reverse: BusRoute?) {
 @Composable
 internal fun StationSummaryCard(stop: BusStop, addresses: StationAddressState? = null) {
     val point = if (stop.latitude != null && stop.longitude != null) GeoPoint(stop.latitude, stop.longitude) else null
-    LaunchedEffect(addresses, point) {
-        if (point != null) addresses?.load(point)
+    LaunchedEffect(addresses, point, stop.address) {
+        if (point != null && stop.address == null) addresses?.load(point)
     }
     SummaryCard(R.drawable.ic_bus_stop, stop.name, "stationName", subtitle = {
-        Text(point?.let { addresses?.get(it) } ?: "暂无地址", Modifier.testTag("stationAddress"))
+        Text(stop.address ?: point?.let { addresses?.get(it) } ?: "暂无地址", Modifier.testTag("stationAddress"))
     }) {
         Column(Modifier.testTag("stationLocation").semantics(mergeDescendants = true) {}) {
             SummaryValue("经度", stop.longitude?.let { String.format(Locale.ROOT, "%.5f", it) })
