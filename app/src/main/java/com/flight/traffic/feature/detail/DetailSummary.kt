@@ -87,7 +87,7 @@ internal fun StationSummaryCard(stop: BusStop, addresses: StationAddressState? =
     LaunchedEffect(addresses, point, stop.address) {
         if (point != null && stop.address == null) addresses?.load(point)
     }
-    SummaryCard(R.drawable.ic_bus_stop, stop.name, "stationName", subtitle = {
+    SummaryCard(R.drawable.ic_signpost, stop.name, "stationName", subtitle = {
         Text(stop.address ?: point?.let { addresses?.get(it) } ?: "暂无地址", Modifier.testTag("stationAddress"))
     }) {
         Column(Modifier.testTag("stationLocation").semantics(mergeDescendants = true) {}) {

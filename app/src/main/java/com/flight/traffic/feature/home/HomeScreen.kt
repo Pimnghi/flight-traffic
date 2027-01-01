@@ -148,7 +148,7 @@ internal fun HomeScreen(
                 Surface(modifier = section, shape = MaterialTheme.shapes.large) {
                     LinkRow(
                         label = R.string.nearby,
-                        icon = R.drawable.ic_bus_stop,
+                        icon = R.drawable.ic_signpost,
                         summary = station?.let { if (demo) stringResource(R.string.nearby_demo, it.name) else it.name },
                         onOpen = onNearby,
                     )

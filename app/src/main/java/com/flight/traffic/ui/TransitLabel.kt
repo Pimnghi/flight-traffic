@@ -18,7 +18,7 @@ internal fun TransitLabel(
     supporting: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
-    val station = icon == R.drawable.ic_bus_stop
+    val station = icon == R.drawable.ic_signpost
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(
             modifier = Modifier.size(40.dp),

@@ -98,7 +98,7 @@ internal fun NearbyRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(
-                painterResource(R.drawable.ic_bus_stop),
+                painterResource(R.drawable.ic_signpost),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.primary,
