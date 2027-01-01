@@ -38,7 +38,6 @@ import com.flight.traffic.domain.repository.*
 import com.flight.traffic.feature.home.*
 import com.flight.traffic.ui.SecondaryContentPadding
 import com.flight.traffic.feature.detail.MapSheetLayout
-import com.flight.traffic.feature.home.BusOverlay
 import com.flight.traffic.feature.detail.aboveMap
 import androidx.compose.foundation.lazy.LazyListState
 import com.flight.traffic.ui.TrafficHeader
@@ -127,19 +126,21 @@ internal fun NearbyContent(
     val list = key(data) { rememberLazyListState() }
     val scope = rememberCoroutineScope()
     var selected by remember(data) { mutableIntStateOf(-1) }
+    var focusRequest by remember(data) { mutableStateOf<StationFocus?>(null) }
     NearbyPage(loading, data != null, locate, onBack, mapContent = {
         if (data != null) key(data) {
-            NearbyMap(data, selected) { index ->
+            NearbyMap(data, focusRequest) { index ->
                 selected = index
                 scope.launch { list.scrollToItem(index) }
             }
         }
-    }) { listPadding, openMap ->
+    }, onOverview = { selected = -1; focusRequest = null }) { listPadding, openMap ->
         when (val status = state) {
             NearbyStatus.LocationDisabled, NearbyStatus.PermissionRequired -> LocationPrompt(status)
             is NearbyStatus.Ready -> key(status) {
                 NearbyResults(status, list, selected, listPadding) { index ->
                     selected = index
+                    focusRequest = StationFocus(index)
                     openMap()
                 }
             }
@@ -161,6 +162,7 @@ internal fun NearbyPage(
     locate: () -> Unit,
     onBack: () -> Unit,
     mapContent: @Composable () -> Unit,
+    onOverview: () -> Unit = {},
     content: @Composable ColumnScope.(PaddingValues, () -> Unit) -> Unit,
 ) {
     val enabled = mapAvailable && !locating
@@ -174,7 +176,7 @@ internal fun NearbyPage(
             startAction = { RelocateButton(locating, locate) },
             mapLabel = "附近地图",
             mapEnabled = enabled,
-            onMap = openMap,
+            onMap = { onOverview(); openMap() },
             header = { Box(headerModifier) { TrafficHeader(stringResource(R.string.nearby), back) } },
         ) { padding -> content(padding.aboveMap(height), openMap) }
     }
@@ -225,36 +227,39 @@ private fun NearbyResults(
     OnlineDialogs(search, SearchMode.STOP, stationAddress = lookup)
 }
 
+private class StationFocus(val index: Int)
+
 @Composable
-private fun NearbyMap(data: NearbyStatus.Ready, selected: Int, onSelect: (Int) -> Unit) {
+private fun NearbyMap(data: NearbyStatus.Ready, focusRequest: StationFocus?, onSelect: (Int) -> Unit) {
     val center = checkNotNull(data.center).let { LatLng(it.latitude, it.longitude) }
     val points = remember(data) { data.stops.map {
         LatLng(checkNotNull(it.stop.latitude), checkNotNull(it.stop.longitude))
     } }
     var attempt by remember { mutableIntStateOf(0) }
     key(attempt) {
-        val camera = remember { mutableStateOf(CameraPosition(center, 15f, 0f, 0f)) }
+        val target = focusRequest?.let { points.getOrNull(it.index) }
+        val camera = remember { mutableStateOf(CameraPosition(target ?: center, if (target == null) 15f else 18f, 0f, 0f)) }
         var controller by remember { mutableStateOf<com.amap.api.maps.AMap?>(null) }
         val select by rememberUpdatedState(onSelect)
-        val context = LocalContext.current
-        CityMap(camera, inSheet = true, onReady = { amap ->
-            val overlay = BusOverlay(amap, context)
+        CityMap(camera, inSheet = true, stationTarget = target, stationRequest = focusRequest, onReady = { amap ->
+            amap.setTouchPoiEnable(true)
             amap.addMarker(MarkerOptions().position(center).title("定位参考点")
                 .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)))
-            val bounds = LatLngBounds.builder().include(center)
-            points.forEachIndexed { index, point ->
-                bounds.include(point)
-                overlay.marker(point, data.stops[index].stop.name, BusOverlay.Node.BUS)?.setObject(index)
+            amap.setOnPOIClickListener { poi ->
+                val index = data.stops.indexOfFirst { it.stop.key.id == poi.poiId }
+                if (index >= 0) select(index)
             }
-            amap.setOnMarkerClickListener { marker ->
-                (marker.getObject() as? Int)?.let { select(it) }
-                false
-            }
-            if (points.isNotEmpty()) amap.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), 56))
             controller = amap
         }) { attempt++ }
-        LaunchedEffect(controller, selected) {
-            points.getOrNull(selected)?.let { controller?.animateCamera(CameraUpdateFactory.newLatLngZoom(it, 17f)) }
+        LaunchedEffect(controller, focusRequest) {
+            val map = controller ?: return@LaunchedEffect
+            if (target != null) {
+                map.moveCamera(CameraUpdateFactory.newLatLngZoom(target, 18f))
+            } else if (points.isNotEmpty()) {
+                val bounds = LatLngBounds.builder().include(center)
+                points.forEach { bounds.include(it) }
+                map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), 56))
+            }
         }
     }
 }

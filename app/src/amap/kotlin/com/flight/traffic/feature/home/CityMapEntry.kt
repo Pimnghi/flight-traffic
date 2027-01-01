@@ -13,6 +13,8 @@ import android.content.ContextWrapper
 import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.Point
 import android.view.KeyEvent
+import android.view.MotionEvent
+import android.os.SystemClock
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -165,6 +167,8 @@ internal fun MapLoading() {
 internal fun CityMap(
     camera: MutableState<CameraPosition>,
     inSheet: Boolean = false,
+    stationTarget: LatLng? = null,
+    stationRequest: Any? = null,
     onReady: (AMap) -> Unit = {},
     retry: () -> Unit,
 ) {
@@ -310,11 +314,57 @@ internal fun CityMap(
             renderer?.moveCamera(CameraUpdateFactory.zoomBy(delta, focus))
         }
     } else Modifier
-    Box(Modifier.fillMaxSize().then(readyTag).then(zoom), contentAlignment = Alignment.Center) {
+    val stationInput = stationTarget?.let { key(stationRequest) { stationTap(view, renderer, loaded, it) } } ?: Modifier
+    Box(Modifier.fillMaxSize().then(readyTag).then(zoom).then(stationInput), contentAlignment = Alignment.Center) {
         view?.let { mapView ->
             key(mapView) { AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize()) }
         }
         if (!loaded) MapLoading()
+    }
+}
+
+@Composable
+private fun stationTap(
+    view: android.view.View?,
+    renderer: AMap?,
+    loaded: Boolean,
+    stationTarget: LatLng,
+): Modifier {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var interacted by remember(view) { mutableStateOf(false) }
+    LaunchedEffect(view, loaded, stationTarget, interacted) {
+        val targetView = view ?: return@LaunchedEffect
+        val map = renderer ?: return@LaunchedEffect
+        if (!loaded || interacted) return@LaunchedEffect
+        // Allow native POI labels to settle after the first map frame.
+        delay(350)
+        if (interacted || !targetView.isShown || !targetView.hasWindowFocus() ||
+            !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
+        val pixel = map.projection.toScreenLocation(stationTarget) ?: return@LaunchedEffect
+        if (kotlin.math.abs(pixel.x - targetView.width / 2) > 2 ||
+            kotlin.math.abs(pixel.y - targetView.height / 2) > 2) return@LaunchedEffect
+        val time = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(time, SystemClock.uptimeMillis(), action,
+                pixel.x.toFloat(), pixel.y.toFloat(), 0)
+            try {
+                event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+                targetView.dispatchTouchEvent(event)
+            } finally {
+                event.recycle()
+            }
+        }
+    }
+    return Modifier.pointerInput(view) {
+        awaitPointerEventScope {
+            while (true) {
+                val type = awaitPointerEvent(PointerEventPass.Initial).type
+                if (type == PointerEventType.Press || type == PointerEventType.Scroll) {
+                    interacted = true
+                    break
+                }
+            }
+        }
     }
 }
 

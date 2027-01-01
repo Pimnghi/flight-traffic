@@ -36,7 +36,6 @@ import com.flight.traffic.feature.detail.DetailPage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amap.api.maps.model.CameraPosition
 import com.amap.api.maps.model.LatLng
-import androidx.compose.ui.platform.LocalContext
 import com.flight.traffic.domain.model.BusStop
 import com.flight.traffic.domain.repository.StationInfo
 import com.flight.traffic.feature.navigation.LocalOnlineFavorites
@@ -151,17 +150,16 @@ internal fun OnlineStation(
 @Composable
 internal fun CachedStationMap(stop: BusStop) {
     val latitude = stop.latitude ?: return
-    StationMap(stop.name, LatLng(latitude, stop.longitude ?: return))
+    StationMap(LatLng(latitude, stop.longitude ?: return))
 }
 
 @Composable
-private fun StationMap(name: String, point: LatLng) {
+private fun StationMap(point: LatLng) {
     var attempt by remember { mutableIntStateOf(0) }
     key(attempt, point) {
-        val camera = remember { mutableStateOf(CameraPosition(point, 17f, 0f, 0f)) }
-        val context = LocalContext.current
-        CityMap(camera, inSheet = true, onReady = { map ->
-            BusOverlay(map, context).marker(point, name, BusOverlay.Node.BUS)?.showInfoWindow()
+        val camera = remember { mutableStateOf(CameraPosition(point, 18f, 0f, 0f)) }
+        CityMap(camera, inSheet = true, stationTarget = point, onReady = { map ->
+            map.setTouchPoiEnable(true)
         }) { attempt++ }
     }
 }
